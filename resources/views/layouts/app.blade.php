@@ -43,7 +43,6 @@
             <div class="content-wrapper">
                 <section class="content">
                     <div class="container-fluid">
-                        <br>
                         @yield('content')
                     </div>
                 </section>

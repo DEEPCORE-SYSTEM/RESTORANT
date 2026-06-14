@@ -40,5 +40,8 @@ return [
     'notes' => '备注',
     'digital_menu_info' => '数字菜单仅显示活跃和可用的产品。无法从这些屏幕下订单。',
     'change_products_info' => '要更改显示的菜肴，请从此管理界面编辑产品和类别。',
+],
+    'operations' => '运营',
+    'catalog' => '目录',
+    'management' => '管理',
 ];
-

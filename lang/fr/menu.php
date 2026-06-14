@@ -40,5 +40,8 @@ return [
     'notes' => 'Notes',
     'digital_menu_info' => 'Le Menu Numérique affiche uniquement les produits actifs et disponibles. Les commandes ne peuvent pas être passées depuis ces écrans.',
     'change_products_info' => 'Pour changer les plats affichés, modifiez les produits et catégories depuis cette même administration.',
+],
+    'operations' => 'Opérations',
+    'catalog' => 'Catalogue',
+    'management' => 'Gestion',
 ];
-

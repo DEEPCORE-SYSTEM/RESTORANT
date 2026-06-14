@@ -40,5 +40,8 @@ return [
     'notes' => 'Notes',
     'digital_menu_info' => 'The Digital Menu only shows active and available products. Orders cannot be placed from these screens.',
     'change_products_info' => 'To change which dishes are shown, edit the products and categories from this same administration.',
+],
+    'operations' => 'Operations',
+    'catalog' => 'Catalog',
+    'management' => 'Management',
 ];
-

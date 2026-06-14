@@ -25,10 +25,11 @@
 
   /* Surfaces */
   --c-bg:             oklch(1.000 0.000 0);
-  --c-surface:        oklch(0.975 0.005 355);
-  --c-surface-2:      oklch(0.945 0.008 355);
-  --c-border:         oklch(0.90 0.007 352);
-  --c-border-strong:  oklch(0.82 0.012 352);
+  --c-surface:        oklch(0.940 0.012 352);   /* page background — warm tint, clearly visible */
+  --c-surface-2:      oklch(0.920 0.016 352);
+  --c-surface-alt:    oklch(0.930 0.010 352);   /* readonly inputs, placeholders */
+  --c-border:         oklch(0.88 0.010 352);
+  --c-border-strong:  oklch(0.80 0.015 352);
 
   /* Sidebar — charred wood dark */
   --c-sidebar:        oklch(0.12 0.028 352);
@@ -87,13 +88,13 @@
   --shadow-md:  0 3px 8px oklch(0.14 0.018 352 / 0.10);
   --shadow-lg:  0 6px 20px oklch(0.14 0.018 352 / 0.12);
 
-  /* z-index scale */
-  --z-dropdown: 100;
-  --z-sticky:   200;
-  --z-backdrop: 300;
-  --z-modal:    400;
+  /* z-index scale — matched to Bootstrap 4 */
+  --z-dropdown: 1000;
+  --z-sticky:   1020;
+  --z-backdrop: 1040;
+  --z-modal:    1050;
   --z-toast:    1090;
-  --z-tooltip:  600;
+  --z-tooltip:  1070;
 
   /* Motion */
   --dur-fast:   120ms;
@@ -200,6 +201,7 @@ body {
 .main-header.navbar {
   background-color: var(--c-bg) !important;
   border-bottom: 1px solid var(--c-border) !important;
+  border-top: 3px solid var(--c-primary) !important;
   box-shadow: var(--shadow-sm) !important;
   min-height: 56px !important;
 }
@@ -1297,3 +1299,212 @@ input[type=number] { -moz-appearance: textfield; }
 .text-sm-custom { font-size: 0.9rem !important; }
 .d-inline-block { display: inline-block !important; }
 .r-lg           { border-radius: var(--r-lg) !important; }
+
+/* ============================================================
+   STAT CARD — modern KPI widget (replaces AdminLTE info-box)
+   ============================================================ */
+.stat-card {
+  background: var(--c-bg);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  transition: transform var(--dur-base) var(--ease-out),
+              box-shadow var(--dur-base) var(--ease-out);
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+}
+@media (hover: hover) {
+  .stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+  }
+}
+.stat-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.stat-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  color: white;
+  flex-shrink: 0;
+}
+.stat-card-value {
+  font-size: clamp(1.375rem, 2vw, 1.875rem);
+  font-weight: 800;
+  color: var(--c-ink);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin-top: var(--sp-2);
+}
+.stat-card-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  margin-top: auto;
+  padding-top: var(--sp-1);
+}
+
+/* Color variants */
+.stat-card--primary::before { background: var(--c-primary); }
+.stat-card--primary .stat-card-icon { background: var(--c-primary); }
+
+.stat-card--success::before { background: var(--c-success); }
+.stat-card--success .stat-card-icon { background: var(--c-success); }
+
+.stat-card--warning::before { background: var(--c-warning); }
+.stat-card--warning .stat-card-icon { background: var(--c-warning); }
+
+.stat-card--danger::before { background: var(--c-error); }
+.stat-card--danger .stat-card-icon { background: var(--c-error); }
+
+.stat-card--info::before { background: var(--c-info); }
+.stat-card--info .stat-card-icon { background: var(--c-info); }
+
+.stat-card--purple::before { background: oklch(0.54 0.16 290); }
+.stat-card--purple .stat-card-icon { background: oklch(0.54 0.16 290); }
+
+.stat-card--teal::before { background: var(--c-success); }
+.stat-card--teal .stat-card-icon { background: oklch(0.55 0.14 175); }
+
+@media (max-width: 575px) {
+  .stat-card { padding: var(--sp-4); }
+  .stat-card-value { font-size: 1.375rem; }
+}
+
+/* ============================================================
+   SIDEBAR — section labels
+   ============================================================ */
+.nav-section-label {
+  padding: var(--sp-5) var(--sp-5) var(--sp-1);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-sidebar-muted);
+  list-style: none;
+  pointer-events: none;
+  user-select: none;
+  margin-top: var(--sp-2);
+}
+.nav-section-label:first-child { margin-top: 0; padding-top: var(--sp-2); }
+
+/* Sidebar brand area improvement */
+.main-sidebar .brand-link {
+  padding: var(--sp-4) var(--sp-5) !important;
+  border-bottom: 1px solid oklch(0.22 0.025 352) !important;
+}
+.sidebar-brand-icon {
+  width: 34px;
+  height: 34px;
+  background: var(--c-primary);
+  border-radius: var(--r-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: white;
+  flex-shrink: 0;
+  margin-right: var(--sp-3);
+}
+.brand-text-main {
+  font-size: var(--text-sm) !important;
+  font-weight: 700 !important;
+  color: white !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.01em !important;
+  display: block;
+}
+.brand-text-sub {
+  font-size: 0.65rem !important;
+  color: var(--c-sidebar-muted) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em !important;
+  display: block;
+}
+
+/* ============================================================
+   CONTENT WRAPPER — remove <br> gap, use padding
+   ============================================================ */
+.content-wrapper .container-fluid {
+  padding: var(--sp-6) !important;
+}
+.content-wrapper .content {
+  padding-top: 0 !important;
+}
+
+/* ============================================================
+   PAGE HEADER — stronger visual weight
+   ============================================================ */
+.page-header {
+  padding: var(--sp-5) 0 var(--sp-5) !important;
+  border-bottom: none !important;
+  margin-bottom: var(--sp-5) !important;
+}
+.page-title {
+  font-size: var(--text-2xl) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--c-ink) !important;
+  line-height: 1.1 !important;
+}
+.page-subtitle {
+  font-size: var(--text-sm) !important;
+  color: var(--c-muted) !important;
+  margin-top: var(--sp-1) !important;
+}
+
+/* ============================================================
+   CRUD TABLE CARDS — tighter styling for list pages
+   ============================================================ */
+.card .card-header .card-title {
+  font-size: var(--text-base) !important;
+  font-weight: 700 !important;
+  color: var(--c-ink) !important;
+}
+
+/* Table actions column alignment */
+.table td:last-child { white-space: nowrap; }
+
+/* ============================================================
+   DROPDOWN MENUS
+   ============================================================ */
+.dropdown-menu {
+  border: none !important;
+  border-radius: var(--r-lg) !important;
+  box-shadow: var(--shadow-lg) !important;
+  padding: var(--sp-2) !important;
+}
+.dropdown-item {
+  border-radius: var(--r-sm) !important;
+  font-size: var(--text-sm) !important;
+  padding: 0.45rem var(--sp-4) !important;
+  color: var(--c-ink) !important;
+  font-weight: 500 !important;
+}
+.dropdown-item:hover, .dropdown-item:focus {
+  background-color: var(--c-primary-subtle) !important;
+  color: var(--c-primary) !important;
+}
+.dropdown-divider {
+  border-color: var(--c-border) !important;
+  margin: var(--sp-1) 0 !important;
+}

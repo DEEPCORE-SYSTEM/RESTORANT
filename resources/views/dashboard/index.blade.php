@@ -16,88 +16,82 @@
         </button>
     </div>
 
-    {{-- Primary KPIs --}}
+    {{-- KPIs — Primary row --}}
     <div class="row mb-3">
-        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3">
-            <div class="info-box">
-                <span class="info-box-icon bg-primary"><i class="fas fa-fire-alt"></i></span>
-                <div class="info-box-content">
-                    <span class="info-box-text">@lang('dashboard.total_sales')</span>
-                    <span class="info-box-number total_sell"><i class="fas fa-spinner fa-spin"></i></span>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
+            <div class="stat-card stat-card--primary">
+                <div class="stat-card-top">
+                    <div class="stat-card-icon"><i class="fas fa-fire-alt"></i></div>
                 </div>
+                <div class="stat-card-value total_sell"><i class="fas fa-spinner fa-spin text-muted"></i></div>
+                <div class="stat-card-label">@lang('dashboard.total_sales')</div>
             </div>
         </div>
-
-        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3">
-            <div class="info-box">
-                <span class="info-box-icon bg-success"><i class="fas fa-chart-line"></i></span>
-                <div class="info-box-content">
-                    <span class="info-box-text">@lang('dashboard.sales_growth')</span>
-                    <span class="info-box-number" id="growthMetric"><i class="fas fa-spinner fa-spin"></i></span>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
+            <div class="stat-card stat-card--success">
+                <div class="stat-card-top">
+                    <div class="stat-card-icon"><i class="fas fa-chart-line"></i></div>
                 </div>
+                <div class="stat-card-value" id="growthMetric"><i class="fas fa-spinner fa-spin text-muted"></i></div>
+                <div class="stat-card-label">@lang('dashboard.sales_growth')</div>
             </div>
         </div>
-
-        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3">
-            <div class="info-box">
-                <span class="info-box-icon bg-danger"><i class="fas fa-minus-circle"></i></span>
-                <div class="info-box-content">
-                    <span class="info-box-text">@lang('dashboard.total_expenses')</span>
-                    <span class="info-box-number total_expense"><i class="fas fa-spinner fa-spin"></i></span>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
+            <div class="stat-card stat-card--danger">
+                <div class="stat-card-top">
+                    <div class="stat-card-icon"><i class="fas fa-minus-circle"></i></div>
                 </div>
+                <div class="stat-card-value total_expense"><i class="fas fa-spinner fa-spin text-muted"></i></div>
+                <div class="stat-card-label">@lang('dashboard.total_expenses')</div>
             </div>
         </div>
-
-        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3">
-            <div class="info-box">
-                <span class="info-box-icon bg-warning"><i class="fas fa-hand-holding-usd"></i></span>
-                <div class="info-box-content">
-                    <span class="info-box-text">@lang('dashboard.purchases_due')</span>
-                    <span class="info-box-number purchase_due"><i class="fas fa-spinner fa-spin"></i></span>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
+            <div class="stat-card stat-card--warning">
+                <div class="stat-card-top">
+                    <div class="stat-card-icon"><i class="fas fa-hand-holding-usd"></i></div>
                 </div>
+                <div class="stat-card-value purchase_due"><i class="fas fa-spinner fa-spin text-muted"></i></div>
+                <div class="stat-card-label">@lang('dashboard.purchases_due')</div>
             </div>
         </div>
     </div>
 
-    {{-- Secondary KPIs --}}
+    {{-- KPIs — Secondary row --}}
     <div class="row mb-4">
-        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3">
-            <div class="info-box">
-                <span class="info-box-icon bg-primary"><i class="fas fa-cash-register"></i></span>
-                <div class="info-box-content">
-                    <span class="info-box-text">@lang('dashboard.total_purchases')</span>
-                    <span class="info-box-number total_purchase"><i class="fas fa-spinner fa-spin"></i></span>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
+            <div class="stat-card stat-card--primary">
+                <div class="stat-card-top">
+                    <div class="stat-card-icon"><i class="fas fa-cash-register"></i></div>
                 </div>
+                <div class="stat-card-value total_purchase"><i class="fas fa-spinner fa-spin text-muted"></i></div>
+                <div class="stat-card-label">@lang('dashboard.total_purchases')</div>
             </div>
         </div>
-
-        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3">
-            <div class="info-box">
-                <span class="info-box-icon info-box-icon-purple"><i class="fas fa-percentage"></i></span>
-                <div class="info-box-content">
-                    <span class="info-box-text">@lang('dashboard.average_margin')</span>
-                    <span class="info-box-number" id="marginMetric"><i class="fas fa-spinner fa-spin"></i></span>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
+            <div class="stat-card stat-card--purple">
+                <div class="stat-card-top">
+                    <div class="stat-card-icon"><i class="fas fa-percentage"></i></div>
                 </div>
+                <div class="stat-card-value" id="marginMetric"><i class="fas fa-spinner fa-spin text-muted"></i></div>
+                <div class="stat-card-label">@lang('dashboard.average_margin')</div>
             </div>
         </div>
-
-        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3">
-            <div class="info-box">
-                <span class="info-box-icon bg-info"><i class="fas fa-users"></i></span>
-                <div class="info-box-content">
-                    <span class="info-box-text">@lang('dashboard.active_customers')</span>
-                    <span class="info-box-number" id="customersMetric"><i class="fas fa-spinner fa-spin"></i></span>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
+            <div class="stat-card stat-card--info">
+                <div class="stat-card-top">
+                    <div class="stat-card-icon"><i class="fas fa-users"></i></div>
                 </div>
+                <div class="stat-card-value" id="customersMetric"><i class="fas fa-spinner fa-spin text-muted"></i></div>
+                <div class="stat-card-label">@lang('dashboard.active_customers')</div>
             </div>
         </div>
-
-        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3">
-            <div class="info-box">
-                <span class="info-box-icon bg-teal"><i class="fas fa-boxes"></i></span>
-                <div class="info-box-content">
-                    <span class="info-box-text">@lang('dashboard.products_sold')</span>
-                    <span class="info-box-number" id="productsMetric"><i class="fas fa-spinner fa-spin"></i></span>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
+            <div class="stat-card stat-card--teal">
+                <div class="stat-card-top">
+                    <div class="stat-card-icon"><i class="fas fa-boxes"></i></div>
                 </div>
+                <div class="stat-card-value" id="productsMetric"><i class="fas fa-spinner fa-spin text-muted"></i></div>
+                <div class="stat-card-label">@lang('dashboard.products_sold')</div>
             </div>
         </div>
     </div>
@@ -105,12 +99,12 @@
     {{-- Invoice due — solo si hay valor --}}
     <div class="row mb-4 d-none" id="invoiceDueRow">
         <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12">
-            <div class="info-box">
-                <span class="info-box-icon bg-danger"><i class="fas fa-file-invoice-dollar"></i></span>
-                <div class="info-box-content">
-                    <span class="info-box-text">@lang('dashboard.invoices_due')</span>
-                    <span class="info-box-number invoice_due"><i class="fas fa-spinner fa-spin"></i></span>
+            <div class="stat-card stat-card--danger">
+                <div class="stat-card-top">
+                    <div class="stat-card-icon"><i class="fas fa-file-invoice-dollar"></i></div>
                 </div>
+                <div class="stat-card-value invoice_due"><i class="fas fa-spinner fa-spin text-muted"></i></div>
+                <div class="stat-card-label">@lang('dashboard.invoices_due')</div>
             </div>
         </div>
     </div>

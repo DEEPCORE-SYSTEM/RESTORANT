@@ -40,5 +40,8 @@ return [
     'notes' => 'Notas',
     'digital_menu_info' => 'O Menu Digital mostra apenas produtos ativos e disponíveis. Pedidos não podem ser feitos a partir dessas telas.',
     'change_products_info' => 'Para alterar quais pratos são mostrados, edite os produtos e categorias a partir desta mesma administração.',
+],
+    'operations' => 'Operações',
+    'catalog' => 'Catálogo',
+    'management' => 'Gestão',
 ];
-
