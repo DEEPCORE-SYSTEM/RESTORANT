@@ -18,6 +18,15 @@ class AperturaCajaService
     public function abrir(array $data): TurnoCaja
     {
         return DB::transaction(function () use ($data) {
+            $cajaExistente = TurnoCaja::where('cajero_id', Auth::id())
+                ->where('estado', 'abierta')
+                ->lockForUpdate()
+                ->first();
+
+            if ($cajaExistente) {
+                throw new \RuntimeException('Ya tiene una caja abierta. Cierre la caja actual antes de abrir una nueva.');
+            }
+
             $billetesApertura = $this->procesarBilletes($data['billetes'] ?? []);
 
             $turnoCaja = TurnoCaja::create([

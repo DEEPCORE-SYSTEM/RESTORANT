@@ -8,7 +8,8 @@ class ProcesarCuentaSeparadaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        // Solo cajeros, supervisores y administradores pueden procesar cuentas separadas
+        return auth()->check() && (auth()->user()->isCajero() || auth()->user()->isSupervisor() || auth()->user()->isAdministrador());
     }
 
     public function rules(): array

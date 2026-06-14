@@ -69,25 +69,28 @@ class PedidoService
      */
     public function obtenerOCrearPedidoParaLlevar(int $userId): Pedido
     {
-        $pedido = Pedido::whereNull('mesa_id')
-            ->where('user_id', $userId)
-            ->where('estado', 'borrador')
-            ->whereNull('enviado_a_cocina_at')
-            ->first();
+        return DB::transaction(function () use ($userId) {
+            $pedido = Pedido::whereNull('mesa_id')
+                ->where('user_id', $userId)
+                ->where('estado', 'borrador')
+                ->whereNull('enviado_a_cocina_at')
+                ->lockForUpdate()
+                ->first();
 
-        if (! $pedido) {
-            $pedido = Pedido::create([
-                'mesa_id' => null,
-                'user_id' => $userId,
-                'estado' => 'borrador',
-                'subtotal' => 0,
-                'impuesto' => 0,
-                'descuento' => 0,
-                'total' => 0,
-            ]);
-        }
+            if (! $pedido) {
+                $pedido = Pedido::create([
+                    'mesa_id' => null,
+                    'user_id' => $userId,
+                    'estado' => 'borrador',
+                    'subtotal' => 0,
+                    'impuesto' => 0,
+                    'descuento' => 0,
+                    'total' => 0,
+                ]);
+            }
 
-        return $pedido;
+            return $pedido;
+        });
     }
 
     // ==================== VALIDACIONES ====================
@@ -504,14 +507,17 @@ class PedidoService
                     'observaciones' => $observaciones,
                 ]);
             } elseif ($detalleExistente) {
-                // Actualizar existente
-                $detalleExistente->increment('cantidad', $cantidad);
-                $detalleExistente->update([
-                    'subtotal' => $detalleExistente->cantidad * $detalleExistente->precio_unitario,
-                    'observaciones' => ($detalleExistente->observaciones ? $detalleExistente->observaciones.' | ' : '').
-                        ($observaciones ?? ''),
-                ]);
-                $detalle = $detalleExistente;
+                // Un solo UPDATE atómico: incrementa cantidad y recalcula subtotal en la misma operación
+                DB::table('detalle_pedido')
+                    ->where('id', $detalleExistente->id)
+                    ->update([
+                        'cantidad' => DB::raw("cantidad + {$cantidad}"),
+                        'subtotal' => DB::raw("(cantidad + {$cantidad}) * precio_unitario"),
+                        'observaciones' => ($detalleExistente->observaciones ? $detalleExistente->observaciones.' | ' : '').
+                            ($observaciones ?? ''),
+                        'updated_at' => now(),
+                    ]);
+                $detalle = $detalleExistente->fresh();
             } else {
                 // Crear nuevo
                 $detalle = $pedido->detalles()->create([
@@ -525,20 +531,32 @@ class PedidoService
             }
 
             // Descontar del inventario si controla stock
-            if ($producto->requiereControlDeStockEnVenta() && $inventario) {
-                $stockAnterior = $inventario->stock_actual;
-                $nuevoStock = max(0, $stockAnterior - $cantidad);
+            if ($producto->requiereControlDeStockEnVenta()) {
+                $inventario = Inventario::where('producto_id', $producto->id)
+                    ->lockForUpdate()
+                    ->first();
 
-                $inventario->update(['stock_actual' => $nuevoStock]);
+                if ($inventario) {
+                    if ($inventario->stock_actual < $cantidad) {
+                        \Illuminate\Support\Facades\Log::warning('Stock insuficiente al agregar a pedido pagado', [
+                            'producto_id' => $producto->id,
+                            'stock_actual' => $inventario->stock_actual,
+                            'cantidad_solicitada' => $cantidad,
+                            'pedido_id' => $pedido->id,
+                        ]);
+                    }
 
-                MovimientoInventario::create([
-                    'producto_id' => $producto->id,
-                    'user_id' => Auth::id(),
-                    'tipo' => 'salida',
-                    'cantidad' => $cantidad,
-                    'motivo' => 'correccion_pedido_pagado',
-                    'pedido_id' => $pedido->id,
-                ]);
+                    $inventario->decrement('stock_actual', $cantidad);
+
+                    MovimientoInventario::create([
+                        'producto_id' => $producto->id,
+                        'user_id' => Auth::id(),
+                        'tipo' => 'salida',
+                        'cantidad' => $cantidad,
+                        'motivo' => 'correccion_pedido_pagado',
+                        'pedido_id' => $pedido->id,
+                    ]);
+                }
             }
 
             // Recalcular total y actualizar estado según pagos

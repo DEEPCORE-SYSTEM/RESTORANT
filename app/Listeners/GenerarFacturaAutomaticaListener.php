@@ -19,34 +19,17 @@ class GenerarFacturaAutomaticaListener
     {
         $pedido = $event->pedido;
 
-        // Recargar el pedido para asegurar que tenemos los datos más recientes
-        $pedido->refresh();
+        // El pedido ya viene refrescado desde ProcesarPagoService antes de disparar el evento
         $pedido->load('cliente', 'factura');
 
-        // Si ya tiene factura, no crear otra
         if ($pedido->factura) {
-            Log::debug('Pedido ya tiene factura/boleta, no se creará otra', [
-                'pedido_id' => $pedido->id,
-                'factura_id' => $pedido->factura->id,
-            ]);
             return;
         }
 
-        // Determinar tipo de documento - CRÍTICO: leer directamente de la base de datos para asegurar el valor correcto
-        $tipoDocumento = \App\Models\Pedido::find($pedido->id)->tipo_documento ?? 'boleta';
-        
-        // Log detallado para depuración
-        Log::info('Generando comprobante automático', [
-            'pedido_id' => $pedido->id,
-            'tipo_documento_desde_pedido' => $pedido->tipo_documento,
-            'tipo_documento_desde_db' => $tipoDocumento,
-            'tiene_cliente' => $pedido->cliente !== null,
-            'cliente_id' => $pedido->cliente_id,
-        ]);
-        
-        // Validar que el tipo de documento sea válido
+        $tipoDocumento = $pedido->tipo_documento ?? 'boleta';
+
         if (!in_array($tipoDocumento, ['boleta', 'factura', 'nota_venta'])) {
-            Log::warning('Tipo de documento inválido, usando boleta por defecto', [
+            Log::warning('Tipo de documento inválido al generar comprobante, usando boleta', [
                 'pedido_id' => $pedido->id,
                 'tipo_documento_recibido' => $tipoDocumento,
             ]);

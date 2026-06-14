@@ -99,7 +99,11 @@ class CajaController extends Controller
 
     public function abrir(AbrirCajaRequest $request)
     {
-        $turnoCaja = $this->aperturaCajaService->abrir($request->validated());
+        try {
+            $this->aperturaCajaService->abrir($request->validated());
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['error' => $e->getMessage()]);
+        }
         return redirect()->route('caja.index')->with('success', __('common.cash_opened'));
     }
 
@@ -237,23 +241,23 @@ class CajaController extends Controller
         $turnoCaja = $request->attributes->get('turnoCaja') ?? TurnoCaja::getTurnoAbierto();
         $pagoService = app(\App\Services\PagoService::class);
 
-        $pagos = $pagoService->procesarDivisionItems(
-            $pedido,
-            $request->divisiones,
-            $turnoCaja
-        );
+        \Illuminate\Support\Facades\DB::transaction(function () use ($pedido, $request, $turnoCaja, $pagoService, &$pagos) {
+            $pagos = $pagoService->procesarDivisionItems(
+                $pedido,
+                $request->divisiones,
+                $turnoCaja
+            );
 
-        $pedido->update(['estado' => 'pagado']);
-        $pagoService->actualizarEstadoPedido($pedido);
+            $pagoService->actualizarEstadoPedido($pedido);
 
-        \App\Services\AuditoriaService::registrar(
-            'dividir_cuenta_items',
-            'pedidos',
-            $pedido->id,
-            "Cuenta dividida por ítems en " . count($pagos) . " pagos. Total: {$pedido->total}"
-        );
+            \App\Services\AuditoriaService::registrar(
+                'dividir_cuenta_items',
+                'pedidos',
+                $pedido->id,
+                "Cuenta dividida por ítems en " . count($pagos) . " pagos. Total: {$pedido->total}"
+            );
+        });
 
-        event(new \App\Events\PagoCompletado($pedido, $pagos));
 
         return redirect()->route('caja.ticket', $pedido)
             ->with('success', __('common.split_account_payments_registered'));
@@ -449,8 +453,8 @@ class CajaController extends Controller
     {
         $request->validate([
             'producto_id' => 'required|exists:productos,id',
-            'cantidad' => 'required|numeric',
-            'observaciones' => 'nullable|string',
+            'cantidad' => 'required|numeric|min:0.01',
+            'observaciones' => 'nullable|string|max:500',
             'mesa_id' => 'nullable|exists:mesas,id',
             'tipo_venta' => 'required|in:para_llevar,mesa',
         ]);

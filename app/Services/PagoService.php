@@ -3,13 +3,9 @@
 namespace App\Services;
 
 use App\Models\Pago;
-use App\Models\Factura;
 use App\Models\Pedido;
 use App\Models\TurnoCaja;
-use App\Models\Cliente;
-use App\Models\DetallePedido;
 use App\Models\PagoDetalle;
-use App\Models\MovimientoInventario;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -91,7 +87,8 @@ class PagoService
                     $subtotalDetalle = $detalle->subtotal - ($detalle->descuento ?? 0);
                     $proporcionDetalle = $subtotalCuenta > 0 ? $subtotalDetalle / $subtotalCuenta : 0;
                     $montoDetalle = $pagoData['monto'] * $proporcionDetalle;
-                    $cantidadProporcional = $detalle->cantidad * ($pagoData['monto'] / $resultadoCalculo['monto']);
+                    $montoBase = max($resultadoCalculo['monto'], 0.01);
+                    $cantidadProporcional = $detalle->cantidad * ($pagoData['monto'] / $montoBase);
                 }
 
                 PagoDetalle::create([
@@ -122,11 +119,6 @@ class PagoService
                 'monto' => $division['monto'],
                 'observaciones' => $division['observaciones'] ?? null,
             ]);
-
-            $resultadoCalculo = DivisionCuentaService::calcularMontoDivision(
-                $division['detalle_ids'],
-                $pedido
-            );
 
             $subtotalDivisión = 0;
             foreach ($division['detalle_ids'] as $detalleId) {
@@ -160,18 +152,20 @@ class PagoService
     
     public function actualizarEstadoPedido(Pedido $pedido): void
     {
-
-        if (!$pedido->relationLoaded('pagos')) {
-            $pedido->load('pagos');
-        }
-
-        $montoPagado = $pedido->pagos->sum('monto');
+        // Leer desde la BD con lock para evitar que una colección stale
+        // determine el estado cuando hay pagos concurrentes en curso.
+        $montoPagado = DB::table('pagos')
+            ->where('pedido_id', $pedido->id)
+            ->lockForUpdate()
+            ->sum('monto');
 
         if ($montoPagado >= $pedido->total) {
             $pedido->update(['estado' => 'pagado']);
         } else {
             $pedido->update(['estado' => 'parcialmente_pagado']);
         }
+
+        $pedido->unsetRelation('pagos');
     }
 
     

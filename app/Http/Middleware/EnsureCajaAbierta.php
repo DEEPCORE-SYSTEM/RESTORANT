@@ -26,6 +26,19 @@ class EnsureCajaAbierta
                 ->withErrors(['error' => 'Caja cerrada']);
         }
 
+        // Validar que el turno abierto pertenezca al usuario actual
+        if ($turnoCaja->cajero_id && $turnoCaja->cajero_id !== auth()->id()) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'No puedes acceder a un turno de caja abierto por otro usuario'
+                ], 403);
+            }
+
+            return redirect()->route('caja.abrir-vista')
+                ->withErrors(['error' => 'No puedes acceder a un turno de caja abierto por otro usuario']);
+        }
+
         $request->attributes->set('turnoCaja', $turnoCaja);
 
         return $next($request);

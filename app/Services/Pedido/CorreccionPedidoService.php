@@ -8,7 +8,6 @@ use App\Models\Producto;
 use App\Services\PedidoService;
 use App\Services\InventarioService;
 use App\Services\AuditoriaService;
-use App\Events\PedidoActualizado;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -39,8 +38,6 @@ class CorreccionPedidoService
                 $pedido->id,
                 "Producto agregado a pedido pagado #{$pedido->id}. Producto: {$producto->nombre}, Cantidad: {$cantidad}. Motivo: {$motivo}"
             );
-
-            event(new PedidoActualizado($pedido, 'producto_agregado', $productoId));
 
             return [
                 'pedido' => $pedido->fresh(['detalles', 'pagos']),
@@ -78,8 +75,6 @@ class CorreccionPedidoService
                 $pedido->id,
                 "Producto eliminado de pedido pagado #{$pedido->id}. Producto: {$producto->nombre}, Cantidad: {$cantidad}, Monto: {$montoADevolver}. Motivo: {$motivo}. Devolver dinero: " . ($devolverDinero ? 'Sí' : 'No')
             );
-
-            event(new PedidoActualizado($pedido, 'producto_eliminado', $detalle->id));
         });
     }
 
@@ -102,8 +97,6 @@ class CorreccionPedidoService
                 $pedido->id,
                 "Pedido pagado #{$pedidoId} anulado. Monto: {$montoTotal}. Motivo: {$motivo}. Devolver dinero: " . ($devolverDinero ? 'Sí' : 'No')
             );
-
-            event(new PedidoActualizado($pedido, 'anulado', null));
         });
     }
 }

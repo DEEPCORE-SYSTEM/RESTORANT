@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Comanda;
 use App\Models\DetallePedido;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\TurnoCaja;
-use App\Models\User;
 use App\Services\AuditoriaService;
 use App\Services\PedidoService;
 use App\Services\Pedido\PedidoEnvioService;
@@ -101,6 +99,8 @@ class PedidosController extends Controller
 
     public function obtenerEstado(Pedido $pedido)
     {
+        $this->authorize('view', $pedido);
+
         $pedido->load(['mesa', 'pagos']);
 
         return response()->json([
@@ -146,8 +146,8 @@ class PedidosController extends Controller
         try {
             $request->validate([
                 'producto_id' => 'required|exists:productos,id',
-                'cantidad' => 'required|numeric',
-                'observaciones' => 'nullable|string',
+                'cantidad' => 'required|numeric|min:0.01',
+                'observaciones' => 'nullable|string|max:500',
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->responderError($request, 'Error de validación', 'Por favor verifique los datos ingresados', 422, $e->errors());
@@ -265,12 +265,21 @@ class PedidosController extends Controller
             $detalle->load('pedido', 'producto');
 
             $request->validate([
-                'descuento' => 'required|numeric',
-                'motivo' => 'nullable|string',
+                'descuento' => [
+                    'required',
+                    'numeric',
+                    'min:0',
+                    \Illuminate\Validation\Rule::when(
+                        $detalle->subtotal !== null,
+                        ['max:' . $detalle->subtotal]
+                    ),
+                ],
+                'motivo' => 'nullable|string|max:500',
             ]);
 
-            $vieneDeCaja = $request->has('desde_caja') || ($request->header('Referer') && str_contains($request->header('Referer'), '/caja/pedido/'));
-            $validacion = $this->pedidoService->validarModificacionDetalle($detalle, true, $vieneDeCaja);
+            $usuario = Auth::user();
+            $puedeEditarDesdeCaja = $usuario && ($usuario->isCajero() || $usuario->isSupervisor() || $usuario->isAdministrador());
+            $validacion = $this->pedidoService->validarModificacionDetalle($detalle, true, $puedeEditarDesdeCaja);
 
             if (!$validacion['valido']) {
                 return $this->responderError($request, 'Error de validación', $validacion['mensaje'], 403);

@@ -3,15 +3,15 @@
 namespace App\Listeners;
 
 use App\Events\PagoCompletado;
+use App\Models\Inventario;
 use App\Models\MovimientoInventario;
-use App\Services\InventarioService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class DescontarInventarioListener
 {
-    public function __construct(
-        private InventarioService $inventarioService
-    ) {}
+    public function __construct() {}
 
     public function handle(PagoCompletado $event): void
     {
@@ -25,16 +25,31 @@ class DescontarInventarioListener
 
         foreach ($pedido->detalles as $detalle) {
             $producto = $detalle->producto;
-            
+
             if (!$producto->requiereControlDeStockEnVenta()) {
                 continue;
             }
-            
-            $inventario = \App\Models\Inventario::where('producto_id', $producto->id)->first();
-            if ($inventario) {
-                $stockAnterior = $inventario->stock_actual;
-                $nuevoStock = max(0, $stockAnterior - $detalle->cantidad);
-                $inventario->update(['stock_actual' => $nuevoStock]);
+
+            DB::transaction(function () use ($producto, $detalle, $pedido) {
+                $inventario = Inventario::where('producto_id', $producto->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$inventario) {
+                    return;
+                }
+
+                if ($inventario->stock_actual < $detalle->cantidad) {
+                    Log::warning('Stock insuficiente al descontar por venta', [
+                        'producto_id' => $producto->id,
+                        'stock_actual' => $inventario->stock_actual,
+                        'cantidad_solicitada' => $detalle->cantidad,
+                        'pedido_id' => $pedido->id,
+                    ]);
+                }
+
+                $inventario->decrement('stock_actual', $detalle->cantidad);
+
                 MovimientoInventario::create([
                     'producto_id' => $producto->id,
                     'user_id' => Auth::id(),
@@ -43,7 +58,7 @@ class DescontarInventarioListener
                     'motivo' => 'venta',
                     'pedido_id' => $pedido->id,
                 ]);
-            }
+            });
         }
     }
 }

@@ -59,29 +59,37 @@ class User extends Authenticatable
         return $this->hasMany(Auditoria::class);
     }
 
-
-    public function isMesero()
+    /**
+     * Verifica si el usuario tiene un rol específico (método genérico)
+     * Reduce código duplicado
+     */
+    public function hasSpecificRole(string $role): bool
     {
-        return $this->hasRole('mesero');
+        return $this->hasRole($role);
     }
 
-    public function isCajero()
+    public function isMesero(): bool
     {
-        return $this->hasRole('cajero');
+        return $this->hasSpecificRole('mesero');
     }
 
-    public function isCocina()
+    public function isCajero(): bool
     {
-        return $this->hasRole('cocina');
+        return $this->hasSpecificRole('cajero');
     }
 
-    public function isSupervisor()
+    public function isCocina(): bool
     {
-        return $this->hasRole('supervisor');
+        return $this->hasSpecificRole('cocina');
     }
 
-    public function isAdministrador()
+    public function isSupervisor(): bool
     {
-        return $this->hasRole('administrador');
+        return $this->hasSpecificRole('supervisor');
+    }
+
+    public function isAdministrador(): bool
+    {
+        return $this->hasSpecificRole('administrador');
     }
 }

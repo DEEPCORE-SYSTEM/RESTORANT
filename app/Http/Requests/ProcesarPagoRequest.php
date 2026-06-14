@@ -8,7 +8,8 @@ class ProcesarPagoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        // Solo cajeros, supervisores y administradores pueden procesar pagos
+        return auth()->check() && (auth()->user()->isCajero() || auth()->user()->isSupervisor() || auth()->user()->isAdministrador());
     }
 
     public function rules(): array
@@ -17,8 +18,8 @@ class ProcesarPagoRequest extends FormRequest
             return [
                 'pagos' => 'required|array|min:1',
                 'pagos.*.metodo_pago' => 'required|in:efectivo,tarjeta_credito,tarjeta_debito,transferencia,yape,plin,bcp,interbank,otro',
-                'pagos.*.monto' => 'required|numeric',
-                'pagos.*.observaciones' => 'nullable|string',
+                'pagos.*.monto' => 'required|numeric|min:0.01',
+                'pagos.*.observaciones' => 'nullable|string|max:500',
                 'tipo_documento' => 'nullable|in:boleta,factura,nota_venta',
                 'cliente_id' => 'nullable|exists:clientes,id',
             ];
@@ -26,8 +27,8 @@ class ProcesarPagoRequest extends FormRequest
 
         return [
             'metodo_pago' => 'required|in:efectivo,tarjeta_credito,tarjeta_debito,transferencia,yape,plin,bcp,interbank,otro',
-            'monto' => 'required|numeric',
-            'observaciones' => 'nullable|string',
+            'monto' => 'required|numeric|min:0.01',
+            'observaciones' => 'nullable|string|max:500',
             'tipo_documento' => 'nullable|in:boleta,factura,nota_venta',
             'cliente_id' => 'nullable|exists:clientes,id',
         ];

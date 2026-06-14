@@ -15,8 +15,10 @@ class ActualizarEstadoMesaListener
             return;
         }
 
+        // Eager load para evitar N+1 queries
         $pedidosMesa = Pedido::where('mesa_id', $pedido->mesa_id)
             ->whereIn('estado', ['pendiente_pago', 'parcialmente_pagado', 'pagado'])
+            ->select('id', 'mesa_id', 'estado')
             ->get();
 
         $todosPagados = $pedidosMesa->every(fn($p) => $p->estado === 'pagado');

@@ -19,22 +19,32 @@ class Configuracion extends Model
 
     public static function obtener($clave, $default = null)
     {
-        $config = self::where('clave', $clave)->first();
+        $cacheKey = 'config_' . $clave;
+        
+        $valor = \Illuminate\Support\Facades\Cache::remember(
+            $cacheKey,
+            config('cache.default_ttl', 3600),
+            function () use ($clave, $default) {
+                $config = self::where('clave', $clave)->first();
 
-        if (!$config) {
-            return $default;
-        }
+                if (!$config) {
+                    return $default;
+                }
 
-        switch ($config->tipo) {
-            case 'number':
-                return (float) $config->valor;
-            case 'boolean':
-                return filter_var($config->valor, FILTER_VALIDATE_BOOLEAN);
-            case 'json':
-                return json_decode($config->valor, true);
-            default:
-                return $config->valor;
-        }
+                switch ($config->tipo) {
+                    case 'number':
+                        return (float) $config->valor;
+                    case 'boolean':
+                        return filter_var($config->valor, FILTER_VALIDATE_BOOLEAN);
+                    case 'json':
+                        return json_decode($config->valor, true);
+                    default:
+                        return $config->valor;
+                }
+            }
+        );
+        
+        return $valor;
     }
 
     public static function establecer($clave, $valor, $tipo = 'text', $descripcion = null, $categoria = 'general')

@@ -49,13 +49,7 @@ class ProcesarPagoService
             if ($montoPagadoFinal >= $pedido->total) {
                 // Asegurar que el pedido tiene los datos más recientes antes de disparar el evento
                 $pedido->refresh();
-                
-                \Illuminate\Support\Facades\Log::info('Disparando evento PagoCompletado', [
-                    'pedido_id' => $pedido->id,
-                    'tipo_documento' => $pedido->tipo_documento,
-                    'cliente_id' => $pedido->cliente_id,
-                ]);
-                
+
                 $this->auditoriaService->registrar(
                     'pago_completo',
                     'pedidos',
@@ -89,54 +83,27 @@ class ProcesarPagoService
     private function actualizarDatosPedido(Pedido $pedido, array $requestData): void
     {
         $updates = [];
-        
-        // Validar y actualizar tipo_documento
+
         if (isset($requestData['tipo_documento'])) {
             $tipoDocumento = $requestData['tipo_documento'];
-            
-            // Validar que sea un tipo válido
+
             if (!in_array($tipoDocumento, ['boleta', 'factura', 'nota_venta'])) {
-                \Illuminate\Support\Facades\Log::warning('Tipo de documento inválido recibido', [
+                \Illuminate\Support\Facades\Log::warning('Tipo de documento inválido recibido, usando boleta', [
                     'pedido_id' => $pedido->id,
-                    'tipo_documento_recibido' => $tipoDocumento,
                 ]);
-                $tipoDocumento = 'boleta'; // Valor por defecto
+                $tipoDocumento = 'boleta';
             }
-            
+
             $updates['tipo_documento'] = $tipoDocumento;
-            
-            \Illuminate\Support\Facades\Log::info('Actualizando tipo_documento en pedido', [
-                'pedido_id' => $pedido->id,
-                'tipo_documento' => $tipoDocumento,
-                'tipo_documento_anterior' => $pedido->tipo_documento,
-            ]);
         }
-        
+
         if (isset($requestData['cliente_id'])) {
             $updates['cliente_id'] = $requestData['cliente_id'];
         }
 
         if (!empty($updates)) {
             $pedido->update($updates);
-            // Forzar refresh para asegurar que los cambios se reflejen
             $pedido->refresh();
-            
-            // Verificar que se guardó correctamente leyendo desde la DB
-            $pedidoDesdeDB = \App\Models\Pedido::find($pedido->id);
-            
-            \Illuminate\Support\Facades\Log::info('Datos del pedido actualizados', [
-                'pedido_id' => $pedido->id,
-                'tipo_documento_actualizado' => $pedido->tipo_documento,
-                'tipo_documento_desde_db' => $pedidoDesdeDB->tipo_documento,
-                'cliente_id_actualizado' => $pedido->cliente_id,
-                'coincide' => $pedido->tipo_documento === $pedidoDesdeDB->tipo_documento,
-            ]);
-        } else {
-            \Illuminate\Support\Facades\Log::debug('No hay actualizaciones para el pedido', [
-                'pedido_id' => $pedido->id,
-                'tipo_documento_actual' => $pedido->tipo_documento,
-                'tipo_documento_en_request' => $requestData['tipo_documento'] ?? 'no enviado',
-            ]);
         }
     }
 

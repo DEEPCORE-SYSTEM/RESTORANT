@@ -14,8 +14,8 @@ class AplicarDescuentoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'descuento' => 'required|numeric',
-            'motivo' => 'required|string',
+            'descuento' => 'required|numeric|min:0',
+            'motivo' => 'required|string|max:500',
         ];
     }
 }

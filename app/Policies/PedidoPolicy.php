@@ -17,8 +17,17 @@ class PedidoPolicy
     
     public function processPayment(User $user, Pedido $pedido): bool
     {
-
-        return $user->isCajero() || $user->isSupervisor() || $user->isAdministrador();
+        // Solo cajeros autorizados
+        if (!($user->isCajero() || $user->isSupervisor() || $user->isAdministrador())) {
+            return false;
+        }
+        
+        // El pedido no debe estar ya completamente pagado
+        if ($pedido->estado === 'pagado') {
+            return false;
+        }
+        
+        return true;
     }
 
     
