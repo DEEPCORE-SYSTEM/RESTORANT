@@ -46,7 +46,7 @@
                 @if ($logoActual && $esArchivo)
                     <div class="mb-2">
                         <img src="{{ asset($logoActual) }}" alt="Logo actual"
-                            style="max-width: 150px; max-height: 150px;" class="img-thumbnail">
+                            class="img-thumbnail logo-preview">
                     </div>
                 @elseif($logoActual)
                     <div class="mb-2">

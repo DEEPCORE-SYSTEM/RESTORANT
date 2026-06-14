@@ -72,7 +72,7 @@
                             @lang('menu.title')
                         </h3>
                         <div class="card-tools">
-                            <div class="input-group input-group-sm" style="width: 250px;">
+                            <div class="input-group input-group-sm pos-search-wrap">
                                 <input type="text" id="searchProduct" class="form-control"
                                     placeholder="@lang('common.search')..." aria-label="@lang('common.search_product')">
                                 <div class="input-group-append">
@@ -118,7 +118,7 @@
                 </div>
             </div>
             <div class="col-lg-4 col-md-5">
-                <div class="card card-primary card-outline shadow-sm sticky-top" style="top: 20px;">
+                <div class="card card-primary card-outline shadow-sm sticky-top pos-sticky-cart">
                     <div class="card-header bg-primary">
                         <h3 class="card-title text-white">
                             <i class="fas fa-shopping-cart mr-2"></i>
@@ -126,17 +126,17 @@
                         </h3>
                     </div>
 
-                    <div id="cartPanel" class="card-body p-0" style="max-height: 60vh; overflow-y: auto;">
+                    <div id="cartPanel" class="card-body p-0 pos-cart-panel">
                         @if ($pedido->tiene_detalles ?? $pedido->detalles->count() > 0)
                             <div class="table-responsive">
                                 <table class="table table-sm table-hover mb-0">
                                     <thead class="thead-light">
                                         <tr>
                                             <th>@lang('common.product')</th>
-                                            <th class="text-center" style="width: 80px;">@lang('caja.quantity_short')</th>
-                                            <th class="text-right" style="width: 90px;">@lang('common.total')</th>
+                                            <th class="text-center pos-col-qty">@lang('caja.quantity_short')</th>
+                                            <th class="text-right pos-col-total">@lang('common.total')</th>
                                             @if ($pedido->estado !== 'pagado')
-                                                <th class="text-center" style="width: 50px;">
+                                                <th class="text-center pos-col-actions">
                                                     <i class="fas fa-cog"></i>
                                                 </th>
                                             @endif

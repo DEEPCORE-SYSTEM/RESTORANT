@@ -126,7 +126,7 @@
                                                 <i class="fas fa-edit"></i>
                                             </button>
                                             <form action="{{ route('categorias.destroy', $categoria) }}" method="POST"
-                                                style="display: inline-block;"
+                                                class="d-inline-block"
                                                 onsubmit="return confirm('{{ __('categorias.delete_confirm') }}')">
                                                 @csrf
                                                 @method('DELETE')

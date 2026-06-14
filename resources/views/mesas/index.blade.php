@@ -9,7 +9,7 @@
             <h1 class="page-title">@lang('mesas.title')</h1>
             @if ($hayCajaAbierta)
                 <p class="page-subtitle">
-                    <span class="badge badge-success mr-2"><i class="fas fa-circle" style="font-size:.6em"></i> @lang('mesas.cash_open')</span>
+                    <span class="badge badge-success mr-2"><i class="fas fa-circle badge-dot"></i> @lang('mesas.cash_open')</span>
                     @lang('mesas.tap_to_open_order')
                 </p>
             @else
@@ -106,7 +106,7 @@
                 </div>
             </div>
         @empty
-            <div style="grid-column:1/-1">
+            <div class="mesa-full-span">
                 <div class="alert alert-info">
                     <i class="fas fa-info-circle mr-2"></i>@lang('mesas.no_tables')
                 </div>

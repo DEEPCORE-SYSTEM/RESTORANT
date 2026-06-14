@@ -30,10 +30,9 @@
                         <div class="col-md-4 text-center mb-4">
                             @if ($user->foto)
                                 <img src="{{ asset($user->foto) }}" alt="{{ $user->name }}"
-                                    style="width: 200px; height: 200px; object-fit: cover; border-radius: 50%; border: 4px solid #007bff;"
-                                    class="img-thumbnail">
+                                    class="img-thumbnail user-avatar-profile">
                             @else
-                                <i class="fas fa-user-circle" style="font-size: 200px; color: #6c757d;"></i>
+                                <i class="fas fa-user-circle user-avatar-icon-lg"></i>
                             @endif
                         </div>
                         <div class="col-md-8">

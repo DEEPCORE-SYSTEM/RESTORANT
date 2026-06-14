@@ -69,13 +69,13 @@
                     @if ($mesas->isEmpty())
                         <p class="text-muted">@lang('menu.no_active_tables')</p>
                     @else
-                        <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
+                        <div class="table-responsive menu-table-wrap">
                             <table class="table table-sm table-hover align-middle">
                                 <thead>
                                     <tr>
-                                        <th style="width: 70px;">@lang('menu.tables')</th>
+                                        <th class="col-menu-table">@lang('menu.tables')</th>
                                         <th>@lang('caja.url_label')</th>
-                                        <th style="width: 90px;">@lang('caja.qr_label_header')</th>
+                                        <th class="col-menu-qr">@lang('caja.qr_label_header')</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -89,7 +89,7 @@
                                                     {{ $mesa->numero }}</span>
                                             </td>
                                             <td>
-                                                <div class="small text-truncate" style="max-width: 220px;">
+                                                <div class="small text-truncate menu-url-cell">
                                                     {{ $urlMesa }}
                                                 </div>
                                             </td>

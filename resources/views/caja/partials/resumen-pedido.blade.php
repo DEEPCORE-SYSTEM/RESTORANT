@@ -54,7 +54,7 @@
                         </span>
                         <div class="info-box-content">
                             <span class="info-box-text">@lang('common.date')</span>
-                            <span class="info-box-number" style="font-size: 0.9rem;">
+                            <span class="info-box-number info-box-number-sm">
                                 {{ $pedido->created_at->format('d/m/Y H:i') }}
                             </span>
                         </div>
@@ -82,12 +82,12 @@
                             <thead class="thead-light">
                                 <tr>
                                     <th>@lang('productos.name')</th>
-                                    <th class="text-center" style="width: 70px;">@lang('common.quantity')</th>
-                                    <th class="text-right" style="width: 90px;">@lang('productos.price')</th>
-                                    <th class="text-right" style="width: 90px;">@lang('common.discount')</th>
-                                    <th class="text-right" style="width: 100px;">@lang('common.subtotal')</th>
+                                    <th class="text-center col-rp-qty">@lang('common.quantity')</th>
+                                    <th class="text-right col-rp-price">@lang('productos.price')</th>
+                                    <th class="text-right col-rp-price">@lang('common.discount')</th>
+                                    <th class="text-right col-rp-subtotal">@lang('common.subtotal')</th>
                                     @can('aplicar descuentos')
-                                        <th class="text-center" style="width: 60px;">@lang('productos.actions')</th>
+                                        <th class="text-center col-rp-actions">@lang('productos.actions')</th>
                                     @endcan
                                 </tr>
                             </thead>

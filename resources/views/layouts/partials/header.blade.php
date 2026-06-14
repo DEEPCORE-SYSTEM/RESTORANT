@@ -50,8 +50,7 @@
             <li class="nav-item dropdown user-menu">
                 <a class="nav-link" data-toggle="dropdown" href="#">
                     @if ($fotoUrl)
-                        <img src="{{ $fotoUrl }}" class="user-image" alt="{{ $user->name }}"
-                            style="float: left; width: 2rem; height: 2rem; margin-right: 0.5rem;"
+                        <img src="{{ $fotoUrl }}" class="user-image user-avatar-nav" alt="{{ $user->name }}"
                             onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
                         <i class="far fa-user d-none"></i>
                     @else
@@ -60,14 +59,13 @@
                     <span class="d-none d-md-inline">{{ $user->name }}</span>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-                    <li class="user-header bg-primary" style="text-align: center;">
+                    <li class="user-header bg-primary user-header-center">
                         @if ($fotoUrl)
-                            <img src="{{ $fotoUrl }}" class="img-circle" alt="{{ $user->name }}"
-                                style="width: 90px; height: 90px; object-fit: cover; border: 3px solid rgba(255,255,255,0.2);"
+                            <img src="{{ $fotoUrl }}" class="img-circle user-avatar-dropdown" alt="{{ $user->name }}"
                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                            <i class="fas fa-user-circle d-none" style="font-size: 90px; color: rgba(255,255,255,0.8);"></i>
+                            <i class="fas fa-user-circle d-none user-avatar-icon"></i>
                         @else
-                            <i class="fas fa-user-circle" style="font-size: 90px; color: rgba(255,255,255,0.8);"></i>
+                            <i class="fas fa-user-circle user-avatar-icon"></i>
                         @endif
                         <p>
                             {{ $user->name }}

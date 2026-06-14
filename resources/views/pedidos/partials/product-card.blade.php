@@ -9,25 +9,20 @@
     data-name="{{ strtolower($nombre) }}">
     <div class="card product-card h-100 shadow-sm js-product-card" data-producto-id="{{ $producto->id }}"
         data-producto-nombre="{{ $nombre }}" data-producto-precio="{{ $producto->precio }}"
-        data-sin-stock="{{ $producto->sin_stock ? '1' : '0' }}" role="button" tabindex="0"
-        style="cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;">
-        <div class="product-image {{ $producto->imagen ? 'has-image' : '' }}"
-            style="height: 120px; overflow: hidden; position: relative; background: #f8f9fa;">
+        data-sin-stock="{{ $producto->sin_stock ? '1' : '0' }}" role="button" tabindex="0">
+        <div class="product-image {{ $producto->imagen ? 'has-image' : '' }}">
             @if ($producto->imagen)
                 <img src="{{ str_starts_with($producto->imagen, 'data:') ? $producto->imagen : asset($producto->imagen) }}"
-                    alt="{{ $nombre }}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy"
-                    fetchpriority="low"
+                    alt="{{ $nombre }}" loading="lazy" fetchpriority="low"
                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                <i class="fas fa-utensils"
-                    style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 3rem; color: #dee2e6;"></i>
+                <i class="fas fa-utensils product-img-icon" style="display: none;"></i>
             @else
-                <i class="fas fa-utensils"
-                    style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 3rem; color: #dee2e6;"></i>
+                <i class="fas fa-utensils product-img-icon"></i>
             @endif
         </div>
         <div class="card-body p-2">
             <div class="d-flex justify-content-between align-items-start mb-2">
-                <h6 class="card-title mb-0 font-weight-bold" style="font-size: 0.9rem; flex: 1;">
+                <h6 class="card-title mb-0 font-weight-bold product-card-title">
                     {{ $nombre }}
                 </h6>
                 <div class="text-right">
@@ -42,7 +37,7 @@
                 </div>
             </div>
             @if ($descripcion)
-                <p class="card-text text-muted small mb-2" style="font-size: 0.75rem;">
+                <p class="card-text text-muted small mb-2 text-xs">
                     {{ $descripcion }}
                 </p>
             @endif

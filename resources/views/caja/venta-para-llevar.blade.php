@@ -2,508 +2,11 @@
 
 @section('title', __('caja.sale'))
 
-@push('styles')
-    <style>
-        /* ===== DISEÑO MODERNO Y PROFESIONAL ===== */
-
-        /* Variables de color */
-        :root {
-            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --success-color: #28a745;
-            --danger-color: #dc3545;
-            --warning-color: #ffc107;
-            --info-color: #17a2b8;
-            --light-bg: #f8f9fa;
-            --border-color: #e9ecef;
-            --text-muted: #6c757d;
-            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08);
-            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
-            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-        }
-
-        /* Tarjetas de productos mejoradas */
-        .product-card {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            cursor: pointer;
-            height: 100%;
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            box-shadow: var(--shadow-sm);
-            overflow: hidden;
-            background: white;
-            position: relative;
-        }
-
-        .product-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: var(--primary-gradient);
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
-
-        .product-card:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--shadow-lg);
-            border-color: #667eea;
-        }
-
-        .product-card:hover::before {
-            opacity: 1;
-        }
-
-        .product-card.processing {
-            opacity: 0.6;
-            pointer-events: none;
-        }
-
-        /* Contenedor de imagen mejorado */
-        .product-image {
-            height: 100px;
-            background: var(--primary-gradient);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 2.5rem;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .product-image::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.05);
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
-
-        .product-card:hover .product-image::after {
-            opacity: 1;
-        }
-
-        .product-image img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: all 0.4s ease;
-        }
-
-        .product-image img.lazy-load-image {
-            opacity: 0;
-            transform: scale(1.1);
-        }
-
-        .product-image img:not(.lazy-load-image) {
-            opacity: 1;
-            transform: scale(1);
-        }
-
-        .product-image i {
-            z-index: 1;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-
-        /* Grid de productos */
-        #productGrid {
-            max-height: calc(100vh - 320px);
-            overflow-y: auto;
-            padding: 0.5rem;
-        }
-
-        #productGrid::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        #productGrid::-webkit-scrollbar-track {
-            background: var(--light-bg);
-            border-radius: 4px;
-        }
-
-        #productGrid::-webkit-scrollbar-thumb {
-            background: #cbd5e0;
-            border-radius: 4px;
-        }
-
-        #productGrid::-webkit-scrollbar-thumb:hover {
-            background: #a0aec0;
-        }
-
-        /* Panel de pedidos */
-        #cartPanel {
-            max-height: calc(100vh - 270px);
-            overflow-y: auto;
-            padding: 0.75rem;
-        }
-
-        #cartPanel::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        #cartPanel::-webkit-scrollbar-track {
-            background: var(--light-bg);
-            border-radius: 4px;
-        }
-
-        #cartPanel::-webkit-scrollbar-thumb {
-            background: #cbd5e0;
-            border-radius: 4px;
-        }
-
-        #cartPanel::-webkit-scrollbar-thumb:hover {
-            background: #a0aec0;
-        }
-
-        /* Filtros de categoría mejorados */
-        .category-filter {
-            border-radius: 20px;
-            padding: 0.4rem 1rem;
-            margin-right: 0.5rem;
-            margin-bottom: 0.5rem;
-            transition: all 0.3s;
-            border: 2px solid var(--border-color);
-            font-weight: 500;
-        }
-
-        .category-filter:hover {
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-sm);
-        }
-
-        .category-filter.active {
-            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
-            color: white;
-            border-color: #007bff;
-            box-shadow: var(--shadow-md);
-        }
-
-        /* Tarjetas de pedidos mejoradas */
-        .card[data-pedido-id] {
-            border-radius: 12px;
-            border: none;
-            box-shadow: var(--shadow-sm);
-            transition: all 0.3s;
-            margin-bottom: 1rem;
-        }
-
-        .card[data-pedido-id]:hover {
-            box-shadow: var(--shadow-md);
-            transform: translateY(-2px);
-        }
-
-        .card[data-pedido-id] .card-header {
-            border-radius: 12px 12px 0 0;
-            border-bottom: 2px solid var(--border-color);
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-        }
-
-        /* Tabla de items mejorada */
-        .table-sm th {
-            font-weight: 600;
-            text-transform: uppercase;
-            font-size: 0.7rem;
-            letter-spacing: 0.5px;
-            color: var(--text-muted);
-            border-bottom: 2px solid var(--border-color);
-        }
-
-        .cart-item {
-            transition: background 0.2s;
-        }
-
-        .cart-item:hover {
-            background: var(--light-bg);
-        }
-
-        /* Badges mejorados */
-        .badge {
-            padding: 0.35em 0.65em;
-            font-weight: 600;
-            border-radius: 6px;
-            font-size: 0.75rem;
-        }
-
-        .badge-success {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            color: white;
-        }
-
-        /* Resumen de totales mejorado */
-        .bg-light {
-            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%) !important;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-        }
-
-        .bg-light .border-top {
-            border-top: 2px solid var(--border-color) !important;
-        }
-
-        /* Botones mejorados */
-        .btn {
-            border-radius: 8px;
-            font-weight: 500;
-            transition: all 0.3s;
-            padding: 0.5rem 1rem;
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-sm);
-        }
-
-        .btn-sm {
-            padding: 0.375rem 0.75rem;
-            font-size: 0.875rem;
-        }
-
-        .btn-xs {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.75rem;
-            border-radius: 6px;
-        }
-
-        /* Inputs mejorados */
-        .form-control {
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            transition: all 0.3s;
-        }
-
-        .form-control:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
-        }
-
-        /* Card body compacto */
-        .card-compact .card-body {
-            padding: 0.75rem;
-        }
-
-        .card-body h6 {
-            color: #2d3748;
-            font-weight: 600;
-        }
-
-        /* Búsqueda mejorada */
-        #searchProduct {
-            border-radius: 20px;
-            padding-left: 2.5rem;
-        }
-
-        .input-group-text {
-            border-radius: 20px 0 0 20px;
-            background: white;
-            border-right: none;
-        }
-
-        /* Estado vacío mejorado */
-        .text-center.py-5 {
-            padding: 3rem 1rem;
-        }
-
-        .text-center.py-5 i {
-            opacity: 0.3;
-            filter: grayscale(100%);
-        }
-
-        /* Modal mejorado */
-        .modal-content {
-            border-radius: 12px;
-            border: none;
-            box-shadow: var(--shadow-lg);
-        }
-
-        .modal-header {
-            border-radius: 12px 12px 0 0;
-        }
-
-        /* Dropdown mejorado */
-        .dropdown-menu {
-            border-radius: 8px;
-            border: none;
-            box-shadow: var(--shadow-md);
-            padding: 0.5rem;
-        }
-
-        .dropdown-item {
-            border-radius: 6px;
-            padding: 0.5rem 1rem;
-            transition: all 0.2s;
-        }
-
-        .dropdown-item:hover {
-            background: var(--light-bg);
-            transform: translateX(4px);
-        }
-
-        /* Panel de edición mejorado */
-        .item-edit-panel {
-            border-radius: 8px;
-            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-            border: 1px solid var(--border-color);
-            animation: slideDown 0.3s ease-out;
-        }
-
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Input de cantidad mejorado */
-        .cantidad-input {
-            font-weight: 600;
-            border: 2px solid #007bff !important;
-        }
-
-        .cantidad-input:focus {
-            border-color: #0056b3 !important;
-            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25) !important;
-        }
-
-        /* Mejoras en el header de pedidos */
-        .card[data-pedido-id] .card-header {
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important;
-        }
-
-        /* Mejoras en botones del footer */
-        .card-footer .btn {
-            border-radius: 8px;
-            padding: 0.6rem 1.2rem;
-            font-size: 0.95rem;
-            transition: all 0.3s;
-        }
-
-        .card-footer .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        }
-
-        /* Mejoras en el modal */
-        .modal-content {
-            overflow: hidden;
-        }
-
-        .modal-body .form-control-lg {
-            font-size: 1.1rem;
-            padding: 0.75rem;
-        }
-
-        .modal-body .input-group-lg .form-control {
-            font-size: 1rem;
-            padding: 0.75rem;
-        }
-
-        /* Mejoras en badges de estado */
-        .badge-secondary {
-            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
-        }
-
-        .badge-info {
-            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
-        }
-
-        .badge-warning {
-            background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
-        }
-
-        /* Botones de acción fijos */
-        .btn-group-vertical {
-            display: flex;
-            flex-direction: column;
-            gap: 0.3rem;
-            width: 100%;
-        }
-
-        .btn-group-vertical .btn {
-            width: 100%;
-            min-width: 45px;
-            padding: 0.5rem 0.4rem;
-            border-radius: 6px;
-            transition: all 0.2s;
-            font-size: 0.8rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .btn-group-vertical .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        }
-
-        .btn-group-vertical .btn-xs {
-            padding: 0.45rem 0.4rem;
-        }
-
-        .btn-group-vertical .btn i {
-            font-size: 0.9rem;
-            margin: 0;
-        }
-
-        .btn-group-vertical .btn-info {
-            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
-            border: none;
-            color: white;
-        }
-
-        .btn-group-vertical .btn-warning {
-            background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
-            border: none;
-            color: #212529;
-        }
-
-        .btn-group-vertical .btn-danger {
-            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-            border: none;
-            color: white;
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .product-image {
-                height: 80px;
-            }
-
-            #productGrid {
-                max-height: calc(100vh - 280px);
-            }
-
-            #cartPanel {
-                max-height: calc(100vh - 240px);
-            }
-        }
-
-        /* Utilidades */
-        .text-xs {
-            font-size: 0.75rem;
-        }
-
-        .text-sm-custom {
-            font-size: 0.9rem;
-        }
-    </style>
-@endpush
 
 @section('content')
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
+            <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white border-bottom-0 py-3">
                     <div class="d-flex justify-content-between align-items-center">
                         <h3 class="card-title mb-0">
@@ -555,7 +58,7 @@
                             <span class="font-weight-bold">@lang('common.menu')</span>
                         </h3>
                         <div class="mt-2 mt-md-0">
-                            <div class="input-group" style="width: 220px;">
+                            <div class="input-group vtl-search-wrap">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text bg-white border-right-0">
                                         <i class="fas fa-search text-muted"></i>
@@ -583,7 +86,7 @@
                         </div>
                     </div>
 
-                    <div id="productGrid" class="row mx-n1">
+                    <div id="productGrid" class="row mx-n1 vtl-product-grid">
                         {{-- Optimización: Asegúrate de usar Eager Loading en el controlador: Category::with('productos') --}}
                         @foreach ($categorias as $categoria)
                             @foreach ($categoria->productos as $producto)
@@ -607,13 +110,12 @@
 
                                         <div class="card-body d-flex flex-column justify-content-between p-3">
                                             <div>
-                                                <h6 class="font-weight-bold mb-2 text-dark"
-                                                    style="font-size: 0.95rem; line-height: 1.3;"
+                                                <h6 class="font-weight-bold mb-2 text-dark vtl-product-name"
                                                     title="{{ $producto->nombre }}">
                                                     {{ $producto->nombre }}
                                                 </h6>
                                                 @if ($producto->descripcion)
-                                                    <p class="text-muted mb-2" style="font-size: 0.8rem; line-height: 1.4;">
+                                                    <p class="text-muted mb-2 vtl-product-desc">
                                                         {{ Str::limit($producto->descripcion, 40) }}
                                                     </p>
                                                 @endif
@@ -621,13 +123,11 @@
 
                                             <div
                                                 class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                                                <span class="badge badge-success font-weight-bold"
-                                                    style="font-size: 0.9rem;">
+                                                <span class="badge badge-success font-weight-bold vtl-price-badge">
                                                     S/.{{ number_format($producto->precio, 2) }}
                                                 </span>
                                                 @if ($producto->mostrar_stock && $producto->mensaje_stock)
-                                                    <span class="badge badge-{{ $producto->badge_stock_class }}"
-                                                        style="font-size: 0.75rem;">
+                                                    <span class="badge badge-{{ $producto->badge_stock_class }}">
                                                         {{ $producto->mensaje_stock }}
                                                     </span>
                                                 @endif
@@ -643,16 +143,14 @@
         </div>
 
         <div class="col-lg-4 col-md-5">
-            <div class="card border-0 h-100 shadow-sm"
-                style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
-                <div class="card-header bg-primary text-white py-3"
-                    style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%) !important;">
+            <div class="card border-0 h-100 shadow-sm">
+                <div class="card-header bg-primary text-white py-3">
                     <h3 class="card-title font-weight-bold mb-0">
                         <i class="fas fa-shopping-cart mr-2"></i>
                         <span id="pedidos-title">@lang('pedidos.orders_for_takeout')</span>
                     </h3>
                 </div>
-                <div id="cartPanel" class="card-body p-0">
+                <div id="cartPanel" class="card-body p-0 vtl-cart-panel">
                     @forelse($pedidosParaLlevar as $pedido)
                         <div class="card card-outline {{ $pedido->estado === 'borrador' ? 'card-secondary' : 'card-info' }} mb-2 shadow-sm"
                             data-pedido-id="{{ $pedido->id }}">
@@ -691,21 +189,17 @@
                                         <table class="table table-sm table-borderless mb-0">
                                             <thead>
                                                 <tr class="border-bottom">
-                                                    <th class="text-dark font-weight-bold"
-                                                        style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                                    <th class="text-dark">
                                                         @lang('common.product_label')
                                                     </th>
-                                                    <th class="text-center text-dark font-weight-bold" width="70"
-                                                        style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                                    <th class="text-center text-dark" width="70">
                                                         Cant.
                                                     </th>
-                                                    <th class="text-right text-dark font-weight-bold" width="90"
-                                                        style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                                    <th class="text-right text-dark" width="90">
                                                         Total
                                                     </th>
                                                     @if ($pedido->estado === 'borrador')
-                                                        <th width="60" class="text-center"
-                                                            style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                                        <th width="60" class="text-center">
                                                             Acciones
                                                         </th>
                                                     @endif
@@ -718,8 +212,7 @@
                                                         data-pedido-id="{{ $pedido->id }}">
                                                         <td class="py-3">
                                                             <div class="d-flex flex-column">
-                                                                <span class="font-weight-bold text-dark mb-1"
-                                                                    style="font-size: 0.95rem;">
+                                                                <span class="font-weight-bold text-dark mb-1 vtl-product-name">
                                                                     {{ $detalle->producto->nombre }}
                                                                 </span>
                                                                 <small class="text-muted mb-1">
@@ -759,13 +252,11 @@
                                                         <td class="text-center align-middle">
                                                             @if ($pedido->estado === 'borrador')
                                                                 <input type="number" step="any" min="0"
-                                                                    class="form-control form-control-sm text-center cantidad-input border-primary"
+                                                                    class="form-control form-control-sm text-center cantidad-input vtl-qty-input border-primary"
                                                                     value="{{ $detalle->cantidad }}"
-                                                                    data-detalle-id="{{ $detalle->id }}"
-                                                                    style="width: 60px; font-weight: 600;">
+                                                                    data-detalle-id="{{ $detalle->id }}">
                                                             @else
-                                                                <span class="badge badge-secondary font-weight-bold"
-                                                                    style="font-size: 0.9rem;">
+                                                                <span class="badge badge-secondary font-weight-bold vtl-price-badge">
                                                                     {{ $detalle->cantidad }}
                                                                 </span>
                                                             @endif
@@ -773,19 +264,14 @@
 
                                                         <td class="text-right align-middle">
                                                             @if ($detalle->descuento != 0)
-                                                                <small
-                                                                    class="text-muted text-decoration-line-through d-block"
-                                                                    style="font-size: 0.8rem;">
+                                                                <small class="text-muted text-decoration-line-through d-block">
                                                                     S/.{{ number_format($detalle->subtotal, 2) }}
                                                                 </small>
-                                                                <span
-                                                                    class="font-weight-bold {{ $detalle->descuento > 0 ? 'text-danger' : 'text-success' }}"
-                                                                    style="font-size: 1rem;">
+                                                                <span class="vtl-item-total {{ $detalle->descuento > 0 ? 'text-danger' : 'text-success' }}">
                                                                     S/.{{ number_format($detalle->subtotal - $detalle->descuento, 2) }}
                                                                 </span>
                                                             @else
-                                                                <span class="font-weight-bold text-dark"
-                                                                    style="font-size: 1rem;">
+                                                                <span class="vtl-item-total text-dark">
                                                                     S/.{{ number_format($detalle->subtotal, 2) }}
                                                                 </span>
                                                             @endif
@@ -852,16 +338,14 @@
                                         @endif
                                         <div
                                             class="d-flex justify-content-between align-items-center border-top pt-3 mt-2">
-                                            <span class="font-weight-bold text-dark"
-                                                style="font-size: 1.1rem;">@lang('common.total'):</span>
-                                            <span class="text-primary font-weight-bold"
-                                                style="font-size: 1.5rem;">S/.{{ number_format($pedido->total, 2) }}</span>
+                                            <span class="vtl-total-label text-dark">@lang('common.total'):</span>
+                                            <span class="vtl-total-value">S/.{{ number_format($pedido->total, 2) }}</span>
                                         </div>
                                     </div>
                                 @else
                                     <div class="text-center py-5">
                                         <div class="mb-3">
-                                            <i class="fas fa-shopping-basket fa-3x text-muted" style="opacity: 0.3;"></i>
+                                            <i class="fas fa-shopping-basket fa-3x text-muted vtl-empty-icon"></i>
                                         </div>
                                         <p class="text-muted mb-0 font-weight-medium">@lang('pedidos.add_products_to_order')</p>
                                     </div>
@@ -879,9 +363,8 @@
                                                     id="formEnviarCocina{{ $pedido->id }}">
                                                     @csrf
                                                     <button type="submit"
-                                                        class="btn btn-success btn-block font-weight-bold shadow-sm"
-                                                        data-pedido-id="{{ $pedido->id }}"
-                                                        style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                                                        class="btn btn-success btn-block font-weight-bold"
+                                                        data-pedido-id="{{ $pedido->id }}">
                                                         <i class="fas fa-paper-plane mr-2"></i> @lang('pedidos.send_to_kitchen_bar')
                                                     </button>
                                                 </form>
@@ -889,8 +372,7 @@
                                         @else
                                             @can('procesar pagos')
                                                 <a href="{{ route('caja.pago', $pedido) }}"
-                                                    class="btn btn-primary btn-block font-weight-bold shadow-sm"
-                                                    style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);">
+                                                    class="btn btn-primary btn-block font-weight-bold">
                                                     <i class="fas fa-cash-register mr-2"></i> @lang('caja.process_direct_payment')
                                                 </a>
                                             @endcan
@@ -898,9 +380,8 @@
                                     @elseif(in_array($pedido->estado, ['lista', 'en_preparacion']))
                                         @can('ver mesas')
                                             <button type="button"
-                                                class="btn btn-warning btn-block font-weight-bold shadow-sm"
-                                                onclick="Utils.submitForm('{{ route('pedidos.solicitar-cuenta', $pedido) }}')"
-                                                style="background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);">
+                                                class="btn btn-warning btn-block font-weight-bold"
+                                                onclick="Utils.submitForm('{{ route('pedidos.solicitar-cuenta', $pedido) }}')">
                                                 <i class="fas fa-money-bill-wave mr-2"></i> @lang('pedidos.request_bill')
                                             </button>
                                         @endcan
@@ -909,8 +390,7 @@
                                     @if ($pedido->estado !== 'pagado' && $pedido->enviado_a_cocina_at)
                                         @can('procesar pagos')
                                             <a href="{{ route('caja.pago', $pedido) }}"
-                                                class="btn btn-primary btn-block mt-2 font-weight-bold shadow-sm"
-                                                style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);">
+                                                class="btn btn-primary btn-block mt-2 font-weight-bold">
                                                 <i class="fas fa-cash-register mr-2"></i> @lang('caja.process_payment')
                                             </a>
                                         @endcan
@@ -921,7 +401,7 @@
                     @empty
                         <div class="text-center py-5 px-3">
                             <div class="mb-4">
-                                <i class="fas fa-utensils fa-4x text-muted" style="opacity: 0.2;"></i>
+                                <i class="fas fa-utensils fa-4x text-muted vtl-empty-icon"></i>
                             </div>
                             <h5 class="text-muted font-weight-bold mb-2">@lang('pedidos.no_active_orders')</h5>
                             <p class="text-muted mb-0">@lang('pedidos.add_products_from_menu_to_create')</p>
@@ -936,8 +416,7 @@
         <div class="modal fade" id="modalDescuentoLineaParaLlevar" tabindex="-1" role="dialog" aria-hidden="true">
             <div class="modal-dialog modal-sm" role="document">
                 <div class="modal-content border-0">
-                    <div class="modal-header bg-warning py-3"
-                        style="background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%) !important;">
+                    <div class="modal-header bg-warning py-3">
                         <h5 class="modal-title text-white font-weight-bold mb-0">
                             <i class="fas fa-tag mr-2"></i>Aplicar Descuento
                         </h5>
@@ -954,7 +433,7 @@
                                 <label class="small font-weight-bold text-dark mb-2 d-block">@lang('pedidos.item_subtotal')</label>
                                 <input type="text"
                                     class="form-control form-control-lg font-weight-bold border-0 bg-light text-center"
-                                    id="modalSubtotalParaLlevar" readonly style="font-size: 1.1rem;">
+                                    id="modalSubtotalParaLlevar" readonly>
                             </div>
                             <div class="form-group mb-3">
                                 <label class="small font-weight-bold text-dark mb-2 d-block">@lang('caja.discount_amount')</label>
@@ -975,8 +454,7 @@
                                 <input type="text" name="motivo" id="modalMotivoDescuentoParaLlevar"
                                     class="form-control" placeholder="Motivo del descuento (opcional)">
                             </div>
-                            <div class="alert alert-info border-0 shadow-sm mb-0 text-center py-3"
-                                style="background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);">
+                            <div class="alert alert-info border-0 shadow-sm mb-0 text-center py-3">
                                 <div class="mb-1">
                                     <strong class="text-dark">Total con descuento:</strong>
                                 </div>

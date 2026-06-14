@@ -210,9 +210,9 @@
 
 @section('content')
     <div class="cocina-header">
-        <h1><i class="fas fa-fire-alt mr-2" style="color:var(--c-primary)"></i>@lang('caja.kitchen_pending_orders')</h1>
+        <h1><i class="fas fa-fire-alt mr-2 text-primary"></i>@lang('caja.kitchen_pending_orders')</h1>
         <div class="d-flex align-items-center gap-3">
-            <span class="text-muted" id="cocinaHora" style="font-size:.9rem;font-weight:600"></span>
+            <span class="text-muted cocina-clock" id="cocinaHora"></span>
             <a href="#" onclick="location.reload();return false" class="btn btn-secondary btn-sm">
                 <i class="fas fa-sync-alt"></i>
             </a>
@@ -220,7 +220,7 @@
     </div>
 
     <div class="cocina-tabs-wrapper">
-        <div class="card" style="border-radius:var(--r-lg);box-shadow:var(--shadow-sm)">
+        <div class="card shadow-sm r-lg">
             <div class="card-header p-0">
                 <ul class="nav nav-tabs px-3 pt-2" id="cocina-tabs" role="tablist">
                     <li class="nav-item">
@@ -255,7 +255,7 @@
                                 <div class="comanda-card card">
                                     <div class="comanda-header {{ $headerClass }}">
                                         <span class="comanda-numero">
-                                            <i class="fas fa-receipt mr-1" style="font-size:.85em;opacity:.8"></i>
+                                            <i class="fas fa-receipt mr-1 icon-receipt-sm"></i>
                                             #{{ $comanda->numero_comanda }}
                                         </span>
                                         <span class="comanda-hora">{{ $comanda->enviada_at->format('H:i') }}</span>
@@ -282,7 +282,7 @@
                                             <span class="comanda-meta-label">
                                                 <i class="fas fa-user mr-1"></i>@lang('caja.waiter_label')
                                             </span>
-                                            <span class="comanda-meta-value" style="font-size:.95rem">
+                                            <span class="comanda-meta-value comanda-meta-lg">
                                                 {{ $comanda->pedido->mesero->name }}
                                             </span>
                                         </div>
@@ -341,7 +341,7 @@
                                 </div>
                             @empty
                                 <div class="cocina-empty">
-                                    <i class="fas fa-check-circle" style="color:var(--c-success)"></i>
+                                    <i class="fas fa-check-circle text-success"></i>
                                     <p>@lang('caja.no_pending_orders')</p>
                                     <small class="text-muted">@lang('caja.no_orders_waiting_kitchen')</small>
                                 </div>
@@ -355,12 +355,12 @@
                                 <table class="table table-striped table-hover table-bordered">
                                     <thead class="thead-light">
                                         <tr>
-                                            <th style="width: 100px;">@lang('caja.command_number')</th>
+                                            <th class="col-cmd-num">@lang('caja.command_number')</th>
                                             <th>@lang('caja.table_label_header')</th>
                                             <th>@lang('caja.waiter_label')</th>
-                                            <th style="width: 200px;">@lang('common.products')</th>
-                                            <th style="width: 150px;">@lang('pedidos.sent')</th>
-                                            <th style="width: 150px;">@lang('caja.completed')</th>
+                                            <th class="col-cmd-prods">@lang('common.products')</th>
+                                            <th class="col-cmd-sent">@lang('pedidos.sent')</th>
+                                            <th class="col-cmd-sent">@lang('caja.completed')</th>
                                         </tr>
                                     </thead>
                                     <tbody>

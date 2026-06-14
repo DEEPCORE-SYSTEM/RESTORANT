@@ -71,7 +71,7 @@
                                             </a>
                                             @if ($usuario->id !== auth()->id())
                                                 <form action="{{ route('usuarios.destroy', $usuario) }}" method="POST"
-                                                    style="display: inline-block;"
+                                                    class="d-inline-block"
                                                     onsubmit="return confirm('{{ __('usuarios.delete_confirm') }}')">
                                                     @csrf
                                                     @method('DELETE')

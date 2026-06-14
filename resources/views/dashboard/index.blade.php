@@ -73,7 +73,7 @@
 
         <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3">
             <div class="info-box">
-                <span class="info-box-icon" style="background-color:oklch(0.54 0.16 290)"><i class="fas fa-percentage"></i></span>
+                <span class="info-box-icon info-box-icon-purple"><i class="fas fa-percentage"></i></span>
                 <div class="info-box-content">
                     <span class="info-box-text">@lang('dashboard.average_margin')</span>
                     <span class="info-box-number" id="marginMetric"><i class="fas fa-spinner fa-spin"></i></span>
@@ -122,7 +122,7 @@
                     <h6 class="mb-0">@lang('dashboard.sales_by_day')</h6>
                 </div>
                 <div class="card-body">
-                    <div id="sale-chart1" style="height: 220px;"></div>
+                    <div id="sale-chart1" class="chart-sm"></div>
                 </div>
                 <div class="card-footer text-center">
                     <div class="row">
@@ -145,7 +145,7 @@
                     <h6 class="mb-0">@lang('dashboard.orders_by_month')</h6>
                 </div>
                 <div class="card-body">
-                    <div id="order-chart1" style="height: 220px;"></div>
+                    <div id="order-chart1" class="chart-sm"></div>
                 </div>
                 <div class="card-footer text-center">
                     <div class="row">
@@ -168,7 +168,7 @@
                     <h6 class="mb-0">@lang('dashboard.top_products')</h6>
                 </div>
                 <div class="card-body">
-                    <div id="product-chart1" style="height: 220px;"></div>
+                    <div id="product-chart1" class="chart-sm"></div>
                 </div>
                 <div class="card-footer text-center">
                     <div class="row">
@@ -195,7 +195,7 @@
             <h5 class="mb-0"><i class="fas fa-chart-line mr-2 text-success"></i>@lang('dashboard.annual_sales')</h5>
         </div>
         <div class="card-body">
-            <div id="sales-chart" style="height: 400px;"></div>
+            <div id="sales-chart" class="chart-lg"></div>
         </div>
     </div>
 
@@ -204,7 +204,7 @@
             <h5 class="mb-0"><i class="fas fa-shopping-basket mr-2 text-primary"></i>@lang('dashboard.annual_purchases')</h5>
         </div>
         <div class="card-body">
-            <div id="purchases-chart" style="height: 400px;"></div>
+            <div id="purchases-chart" class="chart-lg"></div>
         </div>
     </div>
 

@@ -92,7 +92,7 @@
 
                         <label>@lang('compras.search_products')</label>
 
-                        <div class="input-group mb-3" style="position: relative;">
+                        <div class="input-group mb-3 autocomplete-wrap">
                             <div class="input-group-prepend">
                                 <span class="input-group-text"><i class="fas fa-search"></i></span>
                             </div>
@@ -106,10 +106,7 @@
                                 </button>
                             </div>
 
-                            <div id="sugerencias-productos" class="list-group"
-                                style="position: absolute; top: 100%; left: 0; right: 0; z-index: 1000;
-                             max-height: 300px; overflow-y: auto; display: none; border: 1px solid #ced4da;
-                             border-radius: 0.25rem; background: white;">
+                            <div id="sugerencias-productos" class="list-group autocomplete-results" style="display: none;">
                             </div>
                         </div>
 

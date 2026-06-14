@@ -56,8 +56,8 @@
                         <small class="text-muted font-weight-normal">@lang('caja.optional_for_receipt')</small>
                     </label>
                     <div class="d-flex align-items-start">
-                        <select name="cliente_id" id="cliente_id" class="form-control"
-                            data-placeholder="@lang('caja.search_client_placeholder')" style="width: 100%; flex: 1;">
+                        <select name="cliente_id" id="cliente_id" class="form-control select-fluid"
+                            data-placeholder="@lang('caja.search_client_placeholder')">
                             @if ($pedido->cliente)
                                 <option value="{{ $pedido->cliente->id }}" selected>
                                     {{ $pedido->cliente->nombre_completo }}

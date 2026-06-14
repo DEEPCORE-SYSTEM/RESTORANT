@@ -66,7 +66,7 @@
                             @if ($user->foto)
                                 <div class="mb-2">
                                     <img src="{{ asset($user->foto) }}" alt="{{ $user->name }}"
-                                        style="max-width: 150px; max-height: 150px; border-radius: 50%;" class="img-thumbnail">
+                                        class="img-thumbnail user-avatar-edit">
                                 </div>
                             @endif
                             <div class="custom-file">

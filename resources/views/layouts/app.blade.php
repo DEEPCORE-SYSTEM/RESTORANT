@@ -37,7 +37,7 @@
 
             @include('layouts.partials.sidebar')
 
-            <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer" style="z-index: 9999;">
+            <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer">
             </div>
 
             <div class="content-wrapper">
@@ -207,15 +207,15 @@
                         modal.className = 'modal fade';
                         modal.innerHTML = `
             <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content" style="border-radius:12px;border:none;box-shadow:0 8px 32px rgba(0,0,0,0.2);">
+                <div class="modal-content">
                     <div class="modal-body text-center p-4">
-                        <i class="fas fa-question-circle" style="font-size:48px;color:#ffc107;margin-bottom:20px;"></i>
+                        <i class="fas fa-question-circle confirm-icon d-block"></i>
                         <h5 class="mb-3" id="confirmModalMessage"></h5>
                         <div class="d-flex gap-2 justify-content-center">
-                            <button type="button" class="btn btn-secondary" id="confirmModalCancel" style="min-width:100px;border-radius:8px;">
+                            <button type="button" class="btn btn-secondary" id="confirmModalCancel">
                                 <i class="fas fa-times mr-1"></i> Cancelar
                             </button>
-                            <button type="button" class="btn btn-primary" id="confirmModalOk" style="min-width:100px;border-radius:8px;">
+                            <button type="button" class="btn btn-primary" id="confirmModalOk">
                                 <i class="fas fa-check mr-1"></i> Confirmar
                             </button>
                         </div>
@@ -276,17 +276,17 @@
                         modal.className = 'modal fade';
                         modal.innerHTML = `
             <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content" style="border-radius:12px;border:none;box-shadow:0 8px 32px rgba(0,0,0,0.2);">
+                <div class="modal-content">
                     <div class="modal-body p-4">
                         <h5 class="mb-3" id="inputModalMessage"></h5>
                         <div class="form-group">
                             <input type="text" class="form-control form-control-lg" id="inputModalValue" placeholder="@lang('caja.enter_amount')" autofocus>
                         </div>
                         <div class="d-flex gap-2 justify-content-end">
-                            <button type="button" class="btn btn-secondary" id="inputModalCancel" style="border-radius:8px;">
+                            <button type="button" class="btn btn-secondary" id="inputModalCancel">
                                 <i class="fas fa-times mr-1"></i> Cancelar
                             </button>
-                            <button type="button" class="btn btn-primary" id="inputModalOk" style="border-radius:8px;">
+                            <button type="button" class="btn btn-primary" id="inputModalOk">
                                 <i class="fas fa-check mr-1"></i> Aceptar
                             </button>
                         </div>

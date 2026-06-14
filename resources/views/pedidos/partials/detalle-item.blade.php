@@ -49,8 +49,8 @@
     <td class="text-center align-middle">
         @if ($pedido->estado !== 'pagado' && !$tieneComanda)
             <input type="number" step="any" min="0"
-                class="form-control form-control-sm cantidad-input text-center" value="{{ $detalle->cantidad }}"
-                data-detalle-id="{{ $detalle->id }}" style="width: 60px;">
+                class="form-control form-control-sm cantidad-input text-center vtl-qty-input" value="{{ $detalle->cantidad }}"
+                data-detalle-id="{{ $detalle->id }}">
         @else
             <span class="badge badge-secondary">{{ $detalle->cantidad }}</span>
         @endif

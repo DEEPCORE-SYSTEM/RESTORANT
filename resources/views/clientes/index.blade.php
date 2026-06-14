@@ -160,7 +160,7 @@
                                                         @endcan
                                                         @can('eliminar clientes')
                                                             <form action="{{ route('clientes.destroy', $cliente) }}"
-                                                                method="POST" style="display: inline-block;"
+                                                                method="POST" class="d-inline-block"
                                                                 onsubmit="return confirm('{{ __('clientes.delete_confirm') }}')">
                                                                 @csrf
                                                                 @method('DELETE')

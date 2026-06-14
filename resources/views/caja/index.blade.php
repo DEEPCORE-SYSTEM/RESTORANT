@@ -238,9 +238,9 @@
                                         <th>@lang('common.table')</th>
                                         <th>@lang('caja.waiter')</th>
                                         <th>@lang('common.client')</th>
-                                        <th style="width: 120px;">@lang('common.total')</th>
-                                        <th style="width: 150px;">@lang('caja.payment_method')</th>
-                                        <th style="width: 150px;">@lang('caja.date_time')</th>
+                                        <th class="col-hist-total">@lang('common.total')</th>
+                                        <th class="col-hist-method">@lang('caja.payment_method')</th>
+                                        <th class="col-hist-date">@lang('caja.date_time')</th>
                                     </tr>
                                 </thead>
                                 <tbody>

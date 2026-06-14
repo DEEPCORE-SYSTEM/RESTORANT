@@ -212,12 +212,12 @@
                                 <table class="table table-striped table-hover table-bordered">
                                     <thead class="thead-light">
                                         <tr>
-                                            <th style="width: 100px;">@lang('caja.command_number')</th>
+                                            <th class="col-cmd-num">@lang('caja.command_number')</th>
                                             <th>@lang('caja.table_label_header')</th>
                                             <th>@lang('caja.waiter_label')</th>
-                                            <th style="width: 200px;">@lang('common.products')</th>
-                                            <th style="width: 150px;">@lang('pedidos.sent')</th>
-                                            <th style="width: 150px;">@lang('caja.completed')</th>
+                                            <th class="col-cmd-prods">@lang('common.products')</th>
+                                            <th class="col-cmd-sent">@lang('pedidos.sent')</th>
+                                            <th class="col-cmd-sent">@lang('caja.completed')</th>
                                         </tr>
                                     </thead>
                                     <tbody>

@@ -98,23 +98,21 @@
                     {{-- Campos adicionales de SUNAT --}}
                     <div class="row" id="modal_campos_sunat" style="display: none;">
                         <div class="col-md-12">
-                            <h5 class="mt-3 mb-3" style="border-bottom: 2px solid #007bff; padding-bottom: 5px;">
+                            <h5 class="mt-3 mb-3 modal-section-title">
                                 <i class="fas fa-building"></i> Información de SUNAT
                             </h5>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label for="modal_estado">Estado</label>
-                                <input type="text" name="estado" id="modal_estado" class="form-control" readonly
-                                    style="background-color: #e9ecef;">
+                                <input type="text" name="estado" id="modal_estado" class="form-control input-readonly" readonly>
                                 <small class="form-text text-muted">Estado del contribuyente según SUNAT</small>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label for="modal_condicion">Condición</label>
-                                <input type="text" name="condicion" id="modal_condicion" class="form-control"
-                                    readonly style="background-color: #e9ecef;">
+                                <input type="text" name="condicion" id="modal_condicion" class="form-control input-readonly" readonly>
                                 <small class="form-text text-muted">Condición del contribuyente (HABIDO/NO
                                     HABIDO)</small>
                             </div>
@@ -122,29 +120,26 @@
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label for="modal_ubigeo">Ubigeo</label>
-                                <input type="text" name="ubigeo" id="modal_ubigeo" class="form-control" readonly
-                                    style="background-color: #e9ecef;">
+                                <input type="text" name="ubigeo" id="modal_ubigeo" class="form-control input-readonly" readonly>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label for="modal_distrito">Distrito</label>
-                                <input type="text" name="distrito" id="modal_distrito" class="form-control"
-                                    readonly style="background-color: #e9ecef;">
+                                <input type="text" name="distrito" id="modal_distrito" class="form-control input-readonly" readonly>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label for="modal_provincia">Provincia</label>
-                                <input type="text" name="provincia" id="modal_provincia" class="form-control"
-                                    readonly style="background-color: #e9ecef;">
+                                <input type="text" name="provincia" id="modal_provincia" class="form-control input-readonly" readonly>
                             </div>
                         </div>
                         <div class="col-md-12">
                             <div class="form-group">
                                 <label for="modal_departamento">Departamento</label>
                                 <input type="text" name="departamento" id="modal_departamento"
-                                    class="form-control" readonly style="background-color: #e9ecef;">
+                                    class="form-control input-readonly" readonly>
                             </div>
                         </div>
                     </div>

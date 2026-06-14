@@ -92,7 +92,7 @@
   --z-sticky:   200;
   --z-backdrop: 300;
   --z-modal:    400;
-  --z-toast:    500;
+  --z-toast:    1090;
   --z-tooltip:  600;
 
   /* Motion */
@@ -856,6 +856,12 @@ input[type=number] { -moz-appearance: textfield; }
   box-shadow: var(--shadow-lg) !important;
 }
 
+.confirm-icon {
+  font-size: 48px;
+  color: var(--c-warning);
+  margin-bottom: 1.25rem;
+}
+
 .modal-header {
   border-bottom: 1px solid var(--c-border) !important;
   padding: var(--sp-4) var(--sp-5) !important;
@@ -899,3 +905,395 @@ input[type=number] { -moz-appearance: textfield; }
 .elevation-1, .elevation-2, .elevation-3, .elevation-4 {
   box-shadow: var(--shadow-sm) !important;
 }
+
+/* ============================================================
+   RESPONSIVE — mobile breakpoints
+   ============================================================ */
+@media (max-width: 575px) {
+  .content-wrapper .container-fluid { padding: var(--sp-3) !important; }
+  .card-body  { padding: var(--sp-3) !important; }
+  .card-header { padding: var(--sp-3) !important; }
+  .card-footer { padding: var(--sp-3) !important; }
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-3);
+  }
+  .page-header > .btn { align-self: stretch; text-align: center; }
+  .info-box-number { font-size: var(--text-lg) !important; }
+  .info-box-icon   { width: 56px !important; font-size: 1.1rem !important; }
+  .page-title      { font-size: var(--text-xl) !important; }
+  .mesas-grid      { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important; }
+}
+
+@media (min-width: 576px) and (max-width: 767px) {
+  .content-wrapper .container-fluid { padding: var(--sp-4) !important; }
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-3);
+  }
+}
+
+@media (max-width: 767px) {
+  .card-body { padding: var(--sp-4) !important; }
+  .modal-body { padding: var(--sp-4) !important; }
+  .modal-footer { padding: var(--sp-3) var(--sp-4) !important; }
+  .table th, .table td { padding: var(--sp-2) var(--sp-3) !important; }
+  .btn-lg { font-size: var(--text-base) !important; padding: 0.65rem 1.2rem !important; }
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-3);
+  }
+}
+
+/* ============================================================
+   POS VIEW — class-based (pedidos/pos.blade.php)
+   ============================================================ */
+.pos-search-wrap { width: 250px; }
+
+.pos-sticky-cart {
+  position: sticky;
+  top: 1.25rem;
+}
+
+.pos-cart-panel {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.pos-cart-panel::-webkit-scrollbar { width: 6px; }
+.pos-cart-panel::-webkit-scrollbar-track { background: var(--c-surface); border-radius: 3px; }
+.pos-cart-panel::-webkit-scrollbar-thumb { background: var(--c-border-strong); border-radius: 3px; }
+
+.pos-col-qty     { width: 80px; }
+.pos-col-total   { width: 90px; }
+.pos-col-actions { width: 50px; }
+
+@media (max-width: 767px) {
+  .pos-search-wrap { width: 100%; }
+  .pos-col-qty, .pos-col-total, .pos-col-actions { width: auto; }
+  .pos-cart-panel { max-height: none; }
+}
+
+/* ============================================================
+   PRODUCT CARD — shared (venta-para-llevar + pos)
+   ============================================================ */
+.product-card {
+  cursor: pointer;
+  height: 100%;
+  overflow: hidden;
+  transition: transform var(--dur-base) var(--ease-out),
+              box-shadow var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md) !important;
+  }
+}
+
+.product-card.processing { opacity: 0.6; pointer-events: none; }
+
+.product-image {
+  height: 120px;
+  background-color: var(--c-surface-alt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-primary);
+  font-size: 2.5rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.product-image img.lazy-load-image { opacity: 0; }
+.product-image i { z-index: 1; }
+
+@media (max-width: 767px) {
+  .product-image { height: 80px; font-size: 2rem; }
+}
+
+/* ============================================================
+   CATEGORY FILTER — pill buttons
+   ============================================================ */
+.category-filter {
+  border-radius: var(--r-pill) !important;
+  border: 2px solid var(--c-border) !important;
+  background-color: transparent !important;
+  color: var(--c-muted) !important;
+  font-weight: 600 !important;
+  padding: 0.3rem 1rem !important;
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out) !important;
+}
+
+.category-filter:hover {
+  border-color: var(--c-primary) !important;
+  color: var(--c-primary) !important;
+  background-color: var(--c-primary-subtle) !important;
+  transform: none !important;
+}
+
+.category-filter.active {
+  background-color: var(--c-primary) !important;
+  border-color: var(--c-primary) !important;
+  color: white !important;
+  box-shadow: none !important;
+}
+
+/* Horizontal scroll on small screens */
+.category-filter-row {
+  overflow-x: auto;
+  flex-wrap: nowrap !important;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: var(--sp-1);
+  scrollbar-width: none;
+}
+.category-filter-row::-webkit-scrollbar { display: none; }
+
+/* ============================================================
+   VENTA PARA LLEVAR — view-specific
+   ============================================================ */
+.vtl-search-wrap { width: 220px; }
+.vtl-product-name { font-size: 0.95rem; line-height: 1.3; }
+.vtl-product-desc { font-size: var(--text-sm); line-height: 1.4; }
+.vtl-price-badge  { font-size: 0.9rem !important; }
+.vtl-qty-input    { width: 60px; font-weight: 600; }
+.vtl-total-label  { font-size: 1.1rem; font-weight: 700; }
+.vtl-total-value  { font-size: 1.5rem; font-weight: 700; color: var(--c-primary); }
+.vtl-empty-icon   { opacity: 0.3; }
+.vtl-item-total   { font-size: 1rem; font-weight: 700; }
+
+.vtl-product-grid {
+  max-height: calc(100vh - 320px);
+  overflow-y: auto;
+  padding-bottom: var(--sp-3);
+}
+.vtl-product-grid::-webkit-scrollbar { width: 6px; }
+.vtl-product-grid::-webkit-scrollbar-track { background: var(--c-surface); border-radius: 3px; }
+.vtl-product-grid::-webkit-scrollbar-thumb { background: var(--c-border-strong); border-radius: 3px; }
+
+.vtl-cart-panel {
+  max-height: calc(100vh - 270px);
+  overflow-y: auto;
+  padding: var(--sp-3);
+}
+.vtl-cart-panel::-webkit-scrollbar { width: 6px; }
+.vtl-cart-panel::-webkit-scrollbar-track { background: var(--c-surface); border-radius: 3px; }
+.vtl-cart-panel::-webkit-scrollbar-thumb { background: var(--c-border-strong); border-radius: 3px; }
+
+/* Cart item hover */
+.cart-item { transition: background-color var(--dur-fast); }
+.cart-item:hover { background-color: var(--c-primary-subtle) !important; }
+
+/* Item edit panel */
+.item-edit-panel {
+  border-radius: var(--r-md);
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-border);
+  padding: var(--sp-3);
+}
+
+/* Quantity input in cart */
+.cantidad-input {
+  border: 2px solid var(--c-primary) !important;
+  font-weight: 600;
+  text-align: center;
+}
+.cantidad-input:focus {
+  border-color: var(--c-primary-hover) !important;
+  box-shadow: 0 0 0 3px oklch(0.50 0.195 352 / 0.15) !important;
+}
+
+/* Action buttons column */
+.btn-group-vertical { gap: var(--sp-1) !important; }
+.btn-group-vertical .btn {
+  padding: 0.4rem 0.5rem !important;
+  font-size: var(--text-xs) !important;
+  min-height: 32px !important;
+}
+
+/* Pedido card in VTL panel */
+.card[data-pedido-id] {
+  overflow: hidden;
+  transition: box-shadow var(--dur-base);
+}
+
+/* Slidedown animation for edit panels */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.slide-down { animation: slideDown var(--dur-base) var(--ease-out); }
+
+@media (max-width: 767px) {
+  .vtl-search-wrap { width: 100%; }
+  .vtl-product-grid { max-height: calc(100vh - 280px); }
+  .vtl-cart-panel   { max-height: calc(100vh - 240px); }
+}
+
+/* ============================================================
+   CAJA INDEX — historial columns
+   ============================================================ */
+.col-hist-total  { width: 120px; }
+.col-hist-method { min-width: 120px; }
+.col-hist-date   { min-width: 140px; }
+
+@media (max-width: 767px) {
+  .col-hist-total, .col-hist-method, .col-hist-date { width: auto; min-width: 0; }
+}
+
+/* ============================================================
+   RESUMEN PEDIDO — column widths
+   ============================================================ */
+.col-rp-qty      { width: 70px; }
+.col-rp-price    { width: 90px; }
+.col-rp-subtotal { width: 100px; }
+.col-rp-actions  { width: 60px; }
+.info-box-number-sm { font-size: var(--text-base) !important; }
+
+@media (max-width: 767px) {
+  .col-rp-qty, .col-rp-price, .col-rp-subtotal, .col-rp-actions { width: auto; }
+}
+
+/* ============================================================
+   FORMULARIO PAGO — select layout
+   ============================================================ */
+.select-fluid { flex: 1; min-width: 0; width: 100%; }
+
+/* ============================================================
+   PRODUCT CARD — adjustments
+   ============================================================ */
+.product-img-icon {
+  font-size: 3rem;
+  color: var(--c-muted);
+  opacity: 0.4;
+}
+.product-card-title { font-size: 0.9rem; flex: 1; }
+
+/* ============================================================
+   BARRA / COCINA — comanda table column widths
+   ============================================================ */
+.col-cmd-num   { width: 100px; }
+.col-cmd-prods { width: 200px; }
+.col-cmd-sent  { width: 150px; }
+
+@media (max-width: 767px) {
+  .col-cmd-num, .col-cmd-prods, .col-cmd-sent { width: auto; }
+}
+
+/* ============================================================
+   COCINA — utility
+   ============================================================ */
+.cocina-clock      { font-size: .9rem; font-weight: 600; }
+.comanda-meta-lg   { font-size: .95rem; }
+.icon-receipt-sm   { font-size: .85em; opacity: .8; }
+
+/* ============================================================
+   MESAS — utility
+   ============================================================ */
+.mesa-full-span { grid-column: 1 / -1; }
+.badge-dot      { font-size: .6em; }
+
+/* ============================================================
+   DASHBOARD — utility
+   ============================================================ */
+.info-box-icon-purple { background-color: oklch(0.54 0.16 290); }
+.chart-sm { height: 220px; }
+.chart-lg  { height: 400px; }
+
+/* ============================================================
+   PRODUCTOS — list thumbnail
+   ============================================================ */
+.product-thumb {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  display: block;
+}
+.product-thumb-empty {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--r-sm);
+  background: var(--c-surface-alt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================
+   MODAL — helpers
+   ============================================================ */
+.modal-section-title {
+  border-bottom: 2px solid var(--c-primary);
+  padding-bottom: var(--sp-2);
+}
+.input-readonly { background-color: var(--c-surface-alt) !important; }
+
+/* ============================================================
+   HEADER — user avatar
+   ============================================================ */
+.user-avatar-nav {
+  float: left;
+  width: 2rem;
+  height: 2rem;
+  margin-right: 0.5rem;
+  object-fit: cover;
+}
+.user-avatar-dropdown {
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border: 3px solid rgba(255,255,255,0.2);
+}
+.user-avatar-icon { font-size: 90px; color: rgba(255,255,255,0.8); }
+.user-header-center { text-align: center; }
+.user-avatar-edit    { max-width: 150px; max-height: 150px; border-radius: 50%; }
+.user-avatar-profile { width: 200px; height: 200px; object-fit: cover; border-radius: 50%; border: 4px solid var(--c-primary); }
+.user-avatar-icon-lg { font-size: 200px; color: var(--c-muted); }
+.logo-preview        { max-width: 150px; max-height: 150px; }
+
+/* ============================================================
+   AUTOCOMPLETE DROPDOWN — compras & other search inputs
+   ============================================================ */
+.autocomplete-wrap    { position: relative; }
+.autocomplete-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: var(--z-dropdown);
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+/* ============================================================
+   MENU ADMIN — table helpers
+   ============================================================ */
+.menu-table-wrap { max-height: 420px; overflow-y: auto; }
+.col-menu-table  { width: 70px; }
+.col-menu-qr     { width: 90px; }
+.menu-url-cell   { max-width: 220px; }
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.text-xs        { font-size: var(--text-xs) !important; }
+.text-sm-custom { font-size: 0.9rem !important; }
+.d-inline-block { display: inline-block !important; }
+.r-lg           { border-radius: var(--r-lg) !important; }
