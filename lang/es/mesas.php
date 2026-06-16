@@ -16,6 +16,8 @@ return [
     'paid' => 'Pagada',
     'cleaning' => 'Limpieza',
     'reserved' => 'Reservada',
+    'cash_open' => 'Caja Abierta',
+    'tap_to_open_order' => 'Toca una mesa para crear un pedido',
     'cash_closed' => '¡Caja Cerrada!',
     'cash_closed_message' => 'Debes abrir la caja antes de gestionar mesas',
     'no_tables' => 'No hay mesas registradas',
@@ -37,4 +39,8 @@ return [
     'table_cannot_transfer' => 'No se puede transferir el pedido. Debe abrir la caja primero.',
     'table_no_order_to_transfer' => 'No hay pedido activo para transferir',
     'table_cannot_delete_with_order' => 'No se puede eliminar una mesa con pedido activo',
+    'shift_sales' => 'Ventas del Turno',
+    'people' => 'personas',
+    'delayed' => 'Demorado',
+    'pay' => 'Cobrar',
 ];

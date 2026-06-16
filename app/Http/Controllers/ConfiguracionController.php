@@ -115,6 +115,9 @@ class ConfiguracionController extends Controller
                 ['clave' => $clave],
                 ['valor' => $valor, 'tipo' => $tipo, 'categoria' => $categoria]
             );
+
+            // Invalidar caché
+            \Illuminate\Support\Facades\Cache::forget('config_' . $clave);
         }
 
         AuditoriaService::registrar(

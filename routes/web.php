@@ -87,6 +87,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{pedido}/enviar-cocina', 'enviarACocina')->name('enviar-cocina');
         Route::post('/{pedido}/solicitar-cuenta', 'solicitarCuenta')->name('solicitar-cuenta');
         Route::post('/{pedido}/anular', 'anular')->name('anular')->middleware('can:anular pedidos');
+        Route::post('/{pedido}/cancelar', 'cancelarPedido')->name('cancelar');
+        Route::get('/{pedido}/detalles-productos', 'obtenerDetallesProductos')->name('detalles-productos');
         Route::delete('/{pedido}/borrador', 'eliminarBorrador')->name('eliminar-borrador');
     });
 

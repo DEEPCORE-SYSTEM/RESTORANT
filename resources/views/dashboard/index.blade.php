@@ -575,7 +575,7 @@
 
             // --- Función de Carga de Datos (Foco en el manejo de errores) ---
 
-            function loadDashboardMetrics() {
+            window.loadDashboardMetrics = function loadDashboardMetrics() {
                 const initialValue = `<i class="fas fa-spinner fa-spin"></i>`;
 
                 // Mostrar spinners

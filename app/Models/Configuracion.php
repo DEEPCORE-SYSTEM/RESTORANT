@@ -49,7 +49,7 @@ class Configuracion extends Model
 
     public static function establecer($clave, $valor, $tipo = 'text', $descripcion = null, $categoria = 'general')
     {
-        return self::updateOrCreate(
+        $resultado = self::updateOrCreate(
             ['clave' => $clave],
             [
                 'valor' => is_array($valor) ? json_encode($valor) : $valor,
@@ -58,6 +58,11 @@ class Configuracion extends Model
                 'categoria' => $categoria,
             ]
         );
+
+        // Invalidar caché después de guardar
+        \Illuminate\Support\Facades\Cache::forget('config_' . $clave);
+
+        return $resultado;
     }
 
 

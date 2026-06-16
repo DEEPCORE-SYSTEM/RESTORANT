@@ -16,6 +16,8 @@ return [
     'paid' => 'Paid',
     'cleaning' => 'Cleaning',
     'reserved' => 'Reserved',
+    'cash_open' => 'Cash Register Open',
+    'tap_to_open_order' => 'Tap a table to create an order',
     'cash_closed' => 'Cash Register Closed!',
     'cash_closed_message' => 'You must open the cash register before managing tables',
     'no_tables' => 'No tables registered',

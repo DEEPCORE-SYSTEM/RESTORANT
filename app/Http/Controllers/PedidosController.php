@@ -99,8 +99,6 @@ class PedidosController extends Controller
 
     public function obtenerEstado(Pedido $pedido)
     {
-        $this->authorize('view', $pedido);
-
         $pedido->load(['mesa', 'pagos']);
 
         return response()->json([
@@ -648,5 +646,120 @@ class PedidosController extends Controller
             'descuento' => number_format($detalle->descuento, 2),
             'observaciones' => $detalle->observaciones,
         ];
+    }
+
+    public function cancelarPedido(Request $request, Pedido $pedido)
+    {
+        try {
+            $request->validate([
+                'tipo_cancelacion' => 'required|in:completo,parcial',
+                'motivo' => 'required|string|max:255',
+                'observaciones' => 'nullable|string|max:500',
+                'productos' => 'nullable|array',
+                'productos.*' => 'integer',
+            ]);
+
+            if (!TurnoCaja::hayCajaAbierta()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('caja.order_cannot_cancel')
+                ], 403);
+            }
+
+            $estadosPermitidos = ['borrador', 'en_preparacion', 'lista', 'pagando'];
+            if (!in_array($pedido->estado, $estadosPermitidos)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('pedidos.cannot_cancel_paid_order')
+                ], 403);
+            }
+
+            $pedido->load(['mesa', 'detalles.producto']);
+            $usuario = Auth::user();
+            $tipoCancelacion = $request->tipo_cancelacion;
+            $monto = 0;
+            $detallesCancelados = [];
+
+            \Illuminate\Support\Facades\DB::transaction(function () use (
+                &$pedido,
+                $tipoCancelacion,
+                $request,
+                $usuario,
+                &$monto,
+                &$detallesCancelados
+            ) {
+                if ($tipoCancelacion === 'completo') {
+                    $monto = $pedido->total;
+                    $detallesCancelados = $pedido->detalles->pluck('id')->toArray();
+                    $pedido->detalles()->delete();
+                    $pedido->update(['estado' => 'cancelado', 'total' => 0, 'subtotal' => 0, 'impuesto' => 0]);
+                } else {
+                    $productosIds = $request->productos ?? [];
+                    $detalles = $pedido->detalles()->whereIn('id', $productosIds)->get();
+                    foreach ($detalles as $detalle) {
+                        $monto += $detalle->subtotal - $detalle->descuento;
+                        $detallesCancelados[] = $detalle->id;
+                        $detalle->delete();
+                    }
+                    $pedido->calcularTotal();
+                }
+
+                if ($pedido->mesa && $pedido->detalles()->count() === 0) {
+                    $pedido->mesa->update(['estado' => 'libre']);
+                }
+
+                AuditoriaService::registrar(
+                    'cancelar_' . $tipoCancelacion . '_pedido',
+                    'pedidos',
+                    $pedido->id,
+                    "Pedido #{$pedido->id} cancelado ({$tipoCancelacion}). " .
+                    "Motivo: {$request->motivo}. " .
+                    "Monto: S/. " . number_format($monto, 2) . ". " .
+                    "Usuario: {$usuario->name}. " .
+                    "Observaciones: {$request->observaciones}"
+                );
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => __('pedidos.order_cancelled'),
+                'data' => [
+                    'pedido_id' => $pedido->id,
+                    'tipo' => $tipoCancelacion,
+                    'monto' => number_format($monto, 2),
+                ]
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => __('common.validation_error'),
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Error al cancelar pedido: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => __('common.error_occurred') . ': ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function obtenerDetallesProductos(Pedido $pedido)
+    {
+        $pedido->load(['detalles.producto']);
+
+        $productos = $pedido->detalles->map(function ($detalle) {
+            return [
+                'id' => $detalle->id,
+                'nombre' => $detalle->producto->nombre,
+                'subtotal' => number_format($detalle->subtotal, 2),
+                'cantidad' => $detalle->cantidad,
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'productos' => $productos
+        ]);
     }
 }

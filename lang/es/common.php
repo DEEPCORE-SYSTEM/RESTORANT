@@ -170,6 +170,7 @@ return [
     'portuguese' => 'Portugués',
     'preview' => 'Vista previa',
     'previous' => 'Anterior',
+    'refresh' => 'Actualizar',
     'print' => 'Imprimir',
     'printing' => 'Impresión',
     'product' => 'Producto',

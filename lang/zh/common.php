@@ -170,6 +170,7 @@ return [
     'portuguese' => '葡萄牙语',
     'preview' => '预览',
     'previous' => '上一步',
+    'refresh' => '刷新',
     'print' => '打印',
     'printing' => '打印',
     'product' => '产品',

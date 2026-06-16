@@ -169,6 +169,7 @@ return [
     'portuguese' => 'البرتغالية',
     'preview' => 'معاينة',
     'previous' => 'السابق',
+    'refresh' => 'تحديث',
     'print' => 'طباعة',
     'printing' => 'الطباعة',
     'product' => 'منتج',

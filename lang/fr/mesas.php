@@ -16,6 +16,8 @@ return [
     'paid' => 'Payée',
     'cleaning' => 'Nettoyage',
     'reserved' => 'Réservée',
+    'cash_open' => 'Caisse Ouverte',
+    'tap_to_open_order' => 'Cliquez sur une table pour créer une commande',
     'cash_closed' => 'Caisse Fermée!',
     'cash_closed_message' => 'Vous devez ouvrir la caisse avant de gérer les tables',
     'no_tables' => 'Aucune table enregistrée',

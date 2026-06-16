@@ -16,6 +16,8 @@ return [
     'paid' => '已付款',
     'cleaning' => '清洁中',
     'reserved' => '已预订',
+    'cash_open' => '收银台已打开',
+    'tap_to_open_order' => '点击餐桌创建订单',
     'cash_closed' => '收银台已关闭!',
     'cash_closed_message' => '您必须先打开收银台才能管理桌子',
     'no_tables' => '无已注册桌子',

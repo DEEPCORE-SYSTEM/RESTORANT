@@ -16,6 +16,8 @@ return [
     'paid' => 'Paga',
     'cleaning' => 'Limpeza',
     'reserved' => 'Reservada',
+    'cash_open' => 'Caixa Aberto',
+    'tap_to_open_order' => 'Toque em uma mesa para criar um pedido',
     'cash_closed' => 'Caixa Fechado!',
     'cash_closed_message' => 'Você deve abrir o caixa antes de gerenciar mesas',
     'no_tables' => 'Nenhuma mesa registrada',
