@@ -31,47 +31,7 @@
             <strong>@lang('mesas.cash_closed')</strong>
         </div>
     @endif
-
-    {{-- Dashboard de métricas --}}
-    <div class="mesas-dashboard mb-4">
-        <div class="metrics-row">
-            <div class="metric-card">
-                <div class="metric-icon occupied"><i class="fas fa-users"></i></div>
-                <div class="metric-content">
-                    <span class="metric-label">@lang('mesas.occupied')</span>
-                    <span class="metric-value" id="metric-occupied">0</span>
-                </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon free"><i class="fas fa-chair"></i></div>
-                <div class="metric-content">
-                    <span class="metric-label">@lang('mesas.free')</span>
-                    <span class="metric-value" id="metric-free">0</span>
-                </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon preparation"><i class="fas fa-fire"></i></div>
-                <div class="metric-content">
-                    <span class="metric-label">@lang('mesas.in_preparation')</span>
-                    <span class="metric-value" id="metric-prep">0</span>
-                </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon paying"><i class="fas fa-dollar-sign"></i></div>
-                <div class="metric-content">
-                    <span class="metric-label">@lang('mesas.paying')</span>
-                    <span class="metric-value" id="metric-paying">0</span>
-                </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon sales"><i class="fas fa-chart-line"></i></div>
-                <div class="metric-content">
-                    <span class="metric-label">@lang('mesas.shift_sales')</span>
-                    <span class="metric-value" id="metric-sales">S/. 0.00</span>
-                </div>
-            </div>
-        </div>
-    </div>
+    
 
     <div class="mesas-grid">
         @forelse ($mesas as $mesa)
@@ -141,10 +101,10 @@
                                 <span class="pedido-total">S/. {{ number_format($mesa->pedidoActivo->total, 2) }}</span>
                             </div>
                             @php
-                                $tiempoTranscurrido = $mesa->pedidoActivo->created_at->diffInMinutes(now());
+                                $tiempoTranscurrido = (int) $mesa->pedidoActivo->created_at->diffInMinutes(now());
                                 $esDemorado = $tiempoTranscurrido > 15;
                             @endphp
-                            <div class="pedido-timing">
+                            <div class="pedido-timing {{ $esDemorado ? 'demorado' : '' }}">
                                 <small>{{ $tiempoTranscurrido }} min</small>
                                 @if ($esDemorado)
                                     <span class="badge badge-danger badge-sm">⚠️ @lang('mesas.delayed')</span>
@@ -258,315 +218,6 @@
     </div>
 </div>
 
-@push('styles')
-    <style>
-        /* Dashboard de métricas */
-        .mesas-dashboard {
-            padding: 0;
-        }
-
-        .metrics-row {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 1rem;
-        }
-
-        .metric-card {
-            background: white;
-            border: 1px solid var(--c-border);
-            border-radius: var(--r-lg);
-            padding: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            box-shadow: var(--shadow-sm);
-            transition: all 0.2s ease;
-        }
-
-        .metric-card:hover {
-            box-shadow: var(--shadow-md);
-            transform: translateY(-2px);
-        }
-
-        .metric-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: var(--r-md);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
-            color: white;
-        }
-
-        .metric-icon.occupied { background-color: var(--c-error); }
-        .metric-icon.free { background-color: var(--c-success); }
-        .metric-icon.preparation { background-color: var(--c-warning); }
-        .metric-icon.paying { background-color: var(--c-info); }
-        .metric-icon.sales { background-color: var(--c-accent); }
-
-        .metric-content {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .metric-label {
-            font-size: 0.75rem;
-            color: var(--c-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            font-weight: 600;
-        }
-
-        .metric-value {
-            font-size: 1.75rem;
-            font-weight: 900;
-            color: var(--c-ink);
-            line-height: 1;
-        }
-
-        /* Responsive grid: auto-fit so it works on any tablet width */
-        .mesas-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-            gap: 1rem;
-        }
-
-        @media (min-width: 768px) {
-            .mesas-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-        }
-
-        /* Mesa card mejorada */
-        .mesa-card {
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-        }
-
-        .mesa-card.mesa-clickeable {
-            cursor: pointer;
-        }
-
-        .mesa-card.mesa-clickeable:hover {
-            box-shadow: var(--shadow-lg);
-            transform: translateY(-4px);
-            border-color: var(--c-primary);
-        }
-
-        /* Estados visuales mejorados */
-        .mesa-card.estado-libre { border-color: var(--c-success); }
-        .mesa-card.estado-ocupada { border-color: var(--c-error); }
-        .mesa-card.estado-en_preparacion { border-color: var(--c-warning); }
-        .mesa-card.estado-lista { border-color: var(--c-info); }
-        .mesa-card.estado-pagando { border-color: var(--c-accent); }
-        .mesa-card.estado-limpieza { border-color: var(--c-muted); }
-
-        /* Card header mejorado */
-        .mesa-card .card-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0.75rem 1rem;
-            border-bottom: 1px solid var(--c-border);
-        }
-
-        .mesa-header-content {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        /* Mesa number — large, bold */
-        .mesa-numero {
-            font-size: 2rem;
-            font-weight: 900;
-            line-height: 1;
-            color: var(--c-ink);
-            letter-spacing: -0.02em;
-        }
-
-        .mesa-estado-icon {
-            font-size: 1.25rem;
-            color: var(--c-muted);
-        }
-
-        .mesa-header-actions {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .mesa-estado-badge {
-            font-size: 0.65rem !important;
-            font-weight: 700;
-        }
-
-        .btn-context-menu {
-            background: none;
-            border: none;
-            color: var(--c-muted);
-            cursor: pointer;
-            padding: 0.25rem;
-            font-size: 1.1rem;
-            transition: color 0.2s;
-        }
-
-        .btn-context-menu:hover {
-            color: var(--c-ink);
-        }
-
-        /* Meta info */
-        .mesa-meta {
-            display: flex;
-            flex-direction: column;
-            gap: 0.4rem;
-            font-size: 0.8rem;
-        }
-
-        .mesa-meta-item {
-            color: var(--c-muted);
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-        }
-
-        .mesa-meta-item i { width: 1rem; text-align: center; }
-
-        /* Pedido info mejorada */
-        .pedido-info {
-            background-color: var(--c-primary-subtle);
-            border-left: 3px solid var(--c-primary);
-            border-radius: var(--r-md);
-            padding: 0.75rem;
-            margin-top: 0.75rem;
-        }
-
-        .pedido-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 0.5rem;
-        }
-
-        .pedido-id {
-            font-size: 0.8rem;
-            color: var(--c-muted);
-            font-weight: 600;
-        }
-
-        .pedido-total {
-            font-size: 1.1rem;
-            font-weight: 900;
-            color: var(--c-primary);
-        }
-
-        .pedido-timing {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.75rem;
-            color: var(--c-muted);
-        }
-
-        .badge-sm {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.65rem;
-        }
-
-        /* Botones de acción */
-        .btn-open-table,
-        .btn-view-order {
-            font-weight: 600;
-            font-size: 0.85rem;
-        }
-
-        /* Menú contextual */
-        .context-menu {
-            position: fixed;
-            background: white;
-            border: 1px solid var(--c-border);
-            border-radius: var(--r-md);
-            box-shadow: var(--shadow-lg);
-            min-width: 200px;
-            z-index: 1050;
-            padding: 0.5rem 0;
-        }
-
-        .context-menu-item {
-            padding: 0.75rem 1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            cursor: pointer;
-            border: none;
-            background: none;
-            width: 100%;
-            text-align: left;
-            font-size: 0.9rem;
-            color: var(--c-ink);
-            transition: all 0.2s;
-        }
-
-        .context-menu-item:hover {
-            background-color: var(--c-surface);
-        }
-
-        .context-menu-item.danger {
-            color: var(--c-error);
-        }
-
-        .context-menu-item.danger:hover {
-            background-color: var(--c-error-light);
-        }
-
-        .context-menu-divider {
-            height: 1px;
-            background-color: var(--c-border);
-            margin: 0.5rem 0;
-        }
-
-        .context-menu-item i {
-            width: 1.2rem;
-            text-align: center;
-        }
-
-        /* Product list para cancelación parcial */
-        .product-list {
-            border: 1px solid var(--c-border);
-            border-radius: var(--r-md);
-            max-height: 200px;
-            overflow-y: auto;
-            padding: 0.5rem;
-        }
-
-        .product-item {
-            display: flex;
-            align-items: center;
-            padding: 0.5rem;
-            border-radius: var(--r-sm);
-            margin-bottom: 0.25rem;
-        }
-
-        .product-item:hover {
-            background-color: var(--c-surface);
-        }
-
-        .product-item input[type="checkbox"] {
-            margin-right: 0.5rem;
-        }
-
-        .product-item label {
-            margin: 0;
-            flex: 1;
-            cursor: pointer;
-        }
-
-        .product-item-price {
-            font-weight: 600;
-            color: var(--c-primary);
-            margin-left: auto;
-        }
-    </style>
-@endpush
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
@@ -737,36 +388,6 @@
                 }
                 actualizacionIndex = (actualizacionIndex + BATCH_SIZE) % Math.max(1, mesas.length);
             }, INTERVAL_MS);
-            // Actualizar métricas en tiempo real
-            function actualizarMetricas() {
-                const mesas = Array.from(document.querySelectorAll('.mesa-card'));
-                const metricas = {
-                    ocupadas: 0,
-                    libres: 0,
-                    prep: 0,
-                    pagando: 0,
-                    ventas: 0
-                };
-
-                mesas.forEach(mesa => {
-                    const estado = mesa.getAttribute('data-mesa-estado');
-                    const total = parseFloat(mesa.querySelector('.pedido-total')?.textContent.replace('S/. ', '') || 0);
-
-                    if (estado === 'libre') metricas.libres++;
-                    else if (estado === 'en_preparacion') metricas.prep++;
-                    else if (estado === 'pagando') metricas.pagando++;
-                    else if (['ocupada', 'lista'].includes(estado)) metricas.ocupadas++;
-
-                    if (estado !== 'libre') metricas.ventas += total;
-                });
-
-                document.getElementById('metric-occupied').textContent = metricas.ocupadas;
-                document.getElementById('metric-free').textContent = metricas.libres;
-                document.getElementById('metric-prep').textContent = metricas.prep;
-                document.getElementById('metric-paying').textContent = metricas.pagando;
-                document.getElementById('metric-sales').textContent = 'S/. ' + metricas.ventas.toFixed(2);
-            }
-
             // Menú contextual
             function abrirContextMenu(event, mesaId) {
                 event.preventDefault();
@@ -980,7 +601,6 @@
                                     mesaCard.classList.add('mesa-flash');
                                     setTimeout(() => mesaCard.classList.remove('mesa-flash'), 1200);
                                 }
-                                actualizarMetricas();
                             });
                         }
                     });
@@ -988,10 +608,6 @@
                     console.warn(@json(__('caja.broadcast_channel_not_available')), e);
                 }
             }
-
-            // Actualizar métricas cada 5 segundos
-            setInterval(actualizarMetricas, 5000);
-            actualizarMetricas(); // Inicial
         })();
     </script>
 @endpush

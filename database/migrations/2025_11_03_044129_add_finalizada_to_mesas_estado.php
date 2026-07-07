@@ -12,8 +12,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        
-        DB::statement("ALTER TABLE mesas MODIFY COLUMN estado ENUM('libre', 'ocupada', 'en_preparacion', 'lista', 'pagando', 'limpieza', 'finalizada') DEFAULT 'libre'");
+        // MODIFY COLUMN ENUM es sintaxis exclusiva de MySQL; en SQLite (tests) se omite
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE mesas MODIFY COLUMN estado ENUM('libre', 'ocupada', 'en_preparacion', 'lista', 'pagando', 'limpieza', 'finalizada') DEFAULT 'libre'");
+        }
     }
 
     /**
@@ -21,7 +23,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        
-        DB::statement("ALTER TABLE mesas MODIFY COLUMN estado ENUM('libre', 'ocupada', 'en_preparacion', 'lista', 'pagando', 'limpieza') DEFAULT 'libre'");
+
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE mesas MODIFY COLUMN estado ENUM('libre', 'ocupada', 'en_preparacion', 'lista', 'pagando', 'limpieza') DEFAULT 'libre'");
+        }
     }
 };

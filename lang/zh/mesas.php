@@ -39,4 +39,7 @@ return [
     'table_cannot_transfer' => 'Cannot transfer the order. You must open the cash register first.',
     'table_no_order_to_transfer' => 'No active order to transfer',
     'table_cannot_delete_with_order' => 'Cannot delete a table with an active order',
+    'client' => '客户',
+    'start' => '开始',
+    'people_count' => '人数',
 ];

@@ -43,4 +43,7 @@ return [
     'people' => 'personas',
     'delayed' => 'Demorado',
     'pay' => 'Cobrar',
+    'client' => 'Cliente',
+    'start' => 'Inicio',
+    'people_count' => 'N° personas',
 ];

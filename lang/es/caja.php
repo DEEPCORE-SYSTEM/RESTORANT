@@ -48,7 +48,7 @@ return [
     'cancel_order_complete' => 'Anular Pedido Completo',
     'cancel_order_reason' => 'Explique el motivo de anular este pedido completo...',
     'cancellation_reason' => 'Motivo de Anulación',
-    'cash' => 'Abrir caja registradora',
+    'cash' => 'Efectivo',
     'cash_already_open' => 'Ya hay una caja abierta',
     'cash_closed' => 'Caja cerrada correctamente',
     'cash_closed_error' => 'Caja cerrada',
@@ -484,4 +484,5 @@ return [
     'without_stock' => 'Sin Stock',
     'yape' => 'Yape',
     'yes_delete' => 'Sí, eliminar',
+    'client_already_exists_selected' => 'El cliente ya estaba registrado y fue seleccionado automáticamente.',
 ];

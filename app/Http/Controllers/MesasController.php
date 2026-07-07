@@ -19,7 +19,7 @@ class MesasController extends Controller
 
     public function index()
     {
-        $mesas = Mesa::with('pedidoActivo.detalles')->where('activa', true)->get();
+        $mesas = Mesa::with(['pedidoActivo.detalles', 'pedidoActivo.cliente'])->where('activa', true)->get();
         
         foreach ($mesas as $mesa) {
             if (!$mesa->pedidoActivo && $mesa->estado !== 'libre') {

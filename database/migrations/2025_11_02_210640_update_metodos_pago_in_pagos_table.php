@@ -12,8 +12,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        
-        DB::statement("ALTER TABLE pagos MODIFY COLUMN metodo_pago ENUM('efectivo', 'tarjeta_credito', 'tarjeta_debito', 'transferencia', 'yape', 'plin', 'bcp', 'interbank', 'otro') DEFAULT 'efectivo'");
+        // MODIFY COLUMN ENUM es sintaxis exclusiva de MySQL; en SQLite (tests) se omite
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE pagos MODIFY COLUMN metodo_pago ENUM('efectivo', 'tarjeta_credito', 'tarjeta_debito', 'transferencia', 'yape', 'plin', 'bcp', 'interbank', 'otro') DEFAULT 'efectivo'");
+        }
     }
 
     /**
@@ -21,7 +23,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        
-        DB::statement("ALTER TABLE pagos MODIFY COLUMN metodo_pago ENUM('efectivo', 'tarjeta_credito', 'tarjeta_debito', 'transferencia', 'otro') DEFAULT 'efectivo'");
+
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE pagos MODIFY COLUMN metodo_pago ENUM('efectivo', 'tarjeta_credito', 'tarjeta_debito', 'transferencia', 'otro') DEFAULT 'efectivo'");
+        }
     }
 };

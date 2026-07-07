@@ -752,6 +752,33 @@
                         $icon.removeClass('fa-spinner fa-spin').addClass('fa-save');
 
                         if (xhr.status === 422) {
+                            // Si el documento ya está registrado, el backend devuelve el
+                            // cliente existente: seleccionarlo en lugar de mostrar error
+                            const clienteExistente = xhr.responseJSON?.cliente_existente;
+                            if (clienteExistente) {
+                                const clienteSelect = $('#cliente_id');
+                                const newOption = new Option(
+                                    clienteExistente.nombre_completo + ' (' +
+                                    clienteExistente.numero_documento + ')',
+                                    clienteExistente.id,
+                                    true,
+                                    true
+                                );
+                                clienteSelect.append(newOption).trigger('change');
+
+                                $('#modalAgregarCliente').modal('hide');
+                                $form[0].reset();
+                                $('#alertClienteModal').hide();
+                                toggleModalFields();
+
+                                if (window.showToast) {
+                                    window.showToast(
+                                        @json(__('caja.client_already_exists_selected')),
+                                        'success');
+                                }
+                                return;
+                            }
+
                             const errors = xhr.responseJSON?.errors || {};
                             let mensaje = 'Por favor corrige los siguientes errores:<ul>';
                             $.each(errors, function(key, value) {
@@ -1873,7 +1900,9 @@
                         const resultado = await ApiUtils.calcularDivisionItems(detalleIds);
 
                         if (resultado.success) {
-                            const monto = resultado.monto;
+                            // Los datos están dentro de resultado.data porque jsonSuccess() los envuelve ahí
+                            const data = resultado.data || resultado;
+                            const monto = data.monto;
 
 
                             const cuentaIndex = divisionCard.data('index');
@@ -2195,7 +2224,8 @@
                     try {
                         const resultadoCalculo = await ApiUtils.calcularCuentaSeparada(detalleIds);
                         if (resultadoCalculo.success) {
-                            montoCuenta = resultadoCalculo.monto;
+                            // Los datos están dentro de resultadoCalculo.data porque jsonSuccess() los envuelve ahí
+                            montoCuenta = (resultadoCalculo.data || resultadoCalculo).monto;
                             $(`.monto-cuenta-${cuentaIndex}`).text('S/.' + montoCuenta.toFixed(2));
                             actualizarResumenCuenta(cuentaIndex);
                         }
@@ -2681,7 +2711,9 @@
                         const resultado = await ApiUtils.calcularDivisionItems(detalleIds);
 
                         if (resultado.success) {
-                            const monto = resultado.monto;
+                            // Los datos están dentro de resultado.data porque jsonSuccess() los envuelve ahí
+                            const data = resultado.data || resultado;
+                            const monto = data.monto;
 
 
                             divisionCard.find('.monto-division-item').val(monto.toFixed(2));

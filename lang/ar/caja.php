@@ -484,4 +484,5 @@ return [
     'without_stock' => 'Without Stock',
     'yape' => 'Yape',
     'yes_delete' => 'نعم، احذف',
+    'client_already_exists_selected' => 'العميل مسجل مسبقاً وتم اختياره تلقائياً.',
 ];

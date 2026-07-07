@@ -484,4 +484,5 @@ return [
     'without_stock' => 'Without Stock',
     'yape' => 'Yape',
     'yes_delete' => '是，删除',
+    'client_already_exists_selected' => '该客户已注册，已自动选择。',
 ];

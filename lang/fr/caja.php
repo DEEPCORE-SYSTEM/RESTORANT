@@ -484,4 +484,5 @@ return [
     'without_stock' => 'Without Stock',
     'yape' => 'Yape',
     'yes_delete' => 'Oui, supprimer',
+    'client_already_exists_selected' => 'Le client était déjà enregistré et a été sélectionné automatiquement.',
 ];

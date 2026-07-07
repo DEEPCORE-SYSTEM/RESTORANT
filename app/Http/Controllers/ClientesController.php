@@ -91,11 +91,26 @@ class ClientesController extends Controller
         } catch (\Illuminate\Validation\ValidationException $e) {
             // Si es una petición AJAX, devolver JSON con errores
             if ($request->ajax() || $request->wantsJson()) {
-                return response()->json([
+                $respuesta = [
                     'success' => false,
                     'message' => 'Error de validación',
                     'errors' => $e->errors()
-                ], 422);
+                ];
+
+                // Si el documento ya está registrado, devolver el cliente existente
+                // para que el frontend pueda seleccionarlo en lugar de duplicarlo
+                if (isset($e->errors()['numero_documento'])) {
+                    $clienteExistente = Cliente::where('numero_documento', $request->numero_documento)->first();
+                    if ($clienteExistente) {
+                        $respuesta['cliente_existente'] = [
+                            'id' => $clienteExistente->id,
+                            'nombre_completo' => $clienteExistente->nombre_completo,
+                            'numero_documento' => $clienteExistente->numero_documento,
+                        ];
+                    }
+                }
+
+                return response()->json($respuesta, 422);
             }
             throw $e;
         }
