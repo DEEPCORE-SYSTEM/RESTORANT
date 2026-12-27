@@ -8,6 +8,7 @@ use App\Models\Producto;
 use App\Services\AuditoriaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class InventarioController extends Controller
 {
@@ -47,11 +48,14 @@ class InventarioController extends Controller
             }
         }
 
+        $columnasOrden = ['id', 'nombre', 'precio', 'stock_actual', 'created_at'];
         $orden = $request->get('orden', 'nombre');
-        $direccion = $request->get('direccion', 'asc');
-        
-        if ($orden === 'stock_actual') {
+        if (!in_array($orden, $columnasOrden, true)) {
+            $orden = 'nombre';
+        }
+        $direccion = strtolower((string) $request->get('direccion', 'asc')) === 'desc' ? 'desc' : 'asc';
 
+        if ($orden === 'stock_actual') {
             $query->orderByRaw('(SELECT stock_actual FROM inventario WHERE inventario.producto_id = productos.id) ' . $direccion);
         } else {
             $query->orderBy($orden, $direccion);
@@ -78,35 +82,37 @@ class InventarioController extends Controller
     {
         $request->validate([
             'producto_id' => 'required|exists:productos,id|unique:inventario,producto_id',
-            'stock_actual' => 'required|numeric',
-            'stock_minimo' => 'required|numeric',
+            'stock_actual' => 'required|numeric|min:0',
+            'stock_minimo' => 'required|numeric|min:0',
             'unidad_medida' => 'required|string|max:50',
         ]);
 
-        $inventario = Inventario::create([
-            'producto_id' => $request->producto_id,
-            'stock_actual' => $request->stock_actual,
-            'stock_minimo' => $request->stock_minimo,
-            'unidad_medida' => $request->unidad_medida,
-        ]);
-
-        if ($request->stock_actual > 0) {
-            MovimientoInventario::create([
-                'producto_id' => $inventario->producto_id,
-                'user_id' => Auth::id(),
-                'tipo' => 'entrada',
-                'cantidad' => $request->stock_actual,
-                'motivo' => 'inicial',
-                'observaciones' => 'Inventario inicial',
+        DB::transaction(function () use ($request) {
+            $inventario = Inventario::create([
+                'producto_id' => $request->producto_id,
+                'stock_actual' => $request->stock_actual,
+                'stock_minimo' => $request->stock_minimo,
+                'unidad_medida' => $request->unidad_medida,
             ]);
-        }
 
-        AuditoriaService::registrar(
-            'crear_inventario',
-            'inventario',
-            $inventario->id,
-            "Inventario creado para producto {$inventario->producto->nombre}"
-        );
+            if ($request->stock_actual > 0) {
+                MovimientoInventario::create([
+                    'producto_id' => $inventario->producto_id,
+                    'user_id' => Auth::id(),
+                    'tipo' => 'entrada',
+                    'cantidad' => $request->stock_actual,
+                    'motivo' => 'inicial',
+                    'observaciones' => 'Inventario inicial',
+                ]);
+            }
+
+            AuditoriaService::registrar(
+                'crear_inventario',
+                'inventario',
+                $inventario->id,
+                "Inventario creado para producto {$inventario->producto->nombre}"
+            );
+        }, 3);
 
         return redirect()->route('inventario.index')->with('success', __('common.inventory_created'));
     }
@@ -126,51 +132,54 @@ class InventarioController extends Controller
     public function update(Request $request, Inventario $inventario)
     {
         $request->validate([
-            'stock_actual' => 'required|numeric',
-            'stock_minimo' => 'required|numeric',
+            'stock_actual' => 'required|numeric|min:0',
+            'stock_minimo' => 'required|numeric|min:0',
             'unidad_medida' => 'required|string|max:50',
             'tipo_movimiento' => 'nullable|in:entrada,salida,ajuste',
-            'cantidad_movimiento' => 'nullable|numeric',
+            'cantidad_movimiento' => 'nullable|numeric|min:0.01',
             'motivo_movimiento' => 'nullable|string|max:255',
-            'observaciones_movimiento' => 'nullable|string',
+            'observaciones_movimiento' => 'nullable|string|max:500',
         ]);
 
-        $stockAnterior = $inventario->stock_actual;
-        $nuevoStock = $request->stock_actual;
+        DB::transaction(function () use ($request, $inventario) {
+            $inventarioBloqueado = Inventario::whereKey($inventario->id)->lockForUpdate()->firstOrFail();
+            $stockAnterior = (float) $inventarioBloqueado->stock_actual;
+            $nuevoStock = (float) $request->stock_actual;
 
-        $inventario->update([
-            'stock_actual' => $nuevoStock,
-            'stock_minimo' => $request->stock_minimo,
-            'unidad_medida' => $request->unidad_medida,
-        ]);
-
-        if ($request->tipo_movimiento && $request->cantidad_movimiento) {
-            MovimientoInventario::create([
-                'producto_id' => $inventario->producto_id,
-                'user_id' => Auth::id(),
-                'tipo' => $request->tipo_movimiento,
-                'cantidad' => $request->cantidad_movimiento,
-                'motivo' => $request->motivo_movimiento ?? 'ajuste',
-                'observaciones' => $request->observaciones_movimiento,
+            $inventarioBloqueado->update([
+                'stock_actual' => $nuevoStock,
+                'stock_minimo' => $request->stock_minimo,
+                'unidad_medida' => $request->unidad_medida,
             ]);
-        } elseif ($stockAnterior != $nuevoStock) {
-            $diferencia = $nuevoStock - $stockAnterior;
-            MovimientoInventario::create([
-                'producto_id' => $inventario->producto_id,
-                'user_id' => Auth::id(),
-                'tipo' => $diferencia > 0 ? 'entrada' : 'salida',
-                'cantidad' => abs($diferencia),
-                'motivo' => 'ajuste',
-                'observaciones' => "Ajuste manual: de {$stockAnterior} a {$nuevoStock}",
-            ]);
-        }
 
-        AuditoriaService::registrar(
-            'actualizar_inventario',
-            'inventario',
-            $inventario->id,
-            "Inventario actualizado para producto {$inventario->producto->nombre}"
-        );
+            if ($request->tipo_movimiento && $request->cantidad_movimiento) {
+                MovimientoInventario::create([
+                    'producto_id' => $inventarioBloqueado->producto_id,
+                    'user_id' => Auth::id(),
+                    'tipo' => $request->tipo_movimiento,
+                    'cantidad' => $request->cantidad_movimiento,
+                    'motivo' => $request->motivo_movimiento ?? 'ajuste',
+                    'observaciones' => $request->observaciones_movimiento,
+                ]);
+            } elseif ($stockAnterior != $nuevoStock) {
+                $diferencia = $nuevoStock - $stockAnterior;
+                MovimientoInventario::create([
+                    'producto_id' => $inventarioBloqueado->producto_id,
+                    'user_id' => Auth::id(),
+                    'tipo' => $diferencia > 0 ? 'entrada' : 'salida',
+                    'cantidad' => abs($diferencia),
+                    'motivo' => 'ajuste',
+                    'observaciones' => "Ajuste manual: de {$stockAnterior} a {$nuevoStock}",
+                ]);
+            }
+
+            AuditoriaService::registrar(
+                'actualizar_inventario',
+                'inventario',
+                $inventarioBloqueado->id,
+                "Inventario actualizado para producto {$inventarioBloqueado->producto->nombre}"
+            );
+        });
 
         return redirect()->route('inventario.index')->with('success', __('common.inventory_updated'));
     }

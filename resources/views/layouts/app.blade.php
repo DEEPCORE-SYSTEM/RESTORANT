@@ -10,19 +10,11 @@
                 @yield('title')@else@lang('common.app_name')
             @endif | @lang('common.app_name')
         </title>
-        {{-- Preconnect para mejorar la carga de recursos externos --}}
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-        <link rel="preconnect" href="https://cdn.jsdelivr.net">
-
-        <link rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
-        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-        <link href="https://cdn.jsdelivr.net/gh/ttskch/select2-bootstrap4-theme@master/dist/select2-bootstrap4.min.css"
-            rel="stylesheet" />
+        <link rel="stylesheet" href="{{ asset('vendor/inter/inter.css') }}">
+        <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('vendor/adminlte3/adminlte.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('vendor/select2/select2.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('vendor/select2/select2-bootstrap4.min.css') }}">
 
         <meta name="csrf-token" content="{{ csrf_token() }}">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -50,10 +42,10 @@
 
         </div>
 
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+        <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
+        <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+        <script src="{{ asset('vendor/adminlte3/adminlte.min.js') }}"></script>
+        <script src="{{ asset('vendor/select2/select2.min.js') }}"></script>
 
         <style>
             input[type=number]::-webkit-inner-spin-button,

@@ -8,8 +8,12 @@ class ProcesarPagoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Solo cajeros, supervisores y administradores pueden procesar pagos
-        return auth()->check() && (auth()->user()->isCajero() || auth()->user()->isSupervisor() || auth()->user()->isAdministrador());
+        return auth()->check() && (
+            auth()->user()->can('procesar pagos')
+            || auth()->user()->isCajero()
+            || auth()->user()->isSupervisor()
+            || auth()->user()->isAdministrador()
+        );
     }
 
     public function rules(): array

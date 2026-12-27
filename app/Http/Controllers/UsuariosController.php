@@ -11,7 +11,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -45,18 +47,23 @@ class UsuariosController extends Controller
     
     public function create(): View
     {
-        $roles = Role::orderBy('name')->get();
+        $roles = $this->obtenerRolesAsignables();
         return view('usuarios.create', compact('roles'));
     }
 
     
     public function store(StoreUserRequest $request): RedirectResponse
     {
+        $validated = $request->validated();
+        $rol = Role::findOrFail($validated['role_id']);
+
+        if (!$this->puedeAsignarRol($rol)) {
+            abort(403, 'No tienes permisos para asignar este rol.');
+        }
+
         DB::beginTransaction();
 
         try {
-            $validated = $request->validated();
-            
             $data = [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -64,21 +71,13 @@ class UsuariosController extends Controller
                 'activo' => isset($validated['activo']) ? (bool)$validated['activo'] : false,
             ];
 
-            $fotoFile = null;
-            if (method_exists($request, 'file')) {
-                
-                $fotoFile = call_user_func([$request, 'file'], 'foto');
-            }
+            $fotoFile = $request->file('foto');
             if ($fotoFile !== null) {
                 $data['foto'] = $this->handleFotoUpload($fotoFile);
             }
 
             $usuario = User::create($data);
-
-            $rol = Role::find($validated['role_id']);
-            if ($rol) {
-                $usuario->assignRole($rol);
-            }
+            $usuario->assignRole($rol);
 
             AuditoriaService::registrar(
                 'crear_usuario',
@@ -94,34 +93,49 @@ class UsuariosController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            if (isset($data['foto']) && Storage::disk('public')->exists($data['foto'])) {
-                Storage::disk('public')->delete($data['foto']);
+            if (isset($data['foto'])) {
+                $this->deleteFotoIfExists($data['foto']);
             }
+
+            Log::error('Error al crear usuario', ['error' => $e->getMessage()]);
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Error al crear el usuario: ' . $e->getMessage()]);
+                ->withErrors(['error' => 'Ocurrió un error al crear el usuario.']);
         }
     }
 
     
     public function edit(User $usuario): View
     {
+        if (!$this->puedeGestionarUsuario($usuario)) {
+            abort(403, 'No tienes permisos para editar este usuario.');
+        }
+
         $usuario->load('roles');
         $usuario->primer_rol_id = $usuario->roles->first()->id ?? null;
-        
-        $roles = Role::orderBy('name')->get();
+
+        $roles = $this->obtenerRolesAsignables();
         return view('usuarios.edit', compact('usuario', 'roles'));
     }
 
     
     public function update(UpdateUserRequest $request, User $usuario): RedirectResponse
     {
+        if (!$this->puedeGestionarUsuario($usuario)) {
+            abort(403, 'No tienes permisos para modificar este usuario.');
+        }
+
+        $validated = $request->validated();
+        $rol = Role::findOrFail($validated['role_id']);
+
+        if (!$this->puedeAsignarRol($rol)) {
+            abort(403, 'No tienes permisos para asignar este rol.');
+        }
+
         DB::beginTransaction();
 
         try {
-            $validated = $request->validated();
-            
             $data = [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -132,24 +146,14 @@ class UsuariosController extends Controller
                 $data['password'] = Hash::make($validated['password']);
             }
 
-            $fotoFile = null;
-            if (method_exists($request, 'file')) {
-                
-                $fotoFile = call_user_func([$request, 'file'], 'foto');
-            }
+            $fotoFile = $request->file('foto');
             if ($fotoFile !== null) {
-
                 $this->deleteFotoIfExists($usuario->foto);
-
                 $data['foto'] = $this->handleFotoUpload($fotoFile);
             }
 
             $usuario->update($data);
-
-            $rol = Role::find($validated['role_id']);
-            if ($rol) {
-                $usuario->syncRoles([$rol]);
-            }
+            $usuario->syncRoles([$rol]);
 
             AuditoriaService::registrar(
                 'actualizar_usuario',
@@ -164,10 +168,11 @@ class UsuariosController extends Controller
                 ->with('success', __('usuarios.updated'));
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Error al actualizar usuario', ['usuario_id' => $usuario->id, 'error' => $e->getMessage()]);
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Error al actualizar el usuario: ' . $e->getMessage()]);
+                ->withErrors(['error' => 'Ocurrió un error al actualizar el usuario.']);
         }
     }
 
@@ -176,6 +181,10 @@ class UsuariosController extends Controller
     {
         if (Auth::id() === $usuario->id) {
             return back()->withErrors(['error' => 'No puedes eliminar tu propio usuario']);
+        }
+
+        if (!$this->puedeGestionarUsuario($usuario)) {
+            abort(403, 'No tienes permisos para eliminar este usuario.');
         }
 
         DB::beginTransaction();
@@ -200,16 +209,55 @@ class UsuariosController extends Controller
                 ->with('success', __('usuarios.deleted'));
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Error al eliminar usuario', ['usuario_id' => $usuario->id, 'error' => $e->getMessage()]);
 
             return back()
-                ->withErrors(['error' => 'Error al eliminar el usuario: ' . $e->getMessage()]);
+                ->withErrors(['error' => 'Ocurrió un error al eliminar el usuario.']);
         }
     }
 
-    
+    private function obtenerRolesAsignables()
+    {
+        $query = Role::with('permissions')->orderBy('name');
+
+        if (Auth::user()->isAdministrador()) {
+            return $query->get();
+        }
+
+        $permisosActor = Auth::user()->getAllPermissions()->pluck('id');
+
+        return $query->where('name', '!=', 'administrador')->get()->filter(function (Role $rol) use ($permisosActor) {
+            return $rol->permissions->pluck('id')->diff($permisosActor)->isEmpty();
+        })->values();
+    }
+
+    private function puedeGestionarUsuario(User $objetivo): bool
+    {
+        if (Auth::user()->isAdministrador()) {
+            return true;
+        }
+
+        return !$objetivo->isAdministrador();
+    }
+
+    private function puedeAsignarRol(Role $rol): bool
+    {
+        if (Auth::user()->isAdministrador()) {
+            return true;
+        }
+
+        if (strtolower($rol->name) === 'administrador') {
+            return false;
+        }
+
+        $permisosActor = Auth::user()->getAllPermissions()->pluck('id');
+        return $rol->permissions()->pluck('id')->diff($permisosActor)->isEmpty();
+    }
+
     private function handleFotoUpload($foto): string
     {
-        $nombreFoto = time() . '_' . $foto->getClientOriginalName();
+        $extension = $foto->extension() ?: 'jpg';
+        $nombreFoto = Str::uuid() . '.' . $extension;
         $ruta = $foto->storeAs('usuarios', $nombreFoto, 'public');
 
         return 'storage/' . $ruta;

@@ -15,7 +15,7 @@
                         <strong>@lang('common.error')</strong>
                     </h4>
                     @foreach ($errors->all() as $error)
-                        <div>{!! $error !!}</div>
+                        <div>{{ $error }}</div>
                     @endforeach
                     <button type="button" class="close" data-dismiss="alert" aria-label="@lang('common.close')">
                         <span aria-hidden="true">&times;</span>

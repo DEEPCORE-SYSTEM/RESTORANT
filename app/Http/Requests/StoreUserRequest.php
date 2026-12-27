@@ -10,6 +10,29 @@ class StoreUserRequest extends FormRequest
     
     public function authorize(): bool
     {
+        $actor = $this->user();
+        if (!$actor) {
+            return false;
+        }
+
+        if ($actor->isAdministrador()) {
+            return true;
+        }
+
+        $roleId = $this->input('role_id');
+        if ($roleId) {
+            $rol = \Spatie\Permission\Models\Role::find($roleId);
+            if ($rol) {
+                if (strtolower($rol->name) === 'administrador') {
+                    return false;
+                }
+                $permisosActor = $actor->getAllPermissions()->pluck('id');
+                if ($rol->permissions()->pluck('id')->diff($permisosActor)->isNotEmpty()) {
+                    return false;
+                }
+            }
+        }
+
         return true;
     }
 

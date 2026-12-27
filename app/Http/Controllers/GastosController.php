@@ -7,6 +7,7 @@ use App\Models\TurnoCaja;
 use App\Services\AuditoriaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class GastosController extends Controller
 {
@@ -46,8 +47,12 @@ class GastosController extends Controller
             $query->where('categoria', $request->categoria);
         }
 
+        $columnasOrden = ['id', 'fecha', 'monto', 'descripcion', 'categoria', 'created_at'];
         $orden = $request->get('orden', 'fecha');
-        $direccion = $request->get('direccion', 'desc');
+        if (!in_array($orden, $columnasOrden, true)) {
+            $orden = 'fecha';
+        }
+        $direccion = strtolower((string) $request->get('direccion', 'desc')) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($orden, $direccion);
 
         $gastos = $query->paginate(20)->appends($request->except('page'));
@@ -75,38 +80,46 @@ class GastosController extends Controller
 
     public function store(Request $request)
     {
-        $turnoCaja = TurnoCaja::getTurnoAbierto();
-
         $request->validate([
-            'monto' => 'required|numeric|min:0',
+            'monto' => 'required|numeric|min:0.01',
             'descripcion' => 'required|string|max:255',
-            'categoria' => 'nullable|string|max:50',
+            'categoria' => 'nullable|string|in:cocina,limpieza,servicios,mantenimiento,otros',
             'fecha' => 'required|date',
             'observaciones' => 'nullable|string|max:500',
         ]);
 
-        $gasto = Gasto::create([
-            'turno_caja_id' => $turnoCaja ? $turnoCaja->id : null,
-            'usuario_id' => Auth::id(),
-            'monto' => $request->monto,
-            'descripcion' => $request->descripcion,
-            'categoria' => $request->categoria,
-            'fecha' => $request->fecha,
-            'observaciones' => $request->observaciones,
-        ]);
+        $gasto = DB::transaction(function () use ($request) {
+            // sharedLock sobre el turno abierto para serializar con CierreCajaService (lockForUpdate).
+            $turnoCaja = TurnoCaja::where('cajero_id', Auth::id())
+                ->where('estado', 'abierta')
+                ->sharedLock()
+                ->first();
 
-        AuditoriaService::registrar(
-            'gasto_creado',
-            'gastos',
-            $gasto->id,
-            'Gasto creado: ' . $gasto->descripcion . ' - Monto: $' . number_format($gasto->monto, 2),
-            null,
-            [
-                'monto' => $gasto->monto,
-                'descripcion' => $gasto->descripcion,
-                'categoria' => $gasto->categoria,
-            ]
-        );
+            $gasto = Gasto::create([
+                'turno_caja_id' => $turnoCaja ? $turnoCaja->id : null,
+                'usuario_id' => Auth::id(),
+                'monto' => $request->monto,
+                'descripcion' => $request->descripcion,
+                'categoria' => $request->categoria,
+                'fecha' => $request->fecha,
+                'observaciones' => $request->observaciones,
+            ]);
+
+            AuditoriaService::registrar(
+                'gasto_creado',
+                'gastos',
+                $gasto->id,
+                'Gasto creado: ' . $gasto->descripcion . ' - Monto: $' . number_format($gasto->monto, 2),
+                null,
+                [
+                    'monto' => $gasto->monto,
+                    'descripcion' => $gasto->descripcion,
+                    'categoria' => $gasto->categoria,
+                ]
+            );
+
+            return $gasto;
+        }, 3);
 
         if ($request->expectsJson()) {
             $gasto->load('usuario');
@@ -123,23 +136,27 @@ class GastosController extends Controller
 
     public function show(Request $request, Gasto $gasto)
     {
+        if (!$this->puedeVerGasto($gasto)) {
+            abort(403, 'No tienes permisos para ver este gasto.');
+        }
+
         $gasto->load(['turnoCaja', 'usuario']);
-        
+
         if ($request->expectsJson()) {
             return response()->json($gasto);
         }
-        
-        return view('gastos.show', compact('gasto'));
+
+        return redirect()->route('gastos.index');
     }
 
     public function edit(Gasto $gasto)
     {
-        $turnoCaja = TurnoCaja::getTurnoAbierto();
-        
-        if ($gasto->turno_caja_id && (!$turnoCaja || $gasto->turno_caja_id !== $turnoCaja->id)) {
+        if (!$this->puedeModificarGasto($gasto)) {
             return redirect()->route('gastos.index')
                 ->withErrors(['error' => __('common.expense_edit_current_turn')]);
         }
+
+        $turnoCaja = TurnoCaja::getTurnoAbierto();
 
         return view('gastos.edit', [
             'gasto' => $gasto,
@@ -150,44 +167,58 @@ class GastosController extends Controller
 
     public function update(Request $request, Gasto $gasto)
     {
-        $turnoCaja = TurnoCaja::getTurnoAbierto();
-        
-        // Solo permitir editar gastos del turno actual o gastos sin turno
-        if ($gasto->turno_caja_id && (!$turnoCaja || $gasto->turno_caja_id !== $turnoCaja->id)) {
-            if ($request->expectsJson()) {
-                return response()->json(['success' => false, 'error' => __('common.expense_edit_current_turn')], 400);
-            }
-            return back()->withErrors(['error' => __('common.expense_edit_current_turn')]);
-        }
-
         $request->validate([
-            'monto' => 'required|numeric|min:0',
+            'monto' => 'required|numeric|min:0.01',
             'descripcion' => 'required|string|max:255',
-            'categoria' => 'nullable|string|max:50',
+            'categoria' => 'nullable|string|in:cocina,limpieza,servicios,mantenimiento,otros',
             'fecha' => 'required|date',
             'observaciones' => 'nullable|string|max:500',
         ]);
 
-        $gasto->update([
-            'monto' => $request->monto,
-            'descripcion' => $request->descripcion,
-            'categoria' => $request->categoria,
-            'fecha' => $request->fecha,
-            'observaciones' => $request->observaciones,
-        ]);
+        $permitido = false;
 
-        AuditoriaService::registrar(
-            'gasto_actualizado',
-            'gastos',
-            $gasto->id,
-            'Gasto actualizado: ' . $gasto->descripcion . ' - Monto: $' . number_format($gasto->monto, 2),
-            null,
-            [
-                'monto' => $gasto->monto,
-                'descripcion' => $gasto->descripcion,
-                'categoria' => $gasto->categoria,
-            ]
-        );
+        DB::transaction(function () use ($request, &$gasto, &$permitido) {
+            if ($gasto->turno_caja_id) {
+                TurnoCaja::whereKey($gasto->turno_caja_id)->sharedLock()->first();
+            }
+
+            $gasto = Gasto::whereKey($gasto->id)->lockForUpdate()->firstOrFail();
+
+            if (! $this->puedeModificarGasto($gasto)) {
+                return;
+            }
+
+            $permitido = true;
+
+            $gasto->update([
+                'monto' => $request->monto,
+                'descripcion' => $request->descripcion,
+                'categoria' => $request->categoria,
+                'fecha' => $request->fecha,
+                'observaciones' => $request->observaciones,
+            ]);
+
+            AuditoriaService::registrar(
+                'gasto_actualizado',
+                'gastos',
+                $gasto->id,
+                'Gasto actualizado: ' . $gasto->descripcion . ' - Monto: $' . number_format($gasto->monto, 2),
+                null,
+                [
+                    'monto' => $gasto->monto,
+                    'descripcion' => $gasto->descripcion,
+                    'categoria' => $gasto->categoria,
+                ]
+            );
+        }, 3);
+
+        if (! $permitido) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'error' => __('common.expense_edit_current_turn')], 403);
+            }
+
+            return back()->withErrors(['error' => __('common.expense_edit_current_turn')]);
+        }
 
         if ($request->expectsJson()) {
             $gasto->load('usuario');
@@ -204,31 +235,51 @@ class GastosController extends Controller
 
     public function destroy(Request $request, Gasto $gasto)
     {
-        $turnoCaja = TurnoCaja::getTurnoAbierto();
-        
-        if ($gasto->turno_caja_id && (!$turnoCaja || $gasto->turno_caja_id !== $turnoCaja->id)) {
-            if ($request->expectsJson()) {
-                return response()->json(['success' => false, 'error' => __('common.expense_delete_current_turn')], 400);
+        $permitido = false;
+
+        DB::transaction(function () use ($gasto, &$permitido) {
+            if ($gasto->turno_caja_id) {
+                TurnoCaja::whereKey($gasto->turno_caja_id)->sharedLock()->first();
             }
+
+            $locked = Gasto::whereKey($gasto->id)->lockForUpdate()->first();
+            if (! $locked) {
+                $permitido = true;
+
+                return;
+            }
+
+            if (! $this->puedeModificarGasto($locked)) {
+                return;
+            }
+
+            $permitido = true;
+
+            $gastoData = [
+                'monto' => $locked->monto,
+                'descripcion' => $locked->descripcion,
+                'categoria' => $locked->categoria,
+            ];
+
+            AuditoriaService::registrar(
+                'gasto_eliminado',
+                'gastos',
+                $locked->id,
+                'Gasto eliminado: ' . $locked->descripcion . ' - Monto: $' . number_format($locked->monto, 2),
+                $gastoData,
+                null
+            );
+
+            $locked->delete();
+        }, 3);
+
+        if (! $permitido) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'error' => __('common.expense_delete_current_turn')], 403);
+            }
+
             return back()->withErrors(['error' => __('common.expense_delete_current_turn')]);
         }
-
-        $gastoData = [
-            'monto' => $gasto->monto,
-            'descripcion' => $gasto->descripcion,
-            'categoria' => $gasto->categoria,
-        ];
-
-        AuditoriaService::registrar(
-            'gasto_eliminado',
-            'gastos',
-            $gasto->id,
-            'Gasto eliminado: ' . $gasto->descripcion . ' - Monto: $' . number_format($gasto->monto, 2),
-            $gastoData,
-            null
-        );
-
-        $gasto->delete();
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -261,6 +312,43 @@ class GastosController extends Controller
             'gastos' => $gastos,
             'totalGastos' => $totalGastos
         ]);
+    }
+
+    private function puedeVerGasto(Gasto $gasto): bool
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return false;
+        }
+        if ($user->isSupervisor() || $user->isAdministrador()) {
+            return true;
+        }
+        if ($gasto->turno_caja_id === null) {
+            return $gasto->usuario_id === $user->id;
+        }
+        $turnoCaja = TurnoCaja::getTurnoAbierto();
+        return $turnoCaja && $gasto->turno_caja_id === $turnoCaja->id;
+    }
+
+    private function puedeModificarGasto(Gasto $gasto): bool
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return false;
+        }
+        if ($gasto->turno_caja_id === null) {
+            return $gasto->usuario_id === $user->id
+                || $user->isSupervisor()
+                || $user->isAdministrador();
+        }
+        $turnoCaja = TurnoCaja::getTurnoAbierto();
+        if (!$turnoCaja || $gasto->turno_caja_id !== $turnoCaja->id) {
+            return false;
+        }
+        return $gasto->usuario_id === $user->id
+            || $turnoCaja->cajero_id === $user->id
+            || $user->isSupervisor()
+            || $user->isAdministrador();
     }
 
     private function validarTurnoCajaAbierto(): ?TurnoCaja

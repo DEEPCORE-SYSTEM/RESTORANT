@@ -8,7 +8,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PerfilController extends Controller
@@ -46,12 +48,8 @@ class PerfilController extends Controller
                 $data['password'] = Hash::make($validated['password']);
             }
 
-            $fotoFile = null;
-            if (method_exists($request, 'file')) {
-                $fotoFile = call_user_func([$request, 'file'], 'foto');
-            }
+            $fotoFile = $request->file('foto');
             if ($fotoFile !== null) {
-                // Eliminar foto anterior si existe
                 if ($user->foto) {
                     $rutaAnterior = str_replace('storage/', '', $user->foto);
                     if (Storage::disk('public')->exists($rutaAnterior)) {
@@ -59,7 +57,8 @@ class PerfilController extends Controller
                     }
                 }
 
-                $nombreFoto = time() . '_' . $fotoFile->getClientOriginalName();
+                $extension = $fotoFile->extension() ?: 'jpg';
+                $nombreFoto = Str::uuid() . '.' . $extension;
                 $ruta = $fotoFile->storeAs('usuarios', $nombreFoto, 'public');
                 $data['foto'] = 'storage/' . $ruta;
             }
@@ -79,10 +78,11 @@ class PerfilController extends Controller
                 ->with('success', __('perfil.updated'));
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Error al actualizar perfil', ['user_id' => Auth::id(), 'error' => $e->getMessage()]);
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Error al actualizar el perfil: ' . $e->getMessage()]);
+                ->withErrors(['error' => 'Ocurrió un error al actualizar el perfil.']);
         }
     }
 }

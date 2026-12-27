@@ -275,14 +275,17 @@
                 $('#fechaAperturaCerrar').text(data.fecha_apertura);
 
 
+                const escapeHtml = (value) => $('<div>').text(value ?? '').html();
+
                 let ventasHtml = '';
                 if (data.ventas_por_metodo && data.ventas_por_metodo.length > 0) {
                     data.ventas_por_metodo.forEach(function(venta) {
+                        const metodoLabel = String(venta.metodo_pago || '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                         ventasHtml += `
                         <tr>
                             <td>
                                 <i class="fas fa-money-bill-wave mr-2"></i>
-                                ${venta.metodo_pago.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                                ${escapeHtml(metodoLabel)}
                             </td>
                             <td class="text-right">
                                 <strong>S/.${parseFloat(venta.total).toFixed(2)}</strong>
@@ -301,20 +304,23 @@
                 let gastosHtml = '';
                 if (data.gastos && data.gastos.length > 0) {
                     data.gastos.forEach(function(gasto) {
+                        const categoriaTexto = gasto.categoria
+                            ? gasto.categoria.charAt(0).toUpperCase() + gasto.categoria.slice(1)
+                            : '';
                         gastosHtml += `
                         <tr>
-                            <td>${gasto.fecha}</td>
+                            <td>${escapeHtml(gasto.fecha)}</td>
                             <td>
-                                ${gasto.descripcion}
-                                ${gasto.observaciones ? '<br><small class="text-muted">' + gasto.observaciones.substring(0, 50) + '</small>' : ''}
+                                ${escapeHtml(gasto.descripcion)}
+                                ${gasto.observaciones ? '<br><small class="text-muted">' + escapeHtml(gasto.observaciones.substring(0, 50)) + '</small>' : ''}
                             </td>
                             <td>
-                                ${gasto.categoria ? '<span class="badge badge-info">' + gasto.categoria.charAt(0).toUpperCase() + gasto.categoria.slice(1) + '</span>' : '<span class="text-muted">-</span>'}
+                                ${categoriaTexto ? '<span class="badge badge-info">' + escapeHtml(categoriaTexto) + '</span>' : '<span class="text-muted">-</span>'}
                             </td>
                             <td class="text-right">
                                 <strong class="text-danger">S/.${parseFloat(gasto.monto).toFixed(2)}</strong>
                             </td>
-                            <td>${gasto.usuario ? gasto.usuario.name : '-'}</td>
+                            <td>${gasto.usuario ? escapeHtml(gasto.usuario.name) : '-'}</td>
                         </tr>
                     `;
                     });

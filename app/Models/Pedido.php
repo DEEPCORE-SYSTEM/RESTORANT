@@ -96,18 +96,27 @@ class Pedido extends Model
     {
         $this->load('detalles');
 
-
-        $subtotal = $this->detalles->sum(function ($detalle) {
-            return $detalle->subtotal - $detalle->descuento;
+        $bruto = (float) $this->detalles->sum(function ($detalle) {
+            return max(0, (float) $detalle->subtotal - (float) $detalle->descuento);
         });
 
+        $porcentajeImpuesto = (float) \App\Models\Configuracion::obtener('porcentaje_impuesto', 18) / 100;
+        $incluirImpuesto = filter_var(
+            \App\Models\Configuracion::obtener('incluir_impuesto_precio', false),
+            FILTER_VALIDATE_BOOLEAN
+        );
 
-        $porcentajeImpuesto = \App\Models\Configuracion::obtener('porcentaje_impuesto', 19) / 100;
+        $descuentoGlobal = max(0, (float) $this->descuento);
 
-        $impuesto = $subtotal * $porcentajeImpuesto;
-
-
-        $total = $subtotal + $impuesto - $this->descuento;
+        if ($incluirImpuesto && $porcentajeImpuesto > 0) {
+            $total = max(0, round($bruto - $descuentoGlobal, 2));
+            $subtotal = round($total / (1 + $porcentajeImpuesto), 2);
+            $impuesto = round($total - $subtotal, 2);
+        } else {
+            $subtotal = round($bruto, 2);
+            $impuesto = round($subtotal * $porcentajeImpuesto, 2);
+            $total = max(0, round($subtotal + $impuesto - $descuentoGlobal, 2));
+        }
 
         DB::table('pedidos')
             ->where('id', $this->id)
@@ -150,7 +159,7 @@ class Pedido extends Model
         $this->loadMissing('detalles.producto', 'detalles.detallesComanda');
 
         return $this->detalles->filter(function ($detalle) use ($cocinaActiva, $barraActiva) {
-            if ($detalle->detallesComanda()->exists()) {
+            if ($detalle->detallesComanda->isNotEmpty()) {
                 return false;
             }
 
@@ -195,17 +204,8 @@ class Pedido extends Model
 
     public function todosLosProductosEstanListos()
     {
-
-        static $configCache = null;
-        if ($configCache === null) {
-            $configCache = [
-                'cocina' => \App\Models\Configuracion::obtener('cocina_habilitada', true),
-                'barra' => \App\Models\Configuracion::obtener('barra_habilitada', true),
-            ];
-        }
-
-        $cocinaHabilitada = $configCache['cocina'];
-        $barraHabilitada = $configCache['barra'];
+        $cocinaHabilitada = filter_var(\App\Models\Configuracion::obtener('cocina_habilitada', true), FILTER_VALIDATE_BOOLEAN);
+        $barraHabilitada = filter_var(\App\Models\Configuracion::obtener('barra_habilitada', true), FILTER_VALIDATE_BOOLEAN);
 
 
         if (!$cocinaHabilitada && !$barraHabilitada) {
@@ -309,17 +309,8 @@ class Pedido extends Model
 
     public function obtenerMensajeProductosPendientes()
     {
-
-        static $configCache = null;
-        if ($configCache === null) {
-            $configCache = [
-                'cocina' => \App\Models\Configuracion::obtener('cocina_habilitada', true),
-                'barra' => \App\Models\Configuracion::obtener('barra_habilitada', true),
-            ];
-        }
-
-        $cocinaHabilitada = $configCache['cocina'];
-        $barraHabilitada = $configCache['barra'];
+        $cocinaHabilitada = filter_var(\App\Models\Configuracion::obtener('cocina_habilitada', true), FILTER_VALIDATE_BOOLEAN);
+        $barraHabilitada = filter_var(\App\Models\Configuracion::obtener('barra_habilitada', true), FILTER_VALIDATE_BOOLEAN);
 
         if (!$cocinaHabilitada && !$barraHabilitada) {
             return null;

@@ -1,16 +1,19 @@
 {{-- Resumen del Pedido --}}
 <div class="col-lg-6">
     <div class="card card-primary card-outline">
-        <div class="card-header bg-primary">
-            <h3 class="card-title text-white">
+        <div class="card-header bg-primary d-flex align-items-center justify-content-between">
+            <h3 class="card-title text-white mb-0">
                 <i class="fas fa-receipt mr-2"></i>
                 @lang('caja.order_summary')
             </h3>
+            <span class="badge badge-light badge-pill d-md-none font-weight-bold px-2 py-1">
+                S/.{{ number_format($pedido->total, 2) }}
+            </span>
         </div>
         <div class="card-body">
             <div class="row mb-3">
-                <div class="col-md-4">
-                    <div class="info-box mb-0">
+                <div class="col-md-4 col-4 mb-2 mb-md-0 px-1 px-md-2">
+                    <div class="info-box mb-0 p-1 p-md-2">
                         <span class="info-box-icon bg-info elevation-1">
                             @if ($pedido->mesa)
                                 <i class="fas fa-table"></i>
@@ -18,7 +21,7 @@
                                 <i class="fas fa-shopping-bag"></i>
                             @endif
                         </span>
-                        <div class="info-box-content">
+                        <div class="info-box-content p-1 p-md-2">
                             <span class="info-box-text">
                                 @if ($pedido->mesa)
                                     @lang('common.table')
@@ -36,23 +39,23 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="info-box mb-0">
+                <div class="col-md-4 col-4 mb-2 mb-md-0 px-1 px-md-2">
+                    <div class="info-box mb-0 p-1 p-md-2">
                         <span class="info-box-icon bg-warning elevation-1">
                             <i class="fas fa-user"></i>
                         </span>
-                        <div class="info-box-content">
+                        <div class="info-box-content p-1 p-md-2">
                             <span class="info-box-text">@lang('caja.waiter')</span>
                             <span class="info-box-number">{{ $pedido->mesero->name }}</span>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="info-box mb-0">
+                <div class="col-md-4 col-4 mb-2 mb-md-0 px-1 px-md-2">
+                    <div class="info-box mb-0 p-1 p-md-2">
                         <span class="info-box-icon bg-primary elevation-1">
                             <i class="fas fa-clock"></i>
                         </span>
-                        <div class="info-box-content">
+                        <div class="info-box-content p-1 p-md-2">
                             <span class="info-box-text">@lang('common.date')</span>
                             <span class="info-box-number info-box-number-sm">
                                 {{ $pedido->created_at->format('d/m/Y H:i') }}

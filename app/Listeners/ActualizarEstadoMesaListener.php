@@ -3,7 +3,9 @@
 namespace App\Listeners;
 
 use App\Events\PagoCompletado;
+use App\Models\Mesa;
 use App\Models\Pedido;
+use Illuminate\Support\Facades\DB;
 
 class ActualizarEstadoMesaListener
 {
@@ -11,24 +13,23 @@ class ActualizarEstadoMesaListener
     {
         $pedido = $event->pedido;
 
-        if (!$pedido->mesa) {
+        if (! $pedido->mesa_id) {
             return;
         }
 
-        // Eager load para evitar N+1 queries
-        $pedidosMesa = Pedido::where('mesa_id', $pedido->mesa_id)
-            ->whereIn('estado', ['pendiente_pago', 'parcialmente_pagado', 'pagado'])
-            ->select('id', 'mesa_id', 'estado')
-            ->get();
-
-        $todosPagados = $pedidosMesa->every(fn($p) => $p->estado === 'pagado');
-
-        if ($todosPagados) {
-            $pedido->mesa->refresh();
-            $pedidoActivo = $pedido->mesa->pedidoActivo;
-            if (!$pedidoActivo) {
-                $pedido->mesa->update(['estado' => 'libre']);
+        DB::transaction(function () use ($pedido) {
+            $mesa = Mesa::whereKey($pedido->mesa_id)->lockForUpdate()->first();
+            if (! $mesa) {
+                return;
             }
-        }
+
+            $tienePedidosActivos = Pedido::where('mesa_id', $mesa->id)
+                ->activos()
+                ->exists();
+
+            if (! $tienePedidosActivos && $mesa->estado !== 'libre') {
+                $mesa->update(['estado' => 'libre']);
+            }
+        }, 3);
     }
 }

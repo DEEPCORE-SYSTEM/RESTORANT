@@ -31,11 +31,11 @@
             <strong>@lang('mesas.cash_closed')</strong>
         </div>
     @endif
-    
+
 
     <div class="mesas-grid">
         @forelse ($mesas as $mesa)
-            <div class="mesa-card card h-100 estado-{{ $mesa->estado }}
+            <div class="mesa-card card estado-{{ $mesa->estado }}
                 {{ !$hayCajaAbierta ? 'sin-caja' : '' }}
                 {{ $hayCajaAbierta ? 'mesa-clickeable' : '' }}"
                 data-mesa-id="{{ $mesa->id }}"
@@ -95,7 +95,7 @@
                         $mesa->pedidoActivo &&
                         ($mesa->pedidoActivo->tiene_detalles ?? $mesa->pedidoActivo->detalles->count() > 0) &&
                         $mesa->pedidoActivo->total > 0)
-                        <div class="pedido-info mt-3">
+                        <div class="pedido-info">
                             <div class="pedido-header">
                                 <span class="pedido-id">#{{ $mesa->pedidoActivo->id }}</span>
                                 <span class="pedido-total">S/. {{ number_format($mesa->pedidoActivo->total, 2) }}</span>
@@ -145,7 +145,6 @@
     </div>
 @endsection
 
-{{-- Modal de cancelación --}}
 <div class="modal fade" id="modalCancelarPedido" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
@@ -218,8 +217,238 @@
     </div>
 </div>
 
+@push('styles')
+    <style>
+        .mesas-grid {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(9.5rem, 10rem)) !important;
+            gap: var(--sp-3, 0.75rem) !important;
+            align-items: start !important;
+        }
+        @media (max-width: 575px) {
+            .mesas-grid {
+                grid-template-columns: repeat(auto-fill, minmax(8.5rem, 10rem)) !important;
+                justify-content: center !important;
+            }
+        }
+        .mesas-grid .mesa-card,
+        .mesa-card {
+            width: 100% !important;
+            max-width: 10rem !important;
+            height: 12rem !important;
+            max-height: 12rem !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            border-radius: var(--r-md, 0.5rem) !important;
+            box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,0.05)) !important;
+            border: 1px solid var(--c-border, #e2e8f0) !important;
+            background-color: #ffffff !important;
+            overflow: hidden !important;
+            margin: 0 !important;
+        }
+        .mesa-card .card-header {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 0.35rem 0.5rem !important;
+            border-bottom: 1px solid var(--c-border, #e2e8f0) !important;
+            min-height: 34px !important;
+            max-height: 36px !important;
+            flex: 0 0 auto !important;
+        }
+        .mesa-header-content {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            overflow: hidden;
+        }
+        .mesa-numero {
+            font-size: 1.15rem;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--c-ink, #0f172a);
+            letter-spacing: -0.02em;
+        }
+        .mesa-estado-icon {
+            font-size: 0.85rem;
+            color: var(--c-muted, #64748b);
+        }
+        .mesa-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            flex-shrink: 0;
+        }
+        .mesa-estado-badge {
+            font-size: 0.6rem !important;
+            font-weight: 700 !important;
+            padding: 0.15rem 0.35rem !important;
+            line-height: 1.2 !important;
+            border-radius: var(--r-sm, 0.25rem) !important;
+        }
+        .btn-context-menu {
+            background: none;
+            border: none;
+            color: var(--c-muted, #64748b);
+            cursor: pointer;
+            padding: 0.15rem 0.25rem;
+            font-size: 0.85rem;
+            line-height: 1;
+            border-radius: var(--r-sm, 0.25rem);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mesa-card .card-body {
+            padding: 0.35rem 0.5rem !important;
+            flex: 1 1 auto !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: flex-start !important;
+            overflow: hidden !important;
+        }
+        .mesa-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.7rem;
+            color: var(--c-muted, #64748b);
+            line-height: 1.2;
+        }
+        .mesa-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .mesa-meta-item i {
+            font-size: 0.68rem;
+            width: 0.8rem;
+            text-align: center;
+        }
+        .pedido-info {
+            background-color: var(--c-primary-subtle, #ffedd5);
+            border-left: 2px solid var(--c-primary, #c2410c);
+            border-radius: var(--r-sm, 0.25rem);
+            padding: 0.2rem 0.35rem;
+            margin-top: 0.25rem;
+        }
+        .pedido-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.72rem;
+            line-height: 1.2;
+        }
+        .pedido-id {
+            font-size: 0.68rem;
+            color: var(--c-muted, #64748b);
+        }
+        .pedido-total {
+            font-weight: 700;
+            color: var(--c-primary, #c2410c);
+            font-size: 0.78rem;
+        }
+        .pedido-timing {
+            font-size: 0.65rem;
+            color: var(--c-muted, #64748b);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            margin-top: 0.1rem;
+        }
+        .pedido-timing.demorado {
+            color: var(--c-error, #dc2626);
+            font-weight: 600;
+        }
+        .mesa-card .card-footer {
+            padding: 0.3rem 0.5rem !important;
+            border-top: 1px solid var(--c-border, #e2e8f0) !important;
+            background-color: #fafafa !important;
+            min-height: 34px !important;
+            max-height: 36px !important;
+            flex: 0 0 auto !important;
+            display: flex !important;
+            align-items: center !important;
+        }
+        .mesa-card .card-footer .btn {
+            font-size: 0.72rem !important;
+            padding: 0.2rem 0.4rem !important;
+            height: 26px !important;
+            min-height: 26px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            line-height: 1 !important;
+            border-radius: var(--r-sm, 0.25rem) !important;
+        }
+        .context-menu {
+            background: #ffffff;
+            border: 1px solid var(--c-border, #e2e8f0);
+            border-radius: var(--r-md, 0.5rem);
+            box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(0,0,0,0.1));
+            min-width: 170px;
+            z-index: 1060;
+            padding: 0.35rem 0;
+        }
+        .context-menu-item {
+            padding: 0.5rem 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            font-size: 0.82rem;
+            color: var(--c-ink, #0f172a);
+        }
+        .context-menu-item:hover {
+            background-color: var(--c-surface, #f8fafc);
+        }
+        .context-menu-item.danger {
+            color: var(--c-error, #dc2626);
+        }
+        .context-menu-divider {
+            height: 1px;
+            background-color: var(--c-border, #e2e8f0);
+            margin: 0.35rem 0;
+        }
+        .product-list {
+            border: 1px solid var(--c-border, #e2e8f0);
+            border-radius: var(--r-md, 0.5rem);
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+        .product-item {
+            display: flex;
+            align-items: center;
+            padding: 0.35rem 0.5rem;
+            border-radius: var(--r-sm, 0.25rem);
+            margin-bottom: 0.25rem;
+            font-size: 0.85rem;
+        }
+        .product-item label {
+            margin: 0;
+            flex: 1;
+            cursor: pointer;
+        }
+        .product-item-price {
+            font-weight: 600;
+            color: var(--c-primary, #c2410c);
+            margin-left: auto;
+        }
+    </style>
+@endpush
+
 @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/sweetalert2/sweetalert2.all.min.js') }}"></script>
     <script>
         (function() {
             const baseUrl = '{{ rtrim(url('/'), '/') }}';
@@ -356,7 +585,7 @@
                         if (!pedidoInfo) {
                             const cardBody = mesaCard.querySelector('.card-body');
                             const div = document.createElement('div');
-                            div.className = 'mt-3 p-2 bg-light rounded pedido-info';
+                            div.className = 'mt-1 p-1 bg-light rounded pedido-info';
                             div.innerHTML = html;
                             cardBody.appendChild(div);
                         } else {

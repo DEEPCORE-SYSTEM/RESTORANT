@@ -50,10 +50,14 @@ class CocinaController extends Controller
         }
     }
 
-    public function show(Comanda $comanda): View
+    public function show(Comanda $comanda): View|RedirectResponse
     {
         if (!$this->comandaService->validarTipoComandaComanda($comanda)) {
             abort(404, 'Comanda no encontrada');
+        }
+
+        if (!view()->exists('cocina.show')) {
+            return redirect()->route('cocina.index');
         }
 
         $comanda->load(['pedido.mesa', 'pedido.usuario', 'detalles.detallePedido.producto']);

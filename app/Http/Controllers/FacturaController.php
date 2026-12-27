@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Pedido;
 use App\Models\Factura;
 use App\Models\Configuracion;
+use App\Services\FacturacionService;
 use App\Services\GreenterService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -62,31 +63,44 @@ class FacturaController extends Controller
     {
         try {
             $greenterService = app(GreenterService::class);
-            
+
             if (!$greenterService->estaHabilitado()) {
                 return redirect()->back()
                     ->with('error', 'La facturación electrónica no está habilitada. Configúrala en Configuración > Facturación Electrónica');
             }
 
-            $resultado = $greenterService->emitirBoletaElectronica($pedido);
+            // Reservar o recuperar la boleta bajo lock de Pedido (sin llamadas HTTP dentro de la transacción).
+            $factura = \Illuminate\Support\Facades\DB::transaction(function () use ($pedido) {
+                $lockedPedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+                $lockedPedido->load('cliente');
 
-            // Crear o actualizar el registro de factura para guardar el estado electrónico
-            $factura = $pedido->factura;
-            if (!$factura) {
-                // Crear registro de factura para la boleta
-                $factura = Factura::create([
-                    'pedido_id' => $pedido->id,
-                    'numero_factura' => 'B001-' . str_pad($pedido->id, 8, '0', STR_PAD_LEFT),
-                    'cliente_nombre' => $pedido->cliente->nombre_completo ?? 'CONSUMIDOR FINAL',
-                    'cliente_nit' => $pedido->cliente->numero_documento ?? '00000000',
-                    'subtotal' => $pedido->subtotal,
-                    'impuesto' => $pedido->impuesto,
-                    'descuento' => $pedido->descuento,
-                    'total' => $pedido->total,
-                    'estado' => 'pagado',
+                $existente = Factura::where('pedido_id', $lockedPedido->id)->lockForUpdate()->first();
+                if ($existente) {
+                    return $existente;
+                }
+
+                $numeroBoleta = app(FacturacionService::class)->generarNumeroComprobante('B001');
+
+                return Factura::create([
+                    'pedido_id' => $lockedPedido->id,
+                    'numero_factura' => $numeroBoleta,
+                    'cliente_nombre' => $lockedPedido->cliente->nombre_completo ?? 'CONSUMIDOR FINAL',
+                    'cliente_nit' => $lockedPedido->cliente->numero_documento ?? '00000000',
+                    'subtotal' => $lockedPedido->subtotal,
+                    'impuesto' => $lockedPedido->impuesto,
+                    'descuento' => $lockedPedido->descuento,
+                    'total' => $lockedPedido->total,
+                    'estado' => 'emitida',
                     'fecha_emision' => now(),
                 ]);
+            }, 5);
+
+            if ($factura->estaAceptadaElectronica()) {
+                return redirect()->route('facturas.boleta', $pedido)
+                    ->with('info', 'La boleta electrónica ya fue emitida y aceptada previamente.');
             }
+
+            $resultado = $greenterService->emitirBoletaElectronica($pedido->fresh(['cliente', 'detalles.producto', 'factura']));
 
             // Actualizar estado electrónico (igual que en el listener)
             $factura->update([
@@ -158,7 +172,7 @@ class FacturaController extends Controller
             'email' => Configuracion::obtener('email', ''),
             'mostrarLogo' => Configuracion::obtener('mostrar_logo_ticket', true),
             'logo' => Configuracion::obtener('logo', ''),
-            'porcentajeImpuesto' => Configuracion::obtener('porcentaje_impuesto', 19),
+            'porcentajeImpuesto' => Configuracion::obtener('porcentaje_impuesto', 18),
             'tamañoTicket' => $tamañoTicket,
             'esTicket58mm' => $tamañoTicket === '58mm',
         ];
@@ -257,11 +271,11 @@ class FacturaController extends Controller
         
         $cliente = $pedido->cliente;
         
-        // Calcular montos según SUNAT
-        $mtoOperGravadas = $pedido->subtotal - $pedido->impuesto;
-        $mtoIGV = $pedido->impuesto;
+        // Calcular montos según SUNAT garantizando mtoOperGravadas + mtoIGV = mtoImpVenta
+        $mtoImpVenta = round((float) $pedido->total, 2);
+        $mtoIGV = round((float) $pedido->impuesto, 2);
+        $mtoOperGravadas = max(0, round($mtoImpVenta - $mtoIGV, 2));
         $valorVenta = $mtoOperGravadas;
-        $mtoImpVenta = $pedido->total;
         $mtoOperExoneradas = 0; // Por defecto, todos gravados
         
         // Obtener monto en letras
@@ -316,7 +330,7 @@ class FacturaController extends Controller
         
         // Preparar detalles con información completa
         $detallesCompletos = [];
-        $porcentajeIGV = 18.00;
+        $porcentajeIGV = (float) Configuracion::obtener('porcentaje_impuesto', 18.00);
         
         foreach ($pedido->detalles as $detalle) {
             // IMPORTANTE: El precio que ingresa el usuario ya incluye IGV (precio final de venta)
@@ -404,11 +418,11 @@ class FacturaController extends Controller
             [$serie, $correlativo] = explode('-', $numeroFactura, 2);
         }
         
-        // Calcular montos según SUNAT
-        $mtoOperGravadas = $factura->subtotal - $factura->impuesto;
-        $mtoIGV = $factura->impuesto;
+        // Calcular montos según SUNAT garantizando mtoOperGravadas + mtoIGV = mtoImpVenta
+        $mtoImpVenta = round((float) $factura->total, 2);
+        $mtoIGV = round((float) $factura->impuesto, 2);
+        $mtoOperGravadas = max(0, round($mtoImpVenta - $mtoIGV, 2));
         $valorVenta = $mtoOperGravadas;
-        $mtoImpVenta = $factura->total;
         $mtoOperExoneradas = 0; // Por defecto, todos gravados
         
         // Obtener monto en letras
@@ -433,7 +447,7 @@ class FacturaController extends Controller
         
         // Preparar detalles con información completa
         $detallesCompletos = [];
-        $porcentajeIGV = 18.00;
+        $porcentajeIGV = (float) Configuracion::obtener('porcentaje_impuesto', 18.00);
         
         foreach ($pedido->detalles as $detalle) {
             // IMPORTANTE: El precio que ingresa el usuario ya incluye IGV (precio final de venta)

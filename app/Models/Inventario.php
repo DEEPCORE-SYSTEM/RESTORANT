@@ -15,6 +15,14 @@ class Inventario extends Model
         'unidad_medida',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'stock_actual' => 'decimal:2',
+            'stock_minimo' => 'decimal:2',
+        ];
+    }
+
     
     public function producto()
     {

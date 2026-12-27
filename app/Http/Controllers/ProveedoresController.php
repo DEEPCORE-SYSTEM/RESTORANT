@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Compra;
 use App\Models\Proveedor;
 use Illuminate\Http\Request;
 use App\Services\AuditoriaService;
@@ -44,9 +45,13 @@ class ProveedoresController extends Controller
             }
         }
 
+        $columnasOrden = ['id', 'nombre', 'razon_social', 'numero_documento', 'tipo_documento', 'email', 'activo', 'created_at'];
         $orden = $request->get('orden', 'nombre');
-        $direccion = $request->get('direccion', 'asc');
-        
+        if (!in_array($orden, $columnasOrden, true)) {
+            $orden = 'nombre';
+        }
+        $direccion = strtolower((string) $request->get('direccion', 'asc')) === 'desc' ? 'desc' : 'asc';
+
         if ($orden === 'nombre') {
             $query->orderByRaw('COALESCE(nombre, razon_social) ' . $direccion);
         } else {
@@ -126,29 +131,37 @@ class ProveedoresController extends Controller
 
     public function update(Request $request, Proveedor $proveedor)
     {
-        $request->validate([
+        $rules = [
             'tipo_documento' => 'required|in:dni,ruc,ce,passport',
             'numero_documento' => 'required|string|max:50|unique:proveedores,numero_documento,' . $proveedor->id,
-            'nombre' => 'nullable|string|max:255',
-            'razon_social' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'telefono' => 'nullable|string|max:20',
             'direccion' => 'nullable|string|max:500',
             'contacto' => 'nullable|string|max:255',
             'observaciones' => 'nullable|string',
             'activo' => 'sometimes|accepted',
-        ]);
+        ];
+
+        if ($request->tipo_documento === 'ruc') {
+            $rules['razon_social'] = 'required|string|max:255';
+            $rules['nombre'] = 'nullable|string|max:255';
+        } else {
+            $rules['nombre'] = 'required|string|max:255';
+            $rules['razon_social'] = 'nullable|string|max:255';
+        }
+
+        $validated = $request->validate($rules);
 
         $proveedor->update([
-            'tipo_documento' => $request->tipo_documento,
-            'numero_documento' => $request->numero_documento,
-            'nombre' => $request->nombre,
-            'razon_social' => $request->razon_social,
-            'email' => $request->email,
-            'telefono' => $request->telefono,
-            'direccion' => $request->direccion,
-            'contacto' => $request->contacto,
-            'observaciones' => $request->observaciones,
+            'tipo_documento' => $validated['tipo_documento'],
+            'numero_documento' => $validated['numero_documento'],
+            'nombre' => $validated['nombre'] ?? null,
+            'razon_social' => $validated['razon_social'] ?? null,
+            'email' => $validated['email'] ?? null,
+            'telefono' => $validated['telefono'] ?? null,
+            'direccion' => $validated['direccion'] ?? null,
+            'contacto' => $validated['contacto'] ?? null,
+            'observaciones' => $validated['observaciones'] ?? null,
             'activo' => $request->has('activo') && $request->activo ? true : false,
         ]);
 
@@ -164,6 +177,10 @@ class ProveedoresController extends Controller
 
     public function destroy(Proveedor $proveedor)
     {
+        if (Compra::where('proveedor_id', $proveedor->id)->exists()) {
+            return back()->withErrors(['error' => 'No se puede eliminar un proveedor con compras registradas.']);
+        }
+
         $proveedor->delete();
 
         AuditoriaService::registrar(

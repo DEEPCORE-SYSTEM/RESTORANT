@@ -47,6 +47,16 @@
                         </div>
 
                         <div class="form-group">
+                            <label for="current_password">Contraseña actual</label>
+                            <input type="password" class="form-control @error('current_password') is-invalid @enderror"
+                                id="current_password" name="current_password" autocomplete="current-password">
+                            <small class="form-text text-muted">Requerida solo si cambias tu correo o contraseña.</small>
+                            @error('current_password')
+                                <span class="invalid-feedback">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
                             <label for="password">@lang('usuarios.new_password')</label>
                             <input type="password" class="form-control @error('password') is-invalid @enderror" id="password"
                                 name="password">

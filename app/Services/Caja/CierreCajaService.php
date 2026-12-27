@@ -18,12 +18,17 @@ class CierreCajaService
     public function cerrar(TurnoCaja $turnoCaja, float $montoCierre, ?string $observaciones): void
     {
         DB::transaction(function () use ($turnoCaja, $montoCierre, $observaciones) {
-            $totalVentas = $turnoCaja->pagos()->sum('monto');
-            $totalGastos = $turnoCaja->gastos()->sum('monto');
-            $montoEsperado = $turnoCaja->monto_apertura + $totalVentas - $totalGastos;
-            $diferencia = $montoCierre - $montoEsperado;
+            // Bloqueo exclusivo: espera pagos en curso (sharedLock) y evita doble cierre.
+            $locked = TurnoCaja::whereKey($turnoCaja->id)->lockForUpdate()->firstOrFail();
 
-            $turnoCaja->update([
+            if ($locked->estado !== 'abierta') {
+                throw new \RuntimeException('La caja ya se encuentra cerrada.');
+            }
+
+            $montoEsperado = $locked->calcularEfectivoEsperado();
+            $diferencia = round($montoCierre - $montoEsperado, 2);
+
+            $locked->update([
                 'monto_cierre' => $montoCierre,
                 'monto_esperado' => $montoEsperado,
                 'diferencia' => $diferencia,
@@ -35,22 +40,27 @@ class CierreCajaService
             $this->auditoriaService->registrar(
                 'cerrar_caja',
                 'turnos_caja',
-                $turnoCaja->id,
-                "Caja cerrada con monto de {$montoCierre}. Diferencia: {$diferencia} por " . Auth::user()->name
+                $locked->id,
+                "Caja cerrada con monto de {$montoCierre}. Efectivo esperado: {$montoEsperado}. Diferencia: {$diferencia} por " . Auth::user()->name
             );
 
-            event(new CajaCerrada($turnoCaja));
-        });
+            $cerrado = $locked->fresh();
+            DB::afterCommit(fn () => event(new CajaCerrada($cerrado)));
+        }, 3);
+
+        $turnoCaja->refresh();
     }
 
-    
+
     public function obtenerResumen(TurnoCaja $turnoCaja): array
     {
-        $totalVentas = $turnoCaja->pagos()->sum('monto');
-        $totalGastos = $turnoCaja->gastos()->sum('monto');
-        $montoEsperado = $turnoCaja->monto_apertura + $totalVentas - $totalGastos;
-        
-        $totalPedidos = \App\Models\Pedido::whereHas('pagos', function($query) use ($turnoCaja) {
+        $totalVentas = round((float) $turnoCaja->pagos()->sum('monto'), 2);
+        $totalVentasEfectivo = round((float) $turnoCaja->pagos()->where('metodo_pago', 'efectivo')->sum('monto'), 2);
+        $totalVentasDigital = round($totalVentas - $totalVentasEfectivo, 2);
+        $totalGastos = round((float) $turnoCaja->gastos()->sum('monto'), 2);
+        $montoEsperado = $turnoCaja->calcularEfectivoEsperado();
+
+        $totalPedidos = \App\Models\Pedido::whereHas('pagos', function ($query) use ($turnoCaja) {
             $query->where('turno_caja_id', $turnoCaja->id);
         })->where('estado', 'pagado')->count();
 
@@ -58,7 +68,7 @@ class CierreCajaService
             ->selectRaw('metodo_pago, sum(monto) as total')
             ->groupBy('metodo_pago')
             ->get()
-            ->map(function($venta) {
+            ->map(function ($venta) {
                 return [
                     'metodo_pago' => $venta->metodo_pago,
                     'total' => (float) $venta->total
@@ -70,7 +80,7 @@ class CierreCajaService
             ->orderBy('fecha', 'desc')
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(function($gasto) {
+            ->map(function ($gasto) {
                 return [
                     'fecha' => $gasto->fecha->format('d/m/Y'),
                     'descripcion' => $gasto->descripcion,
@@ -85,9 +95,11 @@ class CierreCajaService
 
         return [
             'monto_apertura' => (float) $turnoCaja->monto_apertura,
-            'total_ventas' => (float) $totalVentas,
-            'total_gastos' => (float) $totalGastos,
-            'monto_esperado' => (float) $montoEsperado,
+            'total_ventas' => $totalVentas,
+            'total_ventas_efectivo' => $totalVentasEfectivo,
+            'total_ventas_digital' => $totalVentasDigital,
+            'total_gastos' => $totalGastos,
+            'monto_esperado' => $montoEsperado,
             'total_pedidos' => $totalPedidos,
             'ventas_por_metodo' => $ventasPorMetodo,
             'gastos' => $gastos,

@@ -16,8 +16,12 @@ class ProductosController extends Controller
         $estadoDisponible = $request->query('estado_disponible', '');
         $esParaVenta = $request->query('es_para_venta', '');
         $controlarStock = $request->query('controlar_stock', '');
+        $columnasOrden = ['id', 'nombre', 'precio', 'tiempo_preparacion', 'activo', 'disponible', 'created_at'];
         $orden = $request->query('orden', 'id');
-        $direccion = $request->query('direccion', 'asc');
+        if (!in_array($orden, $columnasOrden, true)) {
+            $orden = 'id';
+        }
+        $direccion = strtolower((string) $request->query('direccion', 'asc')) === 'desc' ? 'desc' : 'asc';
 
         $query = Producto::with('categoria');
 
@@ -85,11 +89,11 @@ class ProductosController extends Controller
     {
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
-            'precio' => 'required|numeric',
+            'precio' => 'required|numeric|min:0',
             'categoria_id' => 'required|exists:categorias,id',
             'area_produccion' => 'nullable|in:cocina,barra,parrilla,postres,sin_area',
-            'tiempo_preparacion' => 'required|integer',
-            'imagen' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp,svg,bmp,ico|max:5120',
+            'tiempo_preparacion' => 'required|integer|min:0',
+            'imagen' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp,bmp|max:5120',
             'activo' => 'nullable|boolean',
             'disponible' => 'nullable|boolean',
             'es_para_venta' => 'nullable|boolean',
@@ -121,11 +125,11 @@ class ProductosController extends Controller
     {
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
-            'precio' => 'required|numeric',
+            'precio' => 'required|numeric|min:0',
             'categoria_id' => 'required|exists:categorias,id',
             'area_produccion' => 'nullable|in:cocina,barra,parrilla,postres,sin_area',
-            'tiempo_preparacion' => 'required|integer',
-            'imagen' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp,svg,bmp,ico|max:5120',
+            'tiempo_preparacion' => 'required|integer|min:0',
+            'imagen' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp,bmp|max:5120',
             'activo' => 'nullable|boolean',
             'disponible' => 'nullable|boolean',
             'es_para_venta' => 'nullable|boolean',

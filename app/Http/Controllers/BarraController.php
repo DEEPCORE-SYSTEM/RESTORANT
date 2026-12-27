@@ -50,10 +50,14 @@ class BarraController extends Controller
         }
     }
 
-    public function show(Comanda $comanda): View
+    public function show(Comanda $comanda): View|RedirectResponse
     {
         if (!$this->comandaService->validarTipoComandaComanda($comanda)) {
             abort(404, 'Comanda no encontrada');
+        }
+
+        if (!view()->exists('barra.show')) {
+            return redirect()->route('barra.index');
         }
 
         $comanda->load(['pedido.mesa', 'pedido.usuario', 'detalles.detallePedido.producto']);

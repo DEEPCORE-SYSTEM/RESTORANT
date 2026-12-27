@@ -20,7 +20,7 @@ class ConsultaDocumentoService
             $apiUrl = config('services.sunat.api_url', 'https://api.apis.net.pe/v1/');
             $apiToken = config('services.sunat.api_token', '');
             $timeout = config('services.sunat.timeout', 30);
-            $verifySsl = config('services.sunat.verify_ssl', false);
+            $verifySsl = (bool) config('services.sunat.verify_ssl', true);
 
             $url = rtrim($apiUrl, '/').'/ruc';
             $headers = ['Accept' => 'application/json'];
@@ -30,7 +30,7 @@ class ConsultaDocumentoService
             }
 
             $response = Http::timeout($timeout)
-                ->withoutVerifying(! $verifySsl)
+                ->withOptions(['verify' => $verifySsl])
                 ->withHeaders($headers)
                 ->get($url, ['numero' => $ruc]);
 
@@ -171,7 +171,7 @@ class ConsultaDocumentoService
             $apiUrl = config('services.sunat.api_url', 'https://api.apis.net.pe/v1/');
             $apiToken = config('services.sunat.api_token', '');
             $timeout = config('services.sunat.timeout', 30);
-            $verifySsl = config('services.sunat.verify_ssl', false);
+            $verifySsl = (bool) config('services.sunat.verify_ssl', true);
 
             if (empty($apiToken)) {
                 return $this->consultarDNIAlternativo($dni);
@@ -184,7 +184,7 @@ class ConsultaDocumentoService
             ];
 
             $response = Http::timeout($timeout)
-                ->withoutVerifying(! $verifySsl)
+                ->withOptions(['verify' => $verifySsl])
                 ->withHeaders($headers)
                 ->get($url, ['numero' => $dni]);
 

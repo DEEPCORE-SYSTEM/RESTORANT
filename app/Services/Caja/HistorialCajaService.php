@@ -76,9 +76,12 @@ class HistorialCajaService
             $pedido->pago_turno = $pedido->pagos->where('turno_caja_id', $turnoCaja->id)->first();
         }
 
-        $totalVentas = $turnoCaja->pagos()->sum('monto');
+        $totalVentas = round((float) $turnoCaja->pagos()->sum('monto'), 2);
+        $totalGastos = round((float) $turnoCaja->gastos()->sum('monto'), 2);
         $totalPedidos = $pedidos->count();
-        $montoEsperado = $turnoCaja->monto_apertura + $totalVentas;
+        $montoEsperado = $turnoCaja->monto_esperado !== null
+            ? (float) $turnoCaja->monto_esperado
+            : $turnoCaja->calcularEfectivoEsperado();
 
         $ventasPorMetodo = $turnoCaja->pagos()
             ->selectRaw('metodo_pago, sum(monto) as total')
@@ -89,6 +92,7 @@ class HistorialCajaService
             'turnoCaja' => $turnoCaja,
             'pedidos' => $pedidos,
             'totalVentas' => $totalVentas,
+            'totalGastos' => $totalGastos,
             'totalPedidos' => $totalPedidos,
             'montoEsperado' => $montoEsperado,
             'ventasPorMetodo' => $ventasPorMetodo,

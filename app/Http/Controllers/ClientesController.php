@@ -45,9 +45,13 @@ class ClientesController extends Controller
             }
         }
 
+        $columnasOrden = ['id', 'nombre', 'razon_social', 'numero_documento', 'tipo_documento', 'email', 'activo', 'created_at'];
         $orden = $request->get('orden', 'nombre');
-        $direccion = $request->get('direccion', 'asc');
-        
+        if (!in_array($orden, $columnasOrden, true)) {
+            $orden = 'nombre';
+        }
+        $direccion = strtolower((string) $request->get('direccion', 'asc')) === 'desc' ? 'desc' : 'asc';
+
         if ($orden === 'nombre') {
             $query->orderByRaw('COALESCE(nombre, razon_social) ' . $direccion);
         } else {
@@ -74,6 +78,13 @@ class ClientesController extends Controller
             'email' => 'nullable|email|max:255',
             'telefono' => 'nullable|string|max:20',
             'direccion' => 'nullable|string|max:500',
+            'nombre_comercial' => 'nullable|string|max:255',
+            'estado' => 'nullable|string|max:100',
+            'condicion' => 'nullable|string|max:100',
+            'ubigeo' => 'nullable|string|max:20',
+            'distrito' => 'nullable|string|max:100',
+            'provincia' => 'nullable|string|max:100',
+            'departamento' => 'nullable|string|max:100',
             'activo' => 'sometimes|accepted',
         ];
 
@@ -189,10 +200,17 @@ class ClientesController extends Controller
                 'success' => false,
                 'message' => 'No se encontraron datos para el documento ingresado',
             ], 200); // Cambiar a 200 para que no sea error HTTP
-        } catch (\Exception $e) {
+        } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Error al consultar: ' . $e->getMessage(),
+                'message' => 'Datos de documento inválidos.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Error al consultar documento', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'No se pudo realizar la consulta en este momento.',
             ], 500);
         }
     }
@@ -219,31 +237,45 @@ class ClientesController extends Controller
     
     public function update(Request $request, Cliente $cliente)
     {
-        $request->validate([
+        $rules = [
             'tipo_documento' => 'required|in:dni,ruc,ce,passport',
             'numero_documento' => 'required|string|max:50|unique:clientes,numero_documento,' . $cliente->id,
-            'nombre' => 'nullable|string|max:255',
-            'razon_social' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'telefono' => 'nullable|string|max:20',
             'direccion' => 'nullable|string|max:500',
+            'estado' => 'nullable|string|max:100',
+            'condicion' => 'nullable|string|max:100',
+            'ubigeo' => 'nullable|string|max:20',
+            'distrito' => 'nullable|string|max:100',
+            'provincia' => 'nullable|string|max:100',
+            'departamento' => 'nullable|string|max:100',
             'activo' => 'sometimes|accepted',
-        ]);
+        ];
+
+        if ($request->tipo_documento === 'ruc') {
+            $rules['razon_social'] = 'required|string|max:255';
+            $rules['nombre'] = 'nullable|string|max:255';
+        } else {
+            $rules['nombre'] = 'required|string|max:255';
+            $rules['razon_social'] = 'nullable|string|max:255';
+        }
+
+        $validated = $request->validate($rules);
 
         $cliente->update([
-            'tipo_documento' => $request->tipo_documento,
-            'numero_documento' => $request->numero_documento,
-            'nombre' => $request->nombre,
-            'razon_social' => $request->razon_social,
-            'email' => $request->email,
-            'telefono' => $request->telefono,
-            'direccion' => $request->direccion,
-            'estado' => $request->estado ?: null,
-            'condicion' => $request->condicion ?: null,
-            'ubigeo' => $request->ubigeo ?: null,
-            'distrito' => $request->distrito ?: null,
-            'provincia' => $request->provincia ?: null,
-            'departamento' => $request->departamento ?: null,
+            'tipo_documento' => $validated['tipo_documento'],
+            'numero_documento' => $validated['numero_documento'],
+            'nombre' => $validated['nombre'] ?? null,
+            'razon_social' => $validated['razon_social'] ?? null,
+            'email' => $validated['email'] ?? null,
+            'telefono' => $validated['telefono'] ?? null,
+            'direccion' => $validated['direccion'] ?? null,
+            'estado' => ($validated['estado'] ?? null) ?: null,
+            'condicion' => ($validated['condicion'] ?? null) ?: null,
+            'ubigeo' => ($validated['ubigeo'] ?? null) ?: null,
+            'distrito' => ($validated['distrito'] ?? null) ?: null,
+            'provincia' => ($validated['provincia'] ?? null) ?: null,
+            'departamento' => ($validated['departamento'] ?? null) ?: null,
             'activo' => $request->has('activo') && $request->activo ? true : false,
         ]);
 
@@ -280,8 +312,8 @@ class ClientesController extends Controller
     
     public function buscar(Request $request)
     {
-        $search = trim($request->get('q', ''));
-        $page = (int) $request->get('page', 1);
+        $search = trim((string) $request->get('q', ''));
+        $page = max(1, (int) $request->get('page', 1));
         $perPage = 20;
         $tipoDocumento = $request->get('tipo_documento'); // 'boleta' o 'factura'
 

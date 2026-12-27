@@ -18,6 +18,13 @@ class MovimientoInventario extends Model
         'pedido_id',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'cantidad' => 'decimal:2',
+        ];
+    }
+
     
     public function producto()
     {

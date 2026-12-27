@@ -63,27 +63,32 @@ class Compra extends Model
     public function calcularTotal()
     {
         $this->load('detalles');
-        
-        $subtotal = $this->detalles->sum(function($detalle) {
-            return $detalle->subtotal;
-        });
-        
-        $porcentajeImpuesto = \App\Models\Configuracion::obtener('porcentaje_impuesto', 19) / 100;
-        $impuesto = $subtotal * $porcentajeImpuesto;
-        $total = $subtotal + $impuesto - $this->descuento;
-        
-        $montoPagado = $this->pagos()->sum('monto');
-        $montoAdeudado = $total - $montoPagado;
-        
+
+        $subtotal = round((float) $this->detalles->sum(function ($detalle) {
+            return max(0, (float) $detalle->subtotal);
+        }), 2);
+
+        $porcentajeImpuesto = (float) \App\Models\Configuracion::obtener('porcentaje_impuesto', 18) / 100;
+        $impuesto = round($subtotal * $porcentajeImpuesto, 2);
+        $descuento = max(0, (float) $this->descuento);
+        $total = max(0, round($subtotal + $impuesto - $descuento, 2));
+
+        $montoPagado = round((float) $this->pagos()->sum('monto'), 2);
+        $montoAdeudado = max(0, round($total - $montoPagado, 2));
+
+        $estado = ($total > 0 && $montoAdeudado <= 0)
+            ? 'pagada'
+            : ($montoPagado > 0 ? 'parcialmente_pagada' : 'pendiente');
+
         $this->update([
             'subtotal' => $subtotal,
             'impuesto' => $impuesto,
             'total' => $total,
             'monto_pagado' => $montoPagado,
-            'monto_adeudado' => max(0, $montoAdeudado),
-            'estado' => $montoAdeudado <= 0 ? 'pagada' : ($montoPagado > 0 ? 'parcialmente_pagada' : 'pendiente'),
+            'monto_adeudado' => $montoAdeudado,
+            'estado' => $estado,
         ]);
-        
+
         return $this;
     }
 }

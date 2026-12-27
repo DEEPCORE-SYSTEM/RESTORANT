@@ -84,44 +84,42 @@ class CompraService
     
     public function actualizarCompra(Compra $compra, array $payload): Compra
     {
-        DB::beginTransaction();
-        try {
-            
-            $stockBackup = [];
-            foreach ($compra->detalles as $detalle) {
-                $inv = Inventario::where('producto_id', $detalle->producto_id)->first();
-                $stockBackup[$detalle->producto_id] = $inv ? (float) $inv->stock_actual : 0.0;
+        return DB::transaction(function () use ($compra, $payload) {
+            // Bloquear Compra para evitar ediciones/eliminaciones simultáneas y nunca pisar ventas en rollback.
+            $compra = Compra::whereKey($compra->id)->lockForUpdate()->firstOrFail();
+
+            $detallesActuales = $compra->detalles()->orderBy('producto_id')->get();
+            foreach ($detallesActuales as $detalle) {
+                $inv = Inventario::where('producto_id', $detalle->producto_id)->lockForUpdate()->first();
 
                 if ($inv) {
                     $this->inventarioService->salida(
                         $detalle->producto_id,
-                        $detalle->cantidad,
+                        (float) $detalle->cantidad,
                         'ajuste',
                         "Reversión antes de actualización Compra #{$compra->id}"
                     );
                 }
             }
 
-            
             $compra->detalles()->delete();
 
-            
             $this->detalleCompraService->validarProductos($payload['productos']);
 
-            
-            foreach ($payload['productos'] as $productoData) {
+            $productosOrdenados = $payload['productos'];
+            usort($productosOrdenados, fn ($a, $b) => ((int) ($a['producto_id'] ?? 0)) <=> ((int) ($b['producto_id'] ?? 0)));
+
+            foreach ($productosOrdenados as $productoData) {
                 $detalle = $this->detalleCompraService->crearDetalle($compra, $productoData);
                 $detalle->load('producto');
 
-                
                 if (isset($productoData['precio_venta']) && $productoData['precio_venta'] !== null && $productoData['precio_venta'] !== '') {
                     $detalle->producto->update(['precio' => (float) $productoData['precio_venta']]);
                 }
 
-                
                 $this->inventarioService->entrada(
                     $detalle->producto_id,
-                    $detalle->cantidad,
+                    (float) $detalle->cantidad,
                     'compra',
                     "Compra #{$compra->id} - {$detalle->producto->nombre}"
                 );
@@ -145,58 +143,42 @@ class CompraService
                 "Compra #{$compra->id} actualizada"
             );
 
-            DB::commit();
-
-            return $compra;
-        } catch (\Exception $e) {
-            
-            DB::rollBack();
-            try {
-                foreach ($stockBackup as $productoId => $stockOriginal) {
-                    Inventario::updateOrCreate(
-                        ['producto_id' => $productoId],
-                        ['stock_actual' => $stockOriginal]
-                    );
-                }
-            } catch (\Exception $restoreEx) {
-                
-            }
-
-            throw $e;
-        }
+            return $compra->fresh();
+        }, 3);
     }
 
     
     public function eliminarCompra(Compra $compra)
     {
-        DB::beginTransaction();
-        try {
-            foreach ($compra->detalles as $detalle) {
+        return DB::transaction(function () use ($compra) {
+            $locked = Compra::whereKey($compra->id)->lockForUpdate()->first();
+            // Idempotencia: si una petición concurrente ya eliminó la compra, no revertir stock otra vez.
+            if (! $locked) {
+                return true;
+            }
+
+            foreach ($locked->detalles()->orderBy('producto_id')->get() as $detalle) {
                 $this->inventarioService->salida(
                     $detalle->producto_id,
-                    $detalle->cantidad,
+                    (float) $detalle->cantidad,
                     'reverso_compra',
-                    "Eliminación Compra #{$compra->id}"
+                    "Eliminación Compra #{$locked->id}"
                 );
             }
 
-            $compra->pagos()->delete();
-            $compra->detalles()->delete();
-            $compra->delete();
+            $locked->pagos()->delete();
+            $locked->detalles()->delete();
+            $locked->delete();
 
             AuditoriaService::registrar(
                 'eliminar_compra',
                 'compras',
-                $compra->id,
-                "Compra #{$compra->id} eliminada"
+                $locked->id,
+                "Compra #{$locked->id} eliminada"
             );
 
-            DB::commit();
             return true;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        }, 3);
     }
 
 }

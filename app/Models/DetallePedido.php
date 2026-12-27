@@ -22,6 +22,7 @@ class DetallePedido extends Model
     protected function casts(): array
     {
         return [
+            'cantidad' => 'decimal:2',
             'precio_unitario' => 'decimal:2',
             'subtotal' => 'decimal:2',
             'descuento' => 'decimal:2',

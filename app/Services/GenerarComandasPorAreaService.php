@@ -9,6 +9,12 @@ use Illuminate\Support\Facades\DB;
 
 class GenerarComandasPorAreaService
 {
+    private SecuenciaService $secuenciaService;
+
+    public function __construct(?SecuenciaService $secuenciaService = null)
+    {
+        $this->secuenciaService = $secuenciaService ?? new SecuenciaService();
+    }
 
     public function generar(Pedido $pedido): array
     {
@@ -28,8 +34,6 @@ class GenerarComandasPorAreaService
         }
 
         $comandasCreadas = [];
-        $ultimaComanda = Comanda::max('numero_comanda');
-        $numeroComanda = $ultimaComanda ? $ultimaComanda + 1 : 1;
 
         foreach ($detallesPorArea as $area => $detalles) {
             if (empty($detalles)) {
@@ -43,7 +47,12 @@ class GenerarComandasPorAreaService
 
             $tipoComanda = $this->mapearAreaATipoComanda($area);
 
-            $comanda = DB::transaction(function () use ($pedido, $numeroComanda, $tipoComanda, $detalles) {
+            $comanda = DB::transaction(function () use ($pedido, $tipoComanda, $detalles) {
+                $numeroComanda = $this->secuenciaService->siguiente(
+                    'comanda',
+                    fn (): int => (int) Comanda::max('numero_comanda')
+                );
+
                 $comanda = Comanda::create([
                     'pedido_id' => $pedido->id,
                     'numero_comanda' => $numeroComanda,
@@ -61,15 +70,13 @@ class GenerarComandasPorAreaService
                 }
 
                 return $comanda;
-            });
+            }, 5);
 
             $comandasCreadas[] = [
                 'tipo' => $tipoComanda,
-                'numero' => $numeroComanda,
+                'numero' => $comanda->numero_comanda,
                 'area' => $area,
             ];
-
-            $numeroComanda++;
         }
 
         return $comandasCreadas;

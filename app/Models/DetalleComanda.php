@@ -19,6 +19,7 @@ class DetalleComanda extends Model
     protected function casts(): array
     {
         return [
+            'cantidad' => 'decimal:2',
             'marcado_listo_at' => 'datetime',
         ];
     }

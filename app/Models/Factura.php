@@ -28,6 +28,11 @@ class Factura extends Model
         'fecha_envio_electronico',
     ];
 
+    protected $hidden = [
+        'respuesta_geeter',
+        'mensaje_error',
+    ];
+
     protected function casts(): array
     {
         return [

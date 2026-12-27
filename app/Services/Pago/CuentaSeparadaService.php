@@ -29,7 +29,26 @@ class CuentaSeparadaService
     
     public function procesar(Pedido $pedido, array $requestData, ?TurnoCaja $turnoCaja): array
     {
-        return DB::transaction(function () use ($pedido, $requestData, $turnoCaja) {
+        $transaccion = DB::transaction(function () use ($pedido, $requestData, $turnoCaja) {
+            // Orden canónico de bloqueo: turno_caja (sharedLock) -> pedido (lockForUpdate).
+            if ($turnoCaja) {
+                $turnoActual = TurnoCaja::whereKey($turnoCaja->id)->sharedLock()->first();
+                if (! $turnoActual || $turnoActual->estado !== 'abierta') {
+                    throw new \InvalidArgumentException('La caja no está abierta. No se puede registrar el pago.');
+                }
+                $turnoCaja = $turnoActual;
+            }
+
+            $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+
+            if ($pedido->estado === 'pagado') {
+                throw new \InvalidArgumentException('Este pedido ya fue pagado completamente.');
+            }
+
+            if (str_starts_with((string) $pedido->estado, 'cancelado')) {
+                throw new \InvalidArgumentException('No se puede cobrar un pedido cancelado.');
+            }
+
             $pedido->load(['detalles.producto', 'pagos.detalles']);
 
             $this->validarDetallesPertenecenAlPedido($pedido, $requestData['detalle_ids']);
@@ -62,74 +81,91 @@ class CuentaSeparadaService
                 $turnoCaja
             );
 
-            $factura = null;
-            if ($requestData['tipo_documento'] === 'factura' && isset($requestData['cliente_id'])) {
-                $cliente = Cliente::findOrFail($requestData['cliente_id']);
-                $factura = $this->facturacionService->generarFactura(
-                    $pedido,
-                    $cliente,
-                    $resultadoCalculo['subtotal'],
-                    $resultadoCalculo['impuesto_proporcional'],
-                    $resultadoCalculo['descuento_proporcional'],
-                    $resultadoCalculo['monto']
-                );
-
-                $this->auditoriaService->registrar(
-                    'generar_factura_cuenta_separada',
-                    'facturas',
-                    null,
-                    "Factura #{$factura->numero_factura} generada para cuenta separada del pedido {$pedido->id}"
-                );
-            }
-
             $this->pagoService->actualizarEstadoPedido($pedido);
 
+            $pedido->refresh();
             $pedido->load(['mesa', 'mesero', 'cliente', 'detalles.producto.categoria', 'pagos.cajero', 'pagos.turnoCaja', 'factura']);
-
-            $detallesCuenta = $pedido->detalles->whereIn('id', $requestData['detalle_ids']);
-            $clienteCuenta = $requestData['tipo_documento'] === 'factura' && isset($requestData['cliente_id'])
-                ? Cliente::find($requestData['cliente_id'])
-                : null;
-
-            $ticketHtml = $this->ticketService->generarTicketCuentaSeparada(
-                $pedido,
-                $detallesCuenta,
-                $pagosCreados,
-                $factura,
-                $clienteCuenta,
-                $resultadoCalculo['monto'],
-                $resultadoCalculo['subtotal'],
-                $resultadoCalculo['impuesto_proporcional'],
-                $resultadoCalculo['descuento_proporcional'],
-                $requestData['tipo_documento']
-            );
 
             $estadoDetallesActualizado = $this->pagoService->obtenerEstadoPagosDetalles($pedido);
             $detallesCompletamentePagados = array_keys(
                 array_filter($estadoDetallesActualizado, fn($e) => $e['completamente_pagado'])
             );
 
-            $montoPagadoTotal = $pedido->pagos->sum('monto');
-            if ($montoPagadoTotal >= $pedido->total) {
-                event(new PagoCompletado($pedido, $pagosCreados));
-            }
+            $montoPagadoTotal = (float) DB::table('pagos')->where('pedido_id', $pedido->id)->sum('monto');
+            $pagoCompleto = $montoPagadoTotal + 0.009 >= (float) $pedido->total;
 
             $this->auditoriaService->registrar(
                 'procesar_cuenta_separada',
                 'pedidos',
                 $pedido->id,
-                "Cuenta separada procesada. {$requestData['tipo_documento']} emitida. " . count($pagosCreados) . " pago(s). Monto: {$resultadoCalculo['monto']}"
+                'Pago de cuenta separada registrado. Monto: ' . $resultadoCalculo['monto']
             );
 
             return [
-                'pagos' => $pagosCreados,
-                'ticket_html' => $ticketHtml,
                 'pedido' => $pedido,
+                'pagos_creados' => $pagosCreados,
+                'resultado_calculo' => $resultadoCalculo,
                 'detalles_completamente_pagados' => $detallesCompletamentePagados,
                 'monto_pagado_total' => $montoPagadoTotal,
-                'monto_pendiente' => max(0, $pedido->total - $montoPagadoTotal),
+                'pago_completo' => $pagoCompleto,
             ];
-        });
+        }, 3);
+
+        $pedido = $transaccion['pedido'];
+        $pagosCreados = $transaccion['pagos_creados'];
+        $resultadoCalculo = $transaccion['resultado_calculo'];
+        $montoPagadoTotal = $transaccion['monto_pagado_total'];
+
+        // Generar factura (y su envío HTTP a SUNAT) fuera de la transacción de cobro.
+        $factura = null;
+        $clienteCuenta = null;
+        if (($requestData['tipo_documento'] ?? null) === 'factura' && isset($requestData['cliente_id'])) {
+            $clienteCuenta = Cliente::findOrFail($requestData['cliente_id']);
+            $factura = $this->facturacionService->generarFactura(
+                $pedido,
+                $clienteCuenta,
+                $resultadoCalculo['subtotal'],
+                $resultadoCalculo['impuesto_proporcional'],
+                $resultadoCalculo['descuento_proporcional'],
+                $resultadoCalculo['monto']
+            );
+
+            $this->auditoriaService->registrar(
+                'generar_factura_cuenta_separada',
+                'facturas',
+                $factura->id,
+                "Factura #{$factura->numero_factura} generada para cuenta separada del pedido {$pedido->id}"
+            );
+        }
+
+        if ($transaccion['pago_completo']) {
+            event(new PagoCompletado($pedido, $pagosCreados));
+            $pedido->refresh();
+        }
+
+        $detallesCuenta = $pedido->detalles->whereIn('id', $requestData['detalle_ids']);
+
+        $ticketHtml = $this->ticketService->generarTicketCuentaSeparada(
+            $pedido,
+            $detallesCuenta,
+            $pagosCreados,
+            $factura,
+            $clienteCuenta,
+            $resultadoCalculo['monto'],
+            $resultadoCalculo['subtotal'],
+            $resultadoCalculo['impuesto_proporcional'],
+            $resultadoCalculo['descuento_proporcional'],
+            $requestData['tipo_documento']
+        );
+
+        return [
+            'pagos' => $pagosCreados,
+            'ticket_html' => $ticketHtml,
+            'pedido' => $pedido,
+            'detalles_completamente_pagados' => $transaccion['detalles_completamente_pagados'],
+            'monto_pagado_total' => $montoPagadoTotal,
+            'monto_pendiente' => max(0, (float) $pedido->total - $montoPagadoTotal),
+        ];
     }
 
     

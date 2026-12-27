@@ -17,48 +17,65 @@ class DescontarInventarioListener
     {
         $pedido = $event->pedido;
 
-        if (!$pedido->relationLoaded('detalles')) {
-            $pedido->load('detalles.producto');
-        } elseif (!$pedido->detalles->first() || !$pedido->detalles->first()->relationLoaded('producto')) {
-            $pedido->load('detalles.producto');
-        }
-
-        foreach ($pedido->detalles as $detalle) {
-            $producto = $detalle->producto;
-
-            if (!$producto->requiereControlDeStockEnVenta()) {
-                continue;
+        DB::transaction(function () use ($pedido) {
+            $lockedPedido = \App\Models\Pedido::whereKey($pedido->id)->lockForUpdate()->first();
+            if (! $lockedPedido) {
+                return;
             }
 
-            DB::transaction(function () use ($producto, $detalle, $pedido) {
-                $inventario = Inventario::where('producto_id', $producto->id)
+            // Idempotencia: evitar doble descuento si el evento PagoCompletado llegara a repetirse.
+            $yaDescontado = MovimientoInventario::where('pedido_id', $lockedPedido->id)
+                ->where('tipo', 'salida')
+                ->where('motivo', 'venta')
+                ->exists();
+
+            if ($yaDescontado) {
+                return;
+            }
+
+            $lockedPedido->load('detalles.producto');
+
+            // Agrupar y ordenar por producto_id ascendente para prevenir deadlocks entre pedidos simultáneos.
+            $cantidadesPorProducto = [];
+            foreach ($lockedPedido->detalles as $detalle) {
+                $producto = $detalle->producto;
+                if (! $producto || ! $producto->requiereControlDeStockEnVenta()) {
+                    continue;
+                }
+                $cantidadesPorProducto[$producto->id] = ($cantidadesPorProducto[$producto->id] ?? 0) + (float) $detalle->cantidad;
+            }
+
+            ksort($cantidadesPorProducto);
+
+            foreach ($cantidadesPorProducto as $productoId => $cantidad) {
+                $inventario = Inventario::where('producto_id', $productoId)
                     ->lockForUpdate()
                     ->first();
 
-                if (!$inventario) {
-                    return;
+                if (! $inventario) {
+                    continue;
                 }
 
-                if ($inventario->stock_actual < $detalle->cantidad) {
+                if ($inventario->stock_actual < $cantidad) {
                     Log::warning('Stock insuficiente al descontar por venta', [
-                        'producto_id' => $producto->id,
+                        'producto_id' => $productoId,
                         'stock_actual' => $inventario->stock_actual,
-                        'cantidad_solicitada' => $detalle->cantidad,
-                        'pedido_id' => $pedido->id,
+                        'cantidad_solicitada' => $cantidad,
+                        'pedido_id' => $lockedPedido->id,
                     ]);
                 }
 
-                $inventario->decrement('stock_actual', $detalle->cantidad);
+                $inventario->decrement('stock_actual', $cantidad);
 
                 MovimientoInventario::create([
-                    'producto_id' => $producto->id,
+                    'producto_id' => $productoId,
                     'user_id' => Auth::id(),
                     'tipo' => 'salida',
-                    'cantidad' => $detalle->cantidad,
+                    'cantidad' => $cantidad,
                     'motivo' => 'venta',
-                    'pedido_id' => $pedido->id,
+                    'pedido_id' => $lockedPedido->id,
                 ]);
-            });
-        }
+            }
+        }, 3);
     }
 }

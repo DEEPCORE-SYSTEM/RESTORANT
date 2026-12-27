@@ -29,8 +29,12 @@ class CategoriasController extends Controller
             }
         }
 
+        $columnasOrden = ['id', 'nombre', 'orden', 'activa', 'created_at'];
         $orden = $request->get('orden', 'orden');
-        $direccion = $request->get('direccion', 'asc');
+        if (!in_array($orden, $columnasOrden, true)) {
+            $orden = 'orden';
+        }
+        $direccion = strtolower((string) $request->get('direccion', 'asc')) === 'desc' ? 'desc' : 'asc';
         $query->orderBy($orden, $direccion);
 
         $categorias = $query->paginate(15)->appends($request->except('page'));
@@ -49,8 +53,8 @@ class CategoriasController extends Controller
     {
         $request->validate([
             'nombre' => 'required|string|max:255|unique:categorias,nombre',
-            'descripcion' => 'nullable|string',
-            'orden' => 'nullable|numeric',
+            'descripcion' => 'nullable|string|max:1000',
+            'orden' => 'nullable|integer|min:0',
             'activa' => 'boolean',
         ]);
 
@@ -85,8 +89,8 @@ class CategoriasController extends Controller
         
         $request->validate([
             'nombre' => 'required|string|max:255|unique:categorias,nombre,' . $categoria->id,
-            'descripcion' => 'nullable|string',
-            'orden' => 'nullable|numeric',
+            'descripcion' => 'nullable|string|max:1000',
+            'orden' => 'nullable|integer|min:0',
             'activa' => 'boolean',
         ]);
 

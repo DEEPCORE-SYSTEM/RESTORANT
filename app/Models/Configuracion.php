@@ -2,10 +2,20 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 
 class Configuracion extends Model
 {
+    public const CLAVES_SENSIBLES = [
+        'greenter_clave_sol',
+        'greenter_certificado_password',
+    ];
+
+    private const CACHE_NOT_FOUND = '__CONFIG_NOT_FOUND__';
+
     protected $table = 'configuraciones';
 
     protected $fillable = [
@@ -16,43 +26,69 @@ class Configuracion extends Model
         'categoria',
     ];
 
+    public static function esClaveSensible(string $clave): bool
+    {
+        return in_array($clave, self::CLAVES_SENSIBLES, true);
+    }
 
     public static function obtener($clave, $default = null)
     {
         $cacheKey = 'config_' . $clave;
-        
-        $valor = \Illuminate\Support\Facades\Cache::remember(
+
+        $cached = Cache::remember(
             $cacheKey,
             config('cache.default_ttl', 3600),
-            function () use ($clave, $default) {
+            function () use ($clave) {
                 $config = self::where('clave', $clave)->first();
 
                 if (!$config) {
-                    return $default;
+                    return self::CACHE_NOT_FOUND;
+                }
+
+                $valorBruto = $config->valor;
+
+                if (self::esClaveSensible((string) $clave) && is_string($valorBruto) && $valorBruto !== '') {
+                    try {
+                        $valorBruto = Crypt::decryptString($valorBruto);
+                    } catch (DecryptException) {
+                        // Compatibilidad con registros previos almacenados en texto plano
+                    }
                 }
 
                 switch ($config->tipo) {
                     case 'number':
-                        return (float) $config->valor;
+                        return (float) $valorBruto;
                     case 'boolean':
-                        return filter_var($config->valor, FILTER_VALIDATE_BOOLEAN);
+                        return filter_var($valorBruto, FILTER_VALIDATE_BOOLEAN);
                     case 'json':
-                        return json_decode($config->valor, true);
+                        return json_decode($valorBruto, true);
                     default:
-                        return $config->valor;
+                        return $valorBruto;
                 }
             }
         );
-        
-        return $valor;
+
+        return $cached === self::CACHE_NOT_FOUND ? $default : $cached;
+    }
+
+    public static function tieneValor(string $clave): bool
+    {
+        $valor = self::obtener($clave, '');
+        return is_string($valor) ? $valor !== '' : !empty($valor);
     }
 
     public static function establecer($clave, $valor, $tipo = 'text', $descripcion = null, $categoria = 'general')
     {
+        $valorGuardar = is_array($valor) ? json_encode($valor) : $valor;
+
+        if (self::esClaveSensible((string) $clave) && is_string($valorGuardar) && $valorGuardar !== '') {
+            $valorGuardar = Crypt::encryptString($valorGuardar);
+        }
+
         $resultado = self::updateOrCreate(
             ['clave' => $clave],
             [
-                'valor' => is_array($valor) ? json_encode($valor) : $valor,
+                'valor' => $valorGuardar,
                 'tipo' => $tipo,
                 'descripcion' => $descripcion,
                 'categoria' => $categoria,
@@ -60,7 +96,7 @@ class Configuracion extends Model
         );
 
         // Invalidar caché después de guardar
-        \Illuminate\Support\Facades\Cache::forget('config_' . $clave);
+        Cache::forget('config_' . $clave);
 
         return $resultado;
     }

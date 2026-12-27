@@ -6,6 +6,7 @@ use App\Services\Auth\UserRedirectService;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -104,24 +105,28 @@ class AuthController extends Controller
             'password.regex' => 'La contraseña debe contener al menos una mayúscula, una minúscula y un número.',
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'activo' => true, // El primer usuario se activa automáticamente
-        ]);
-
-        // Asignar rol de administrador al primer usuario si existe
-        $rolAdmin = Role::where('name', 'administrador')->first();
-        if ($rolAdmin) {
-            $user->assignRole($rolAdmin);
-        } else {
-            // Si no existe el rol administrador, asignar mesero como fallback
-            $rolMesero = Role::where('name', 'mesero')->first();
-            if ($rolMesero) {
-                $user->assignRole($rolMesero);
+        DB::transaction(function () use ($validated) {
+            if (User::lockForUpdate()->exists()) {
+                abort(404);
             }
-        }
+
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'activo' => true,
+            ]);
+
+            $rolAdmin = Role::where('name', 'administrador')->first();
+            if ($rolAdmin) {
+                $user->assignRole($rolAdmin);
+            } else {
+                $rolMesero = Role::where('name', 'mesero')->first();
+                if ($rolMesero) {
+                    $user->assignRole($rolMesero);
+                }
+            }
+        });
 
         return redirect()->route('login')
             ->with('success', __('auth.register_success'));

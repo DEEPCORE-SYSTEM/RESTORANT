@@ -51,8 +51,12 @@ class ComprasController extends Controller
             $query->where('tipo_documento', $request->tipo_documento);
         }
 
+        $columnasOrden = ['id', 'fecha_compra', 'fecha_vencimiento', 'total', 'estado', 'created_at'];
         $orden = $request->get('orden', 'fecha_compra');
-        $direccion = $request->get('direccion', 'desc');
+        if (!in_array($orden, $columnasOrden, true)) {
+            $orden = 'fecha_compra';
+        }
+        $direccion = strtolower((string) $request->get('direccion', 'desc')) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($orden, $direccion);
 
         $compras = $query->paginate(20)->appends($request->except('page'));
@@ -114,24 +118,24 @@ class ComprasController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'proveedor_id' => 'nullable|exists:proveedores,id',
             'numero_documento' => 'nullable|string|max:255',
             'tipo_documento' => 'required|string|in:factura,boleta,nota',
             'fecha_compra' => 'required|date',
             'fecha_vencimiento' => 'nullable|date|after_or_equal:fecha_compra',
-            'observaciones' => 'nullable|string',
+            'observaciones' => 'nullable|string|max:1000',
             'productos' => 'required|array|min:1',
             'productos.*.producto_id' => 'required|exists:productos,id',
-            'productos.*.cantidad' => 'required|numeric|min:0',
+            'productos.*.cantidad' => 'required|numeric|min:0.01',
             'productos.*.precio_unitario' => 'required|numeric|min:0',
             'productos.*.precio_venta' => 'nullable|numeric|min:0',
-            'productos.*.descuento' => 'nullable|numeric',
-            'productos.*.observaciones' => 'nullable|string',
+            'productos.*.descuento' => 'nullable|numeric|min:0',
+            'productos.*.observaciones' => 'nullable|string|max:500',
         ]);
 
         try {
-            $compra = $this->compraService->crearCompra($request->all());
+            $compra = $this->compraService->crearCompra($validated);
 
             return redirect()->route('compras.show', $compra)
                 ->with('success', __('common.purchase_created'));
@@ -176,24 +180,24 @@ class ComprasController extends Controller
             return back()->withErrors(['error' => __('common.purchase_paid_cannot_edit')]);
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'proveedor_id' => 'nullable|exists:proveedores,id',
             'numero_documento' => 'nullable|string|max:255',
             'tipo_documento' => 'required|string|in:factura,boleta,nota',
             'fecha_compra' => 'required|date',
             'fecha_vencimiento' => 'nullable|date|after_or_equal:fecha_compra',
-            'observaciones' => 'nullable|string',
+            'observaciones' => 'nullable|string|max:1000',
             'productos' => 'required|array|min:1',
             'productos.*.producto_id' => 'required|exists:productos,id',
-            'productos.*.cantidad' => 'required|numeric|min:0',
+            'productos.*.cantidad' => 'required|numeric|min:0.01',
             'productos.*.precio_unitario' => 'required|numeric|min:0',
             'productos.*.precio_venta' => 'nullable|numeric|min:0',
-            'productos.*.descuento' => 'nullable|numeric',
-            'productos.*.observaciones' => 'nullable|string',
+            'productos.*.descuento' => 'nullable|numeric|min:0',
+            'productos.*.observaciones' => 'nullable|string|max:500',
         ]);
 
         try {
-            $this->compraService->actualizarCompra($compra, $request->all());
+            $this->compraService->actualizarCompra($compra, $validated);
 
             return redirect()->route('compras.show', $compra)
                 ->with('success', __('common.purchase_updated'));
@@ -221,16 +225,16 @@ class ComprasController extends Controller
 
     public function agregarPago(Request $request, Compra $compra)
     {
-        $request->validate([
-            'monto' => 'required|numeric|min:0',
+        $validated = $request->validate([
+            'monto' => 'required|numeric|min:0.01',
             'fecha_pago' => 'required|date',
             'metodo_pago' => 'required|string|in:efectivo,transferencia,cheque,otro',
-            'observaciones' => 'nullable|string',
+            'observaciones' => 'nullable|string|max:500',
         ]);
 
         try {
-            $this->compraPagoService->validarMontoPago($compra, $request->monto);
-            $this->compraPagoService->registrarPago($compra, $request->all());
+            $this->compraPagoService->validarMontoPago($compra, (float) $validated['monto']);
+            $this->compraPagoService->registrarPago($compra, $validated);
 
             return back()->with('success', __('common.purchase_payment_added'));
         } catch (\Exception $e) {

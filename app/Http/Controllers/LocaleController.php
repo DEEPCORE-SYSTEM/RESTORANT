@@ -17,8 +17,20 @@ class LocaleController extends Controller
         }
         Session::put('locale', $locale);
         App::setLocale($locale);
-        $cookie = cookie('locale', $locale, 60 * 24 * 365); 
-        $backUrl = $request->headers->get('referer') ?: url('/');
+        $cookie = cookie('locale', $locale, 60 * 24 * 365);
+        $referer = $request->headers->get('referer');
+        $backUrl = url('/');
+
+        if (is_string($referer) && $referer !== '') {
+            $parsed = parse_url($referer);
+            $scheme = strtolower($parsed['scheme'] ?? '');
+            $host = strtolower($parsed['host'] ?? '');
+
+            if (in_array($scheme, ['http', 'https'], true) && $host === strtolower($request->getHost())) {
+                $backUrl = $referer;
+            }
+        }
+
         $response = redirect($backUrl)
             ->withCookie($cookie)
             ->with('success', $locale === 'es' 

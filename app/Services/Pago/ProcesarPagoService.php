@@ -27,6 +27,24 @@ class ProcesarPagoService
     public function procesar(Pedido $pedido, array $requestData, ?TurnoCaja $turnoCaja): array
     {
         return DB::transaction(function () use ($pedido, $requestData, $turnoCaja) {
+            // Orden canónico de bloqueo: turno_caja (sharedLock) -> pedido (lockForUpdate).
+            if ($turnoCaja) {
+                $turnoActual = TurnoCaja::whereKey($turnoCaja->id)->sharedLock()->first();
+                if (! $turnoActual || $turnoActual->estado !== 'abierta') {
+                    throw new \InvalidArgumentException('La caja no está abierta. No se puede registrar el pago.');
+                }
+                $turnoCaja = $turnoActual;
+            }
+
+            $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+
+            if ($pedido->estado === 'pagado') {
+                throw new \InvalidArgumentException('Este pedido ya fue pagado completamente.');
+            }
+
+            if (str_starts_with((string) $pedido->estado, 'cancelado')) {
+                throw new \InvalidArgumentException('No se puede cobrar un pedido cancelado.');
+            }
 
             $pedido->load(['mesa', 'pagos', 'detalles']);
             $pedido->calcularTotal();
@@ -41,22 +59,20 @@ class ProcesarPagoService
 
             $this->pagoService->actualizarEstadoPedido($pedido);
 
+            $pedido->refresh();
             $pedido->load(['mesa', 'mesero', 'cliente', 'detalles.producto.categoria', 'pagos.cajero', 'pagos.turnoCaja', 'factura']);
 
             $ticketHtml = $this->ticketService->generarTicketPago($pedido);
 
-            $montoPagadoFinal = $pedido->pagos->sum('monto');
-            if ($montoPagadoFinal >= $pedido->total) {
-                // Asegurar que el pedido tiene los datos más recientes antes de disparar el evento
-                $pedido->refresh();
-
+            $montoPagadoFinal = (float) DB::table('pagos')->where('pedido_id', $pedido->id)->sum('monto');
+            if ($montoPagadoFinal + 0.009 >= (float) $pedido->total) {
                 $this->auditoriaService->registrar(
                     'pago_completo',
                     'pedidos',
                     $pedido->id,
                     "Pedido {$pedido->id} pagado completamente. Total: {$pedido->total}. Pagos: " . count($pagosAgregados)
                 );
-                event(new PagoCompletado($pedido, $pagosAgregados));
+                DB::afterCommit(fn () => event(new PagoCompletado($pedido, $pagosAgregados)));
             } else {
                 $totalNuevosPagos = array_sum(array_column($pagosAgregados, 'monto'));
                 $this->auditoriaService->registrar(
@@ -65,18 +81,18 @@ class ProcesarPagoService
                     $pedido->id,
                     "Pago parcial de {$totalNuevosPagos} sobre pedido {$pedido->id}. Pagos: " . count($pagosAgregados)
                 );
-                event(new PagoParcial($pedido, $pagosAgregados));
+                DB::afterCommit(fn () => event(new PagoParcial($pedido, $pagosAgregados)));
             }
 
             return [
                 'pagos' => $pagosAgregados,
                 'ticket_html' => $ticketHtml,
                 'pedido' => $pedido,
-                'mensaje' => count($pagosAgregados) > 1 
+                'mensaje' => count($pagosAgregados) > 1
                     ? count($pagosAgregados) . ' pagos registrados correctamente'
-                    : 'Pago registrado correctamente'
+                    : 'Pago registrado correctamente',
             ];
-        });
+        }, 3);
     }
 
     

@@ -775,7 +775,7 @@ class GreenterService
             ->setAddress($address);
 
         // Crear detalles
-        $porcentajeIGV = 18.00;
+        $porcentajeIGV = (float) Configuracion::obtener('porcentaje_impuesto', 18.00);
         $detalles = [];
         $mtoOperGravadas = 0;
         $mtoIGV = 0;
@@ -1072,7 +1072,7 @@ class GreenterService
         // Crear detalles de la factura
         // En Perú, el IGV es 18% (tasa vigente según SUNAT)
         // Asegurar que todos los ítems usen la misma tasa
-        $porcentajeIGV = 18.00; // IGV vigente en Perú según SUNAT
+        $porcentajeIGV = (float) Configuracion::obtener('porcentaje_impuesto', 18.00); // IGV configurado (18% por defecto SUNAT)
         
         $detalles = [];
         $mtoOperGravadas = 0;

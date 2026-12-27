@@ -11,7 +11,7 @@
             <form action="{{ route('caja.procesar-pago', $pedido) }}" method="POST" id="formPago">
                 @csrf
 
-                <div class="col-md-6 ml-auto text-right">
+                <div class="col-md-6 col-12 ml-auto text-md-right mb-2">
                     <label class="font-weight">
                         <i class="fas fa-users mr-1"></i> Tipo de Cuenta
                     </label>

@@ -183,25 +183,31 @@
                     return;
                 }
 
+                const escapeHtml = (value) => $('<div>').text(value ?? '').html();
+
                 let html = '';
                 gastos.forEach(gasto => {
                     const fecha = new Date(gasto.fecha).toLocaleDateString('es-PE');
-                    const categoria = gasto.categoria ?
-                        `<span class="badge badge-info">${gasto.categoria.charAt(0).toUpperCase() + gasto.categoria.slice(1)}</span>` :
-                        '<span class="text-muted">-</span>';
+                    const categoriaTexto = gasto.categoria
+                        ? gasto.categoria.charAt(0).toUpperCase() + gasto.categoria.slice(1)
+                        : '';
+                    const categoria = categoriaTexto
+                        ? `<span class="badge badge-info">${escapeHtml(categoriaTexto)}</span>`
+                        : '<span class="text-muted">-</span>';
+                    const idSeguro = parseInt(gasto.id, 10) || 0;
                     html += `
                     <tr>
-                        <td>${gasto.id}</td>
-                        <td>${fecha}</td>
-                        <td>${gasto.descripcion}</td>
+                        <td>${idSeguro}</td>
+                        <td>${escapeHtml(fecha)}</td>
+                        <td>${escapeHtml(gasto.descripcion)}</td>
                         <td>${categoria}</td>
                         <td class="text-right"><strong class="text-danger">S/.${parseFloat(gasto.monto).toFixed(2)}</strong></td>
-                        <td>${gasto.usuario ? gasto.usuario.name : '-'}</td>
+                        <td>${gasto.usuario ? escapeHtml(gasto.usuario.name) : '-'}</td>
                         <td>
-                            <button class="btn btn-sm btn-warning btn-editar-gasto" data-gasto-id="${gasto.id}">
+                            <button class="btn btn-sm btn-warning btn-editar-gasto" data-gasto-id="${idSeguro}">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <button class="btn btn-sm btn-danger btn-eliminar-gasto" data-gasto-id="${gasto.id}">
+                            <button class="btn btn-sm btn-danger btn-eliminar-gasto" data-gasto-id="${idSeguro}">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </td>

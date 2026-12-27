@@ -39,8 +39,15 @@ class UpdatePerfilRequest extends FormRequest
             ],
         ];
 
+        $cambiaEmail = Auth::user() && $this->filled('email') && strtolower((string) $this->input('email')) !== strtolower((string) Auth::user()->email);
+        $cambiaPassword = $this->filled('password');
+
+        if ($cambiaEmail || $cambiaPassword) {
+            $rules['current_password'] = ['required', 'current_password'];
+        }
+
         // Solo validar contraseña si se proporciona
-        if ($this->filled('password')) {
+        if ($cambiaPassword) {
             $rules['password'] = [
                 'required',
                 'string',
@@ -58,6 +65,8 @@ class UpdatePerfilRequest extends FormRequest
         return [
             'name.regex' => 'El nombre solo puede contener letras y espacios.',
             'email.email' => 'El email debe ser una dirección de correo válida.',
+            'current_password.required' => 'Debes ingresar tu contraseña actual para cambiar el correo o la contraseña.',
+            'current_password.current_password' => 'La contraseña actual no es correcta.',
             'password.regex' => 'La contraseña debe contener al menos una mayúscula, una minúscula y un número.',
             'foto.dimensions' => 'La imagen no debe exceder 2000x2000 píxeles.',
         ];

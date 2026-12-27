@@ -16,33 +16,40 @@ class PedidoEnvioService
 
     public function enviar(Pedido $pedido): array
     {
-        if (!TurnoCaja::hayCajaAbierta()) {
+        if (! TurnoCaja::hayCajaAbierta()) {
             throw new \InvalidArgumentException('No se puede enviar el pedido. Debe abrir la caja primero.');
         }
 
-        if ($pedido->estado === 'pagado') {
-            throw new \InvalidArgumentException('No se puede enviar productos de un pedido que ya fue pagado completamente');
-        }
+        return DB::transaction(function () use ($pedido) {
+            // Bloquear Pedido antes de verificar ítems sin enviar para impedir comandas duplicadas por doble envío.
+            $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
 
-        if ($pedido->detalles->isEmpty()) {
-            throw new \InvalidArgumentException('No se puede enviar un pedido vacío');
-        }
+            if ($pedido->estado === 'pagado') {
+                throw new \InvalidArgumentException('No se puede enviar productos de un pedido que ya fue pagado completamente');
+            }
 
-        $pedido->load('detalles.producto', 'detalles.detallesComanda', 'mesa');
+            if (str_starts_with((string) $pedido->estado, 'cancelado')) {
+                throw new \InvalidArgumentException('No se puede enviar un pedido cancelado');
+            }
 
-        $tieneProductosSinEnviar = $pedido->detalles->contains(function ($detalle) {
-            return !$detalle->detallesComanda()->exists();
-        });
+            $pedido->load('detalles.producto', 'detalles.detallesComanda', 'mesa');
 
-        $cocinaHabilitada = \App\Models\Configuracion::obtener('cocina_habilitada', true);
-        $barraHabilitada = \App\Models\Configuracion::obtener('barra_habilitada', true);
-        $sinCocinaNiBarra = !$cocinaHabilitada && !$barraHabilitada;
+            if ($pedido->detalles->isEmpty()) {
+                throw new \InvalidArgumentException('No se puede enviar un pedido vacío');
+            }
 
-        if (!$tieneProductosSinEnviar && !$sinCocinaNiBarra) {
-            throw new \InvalidArgumentException('No hay productos nuevos para enviar. Todos los productos ya fueron enviados a cocina/barra.');
-        }
+            $tieneProductosSinEnviar = $pedido->detalles->contains(function ($detalle) {
+                return ! $detalle->detallesComanda()->exists();
+            });
 
-        return DB::transaction(function () use ($pedido, $sinCocinaNiBarra) {
+            $cocinaHabilitada = \App\Models\Configuracion::obtener('cocina_habilitada', true);
+            $barraHabilitada = \App\Models\Configuracion::obtener('barra_habilitada', true);
+            $sinCocinaNiBarra = ! $cocinaHabilitada && ! $barraHabilitada;
+
+            if (! $tieneProductosSinEnviar && ! $sinCocinaNiBarra) {
+                throw new \InvalidArgumentException('No hay productos nuevos para enviar. Todos los productos ya fueron enviados a cocina/barra.');
+            }
+
             $comandasCreadas = $this->generarComandasService->generar($pedido);
 
             $mensajeComandas = $this->actualizarEstados($pedido, $comandasCreadas, $sinCocinaNiBarra);
@@ -61,7 +68,7 @@ class PedidoEnvioService
                 'mensaje' => $mensajeComandas,
                 'pedido' => $pedido,
             ];
-        });
+        }, 3);
     }
 
     private function actualizarEstados(Pedido $pedido, array $comandasCreadas, bool $sinCocinaNiBarra): string

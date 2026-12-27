@@ -48,9 +48,15 @@
 
     <td class="text-center align-middle">
         @if ($pedido->estado !== 'pagado' && !$tieneComanda)
-            <input type="number" step="any" min="0"
-                class="form-control form-control-sm cantidad-input text-center vtl-qty-input" value="{{ $detalle->cantidad }}"
-                data-detalle-id="{{ $detalle->id }}">
+            <div class="pos-stepper d-inline-flex align-items-center justify-content-center">
+                <button type="button" class="btn btn-outline-secondary btn-sm pos-stepper-btn pos-stepper-minus"
+                    data-detalle-id="{{ $detalle->id }}" aria-label="@lang('common.decrease')">−</button>
+                <input type="number" step="any" min="0"
+                    class="form-control form-control-sm cantidad-input text-center vtl-qty-input mx-1" value="{{ $detalle->cantidad }}"
+                    data-detalle-id="{{ $detalle->id }}">
+                <button type="button" class="btn btn-outline-secondary btn-sm pos-stepper-btn pos-stepper-plus"
+                    data-detalle-id="{{ $detalle->id }}" aria-label="@lang('common.increase')">+</button>
+            </div>
         @else
             <span class="badge badge-secondary">{{ $detalle->cantidad }}</span>
         @endif

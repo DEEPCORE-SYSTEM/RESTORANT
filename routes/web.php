@@ -41,9 +41,9 @@ Route::prefix('menu')->name('menu.')->controller(MenuController::class)->group(f
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
     Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register')->middleware('throttle:5,1');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
@@ -62,34 +62,34 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::prefix('mesas')->name('mesas.')->controller(MesasController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-        Route::get('/{mesa}/estado', 'obtenerEstado')->name('estado');
-        Route::get('/{mesa}/edit', 'edit')->name('edit');
-        Route::put('/{mesa}', 'update')->name('update');
-        Route::delete('/{mesa}', 'destroy')->name('destroy');
-        Route::post('/{mesa}/abrir', 'abrir')->name('abrir');
-        Route::post('/{mesa}/liberar', 'liberar')->name('liberar');
-        Route::post('/{mesa}/transferir', 'transferir')->name('transferir');
+        Route::get('/', 'index')->name('index')->middleware('permission:ver mesas|ver mesas admin|ver caja');
+        Route::get('/create', 'create')->name('create')->middleware('can:crear mesas');
+        Route::post('/', 'store')->name('store')->middleware('can:crear mesas');
+        Route::get('/{mesa}/estado', 'obtenerEstado')->name('estado')->middleware('permission:ver mesas|ver mesas admin|ver caja');
+        Route::get('/{mesa}/edit', 'edit')->name('edit')->middleware('can:editar mesas');
+        Route::put('/{mesa}', 'update')->name('update')->middleware('can:editar mesas');
+        Route::delete('/{mesa}', 'destroy')->name('destroy')->middleware('can:eliminar mesas');
+        Route::post('/{mesa}/abrir', 'abrir')->name('abrir')->middleware('can:abrir mesas');
+        Route::post('/{mesa}/liberar', 'liberar')->name('liberar')->middleware('can:liberar mesas');
+        Route::post('/{mesa}/transferir', 'transferir')->name('transferir')->middleware('can:transferir mesas');
     });
 
     Route::prefix('pedidos')->name('pedidos.')->controller(PedidosController::class)->group(function () {
-        Route::get('/{pedido}/estado', 'obtenerEstado')->name('estado');
-        Route::get('/{pedido}/edit', 'edit')->name('edit');
-        Route::get('/detalle/{detalle}', 'obtenerDetalle')->name('obtener-detalle');
-        Route::post('/{pedido}/agregar-producto', 'agregarProducto')->name('agregar-producto');
-        Route::post('/detalle/{detalle}/cantidad', 'actualizarCantidad')->name('actualizar-cantidad');
-        Route::post('/detalle/{detalle}/actualizar', 'actualizarDetalle')->name('actualizar-detalle');
-        Route::post('/detalle/{detalle}/observaciones', 'actualizarObservaciones')->name('actualizar-observaciones');
+        Route::get('/{pedido}/estado', 'obtenerEstado')->name('estado')->middleware('permission:ver mesas|editar pedidos|ver caja|procesar pagos');
+        Route::get('/{pedido}/edit', 'edit')->name('edit')->middleware('permission:crear pedidos|editar pedidos|venta para llevar|ver caja');
+        Route::get('/detalle/{detalle}', 'obtenerDetalle')->name('obtener-detalle')->middleware('permission:editar pedidos|aplicar descuentos|procesar pagos|ver caja');
+        Route::post('/{pedido}/agregar-producto', 'agregarProducto')->name('agregar-producto')->middleware('permission:crear pedidos|editar pedidos|venta para llevar');
+        Route::post('/detalle/{detalle}/cantidad', 'actualizarCantidad')->name('actualizar-cantidad')->middleware('permission:editar pedidos|venta para llevar');
+        Route::post('/detalle/{detalle}/actualizar', 'actualizarDetalle')->name('actualizar-detalle')->middleware('permission:editar pedidos|aplicar descuentos|venta para llevar');
+        Route::post('/detalle/{detalle}/observaciones', 'actualizarObservaciones')->name('actualizar-observaciones')->middleware('permission:editar pedidos|venta para llevar');
         Route::post('/detalle/{detalle}/descuento', 'aplicarDescuentoLinea')->name('aplicar-descuento-linea')->middleware('can:aplicar descuentos');
-        Route::post('/detalle/{detalle}/eliminar', 'eliminarProducto')->name('eliminar-producto');
-        Route::post('/{pedido}/enviar-cocina', 'enviarACocina')->name('enviar-cocina');
-        Route::post('/{pedido}/solicitar-cuenta', 'solicitarCuenta')->name('solicitar-cuenta');
+        Route::post('/detalle/{detalle}/eliminar', 'eliminarProducto')->name('eliminar-producto')->middleware('permission:editar pedidos|venta para llevar');
+        Route::post('/{pedido}/enviar-cocina', 'enviarACocina')->name('enviar-cocina')->middleware('permission:enviar pedidos cocina|venta para llevar|ver caja');
+        Route::post('/{pedido}/solicitar-cuenta', 'solicitarCuenta')->name('solicitar-cuenta')->middleware('permission:solicitar cuenta|ver caja');
         Route::post('/{pedido}/anular', 'anular')->name('anular')->middleware('can:anular pedidos');
-        Route::post('/{pedido}/cancelar', 'cancelarPedido')->name('cancelar');
-        Route::get('/{pedido}/detalles-productos', 'obtenerDetallesProductos')->name('detalles-productos');
-        Route::delete('/{pedido}/borrador', 'eliminarBorrador')->name('eliminar-borrador');
+        Route::post('/{pedido}/cancelar', 'cancelarPedido')->name('cancelar')->middleware('can:anular pedidos');
+        Route::get('/{pedido}/detalles-productos', 'obtenerDetallesProductos')->name('detalles-productos')->middleware('permission:ver mesas|editar pedidos|ver caja|anular pedidos');
+        Route::delete('/{pedido}/borrador', 'eliminarBorrador')->name('eliminar-borrador')->middleware('permission:editar pedidos|anular pedidos|ver caja');
     });
 
     Route::prefix('cocina')->name('cocina.')->middleware('can:ver cocina')->controller(CocinaController::class)->group(function () {
@@ -149,10 +149,10 @@ Route::middleware(['auth'])->group(function () {
 
 
     Route::prefix('facturas')->name('facturas.')->controller(\App\Http\Controllers\FacturaController::class)->group(function () {
-        Route::get('/pedido/{pedido}/boleta', 'boleta')->name('boleta');
-        Route::get('/pedido/{pedido}/factura', 'factura')->name('factura');
-        Route::get('/pedido/{pedido}/nota-venta', 'notaVenta')->name('nota-venta');
-        Route::post('/pedido/{pedido}/emitir-boleta-electronica', 'emitirBoletaElectronica')->name('emitir-boleta-electronica');
+        Route::get('/pedido/{pedido}/boleta', 'boleta')->name('boleta')->middleware('permission:ver caja|procesar pagos|ver historial caja|ver reportes');
+        Route::get('/pedido/{pedido}/factura', 'factura')->name('factura')->middleware('permission:ver caja|procesar pagos|ver historial caja|ver reportes');
+        Route::get('/pedido/{pedido}/nota-venta', 'notaVenta')->name('nota-venta')->middleware('permission:ver caja|procesar pagos|ver historial caja|ver reportes');
+        Route::post('/pedido/{pedido}/emitir-boleta-electronica', 'emitirBoletaElectronica')->name('emitir-boleta-electronica')->middleware('permission:procesar pagos|ver configuracion');
         Route::get('/probar-electronica', 'probarElectronica')->name('probar-electronica')->middleware('can:ver configuracion');
         Route::post('/{factura}/probar-electronica', 'procesarPruebaElectronica')->name('procesar-prueba-electronica')->middleware('can:ver configuracion');
     });
@@ -165,21 +165,20 @@ Route::middleware(['auth'])->group(function () {
 
     Route::prefix('productos')->name('productos.')->middleware('can:ver productos')->controller(ProductosController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-        Route::get('/{producto}', 'show')->name('show');
-        Route::get('/{producto}/edit', 'edit')->name('edit');
-        Route::put('/{producto}', 'update')->name('update');
-        Route::delete('/{producto}', 'destroy')->name('destroy');
+        Route::get('/create', 'create')->name('create')->middleware('can:crear productos');
+        Route::post('/', 'store')->name('store')->middleware('can:crear productos');
+        Route::get('/{producto}/edit', 'edit')->name('edit')->middleware('can:editar productos');
+        Route::put('/{producto}', 'update')->name('update')->middleware('can:editar productos');
+        Route::delete('/{producto}', 'destroy')->name('destroy')->middleware('can:eliminar productos');
     });
 
     Route::prefix('categorias')->name('categorias.')->middleware('can:ver categorias')->controller(CategoriasController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-        Route::get('/{categoria}/edit', 'edit')->name('edit');
-        Route::put('/{categoria}', 'update')->name('update');
-        Route::delete('/{categoria}', 'destroy')->name('destroy');
+        Route::get('/create', 'create')->name('create')->middleware('can:crear categorias');
+        Route::post('/', 'store')->name('store')->middleware('can:crear categorias');
+        Route::get('/{categoria}/edit', 'edit')->name('edit')->middleware('can:editar categorias');
+        Route::put('/{categoria}', 'update')->name('update')->middleware('can:editar categorias');
+        Route::delete('/{categoria}', 'destroy')->name('destroy')->middleware('can:eliminar categorias');
     });
 
     Route::prefix('usuarios')->name('usuarios.')->middleware('can:ver usuarios')->controller(UsuariosController::class)->group(function () {
@@ -190,19 +189,19 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/{usuario}', 'update')->name('update')->middleware('can:editar usuarios');
         Route::delete('/{usuario}', 'destroy')->name('destroy')->middleware('can:eliminar usuarios');
 
-        Route::prefix('roles')->name('roles.')->middleware('can:ver usuarios')->controller(RolesController::class)->group(function () {
+        Route::prefix('roles')->name('roles.')->middleware('can:ver roles')->controller(RolesController::class)->group(function () {
             Route::get('/', 'index')->name('index');
-            Route::get('/create', 'create')->name('create')->middleware('can:crear usuarios');
-            Route::post('/', 'store')->name('store')->middleware('can:crear usuarios');
-            Route::get('/{role}/edit', 'edit')->name('edit')->middleware('can:editar usuarios');
-            Route::put('/{role}', 'update')->name('update')->middleware('can:editar usuarios');
-            Route::delete('/{role}', 'destroy')->name('destroy')->middleware('can:eliminar usuarios');
+            Route::get('/create', 'create')->name('create')->middleware('can:crear roles');
+            Route::post('/', 'store')->name('store')->middleware('can:crear roles');
+            Route::get('/{role}/edit', 'edit')->name('edit')->middleware('can:editar roles');
+            Route::put('/{role}', 'update')->name('update')->middleware('can:editar roles');
+            Route::delete('/{role}', 'destroy')->name('destroy')->middleware('can:eliminar roles');
         });
     });
 
     Route::prefix('configuracion')->name('configuracion.')->middleware('can:ver configuracion')->controller(ConfiguracionController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::put('/', 'update')->name('update');
+        Route::put('/', 'update')->name('update')->middleware('can:editar configuracion');
     });
 
     Route::prefix('inventario')->name('inventario.')->middleware('can:ver inventario')->controller(InventarioController::class)->group(function () {
@@ -214,10 +213,9 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{inventario}', 'destroy')->name('destroy')->middleware('can:eliminar inventario');
     });
 
-    Route::prefix('clientes')->name('clientes.')->controller(ClientesController::class)->group(function () {
+    Route::prefix('clientes')->name('clientes.')->middleware('permission:ver clientes|crear clientes|ver caja|procesar pagos')->controller(ClientesController::class)->group(function () {
         Route::get('/buscar', 'buscar')->name('buscar');
-        // Ruta de consulta sin restricción de permisos (se usa en el formulario de creación)
-        Route::post('/consultar-documento', 'consultarDocumento')->name('consultar-documento');
+        Route::post('/consultar-documento', 'consultarDocumento')->name('consultar-documento')->middleware('throttle:30,1');
     });
 
     Route::prefix('clientes')->name('clientes.')->middleware('can:ver clientes')->controller(ClientesController::class)->group(function () {

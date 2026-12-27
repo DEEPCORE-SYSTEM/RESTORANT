@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DetallePedido;
+use App\Models\Mesa;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\TurnoCaja;
@@ -276,11 +277,16 @@ class PedidosController extends Controller
             ]);
 
             $usuario = Auth::user();
-            $puedeEditarDesdeCaja = $usuario && ($usuario->isCajero() || $usuario->isSupervisor() || $usuario->isAdministrador());
+            $puedeEditarDesdeCaja = $usuario && ($usuario->can('procesar pagos') || $usuario->isCajero() || $usuario->isSupervisor() || $usuario->isAdministrador());
             $validacion = $this->pedidoService->validarModificacionDetalle($detalle, true, $puedeEditarDesdeCaja);
 
             if (!$validacion['valido']) {
                 return $this->responderError($request, 'Error de validación', $validacion['mensaje'], 403);
+            }
+
+            $errorLimite = $this->validarLimiteDescuento((float) $request->descuento, (float) $detalle->subtotal, $usuario);
+            if ($errorLimite !== null) {
+                return $this->responderError($request, 'Error de validación', $errorLimite, 403);
             }
 
             \Illuminate\Support\Facades\DB::transaction(function () use ($detalle, $request) {
@@ -319,7 +325,7 @@ class PedidosController extends Controller
             return $this->responderError($request, 'Error de validación', $e->validator->errors()->first(), 422, $e->errors());
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Error al aplicar descuento: ' . $e->getMessage());
-            return $this->responderError($request, 'Error al guardar', 'Error al guardar el descuento: ' . $e->getMessage(), 500);
+            return $this->responderError($request, 'Error al guardar', 'Ocurrió un error al guardar el descuento.', 500);
         }
     }
 
@@ -329,13 +335,25 @@ class PedidosController extends Controller
 
         $request->validate([
             'observaciones' => 'nullable|string|max:500',
-            'descuento' => 'nullable|numeric',
-            'motivo' => 'nullable|string',
+            'descuento' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:' . max(0, (float) $detalle->subtotal),
+            ],
+            'motivo' => 'nullable|string|max:500',
         ]);
 
         $validacion = $this->pedidoService->validarModificacionDetalle($detalle);
         if (!$validacion['valido']) {
             return $this->responderError($request, 'Error de validación', $validacion['mensaje'], 403);
+        }
+
+        if ($request->filled('descuento') && Auth::user()->can('aplicar descuentos')) {
+            $errorLimite = $this->validarLimiteDescuento((float) $request->descuento, (float) $detalle->subtotal, Auth::user());
+            if ($errorLimite !== null) {
+                return $this->responderError($request, 'Error de validación', $errorLimite, 403);
+            }
         }
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($detalle, $request) {
@@ -418,30 +436,51 @@ class PedidosController extends Controller
 
     public function eliminarProducto(Request $request, DetallePedido $detalle)
     {
-        $validacion = $this->pedidoService->validarModificacionDetalle($detalle);
-        if (!$validacion['valido']) {
-            return $this->responderError($request, 'Error de validación', $validacion['mensaje'], 403);
-        }
-
-        $pedido = $detalle->pedido;
-        $productoNombre = $detalle->producto->nombre;
+        $errorValidacion = null;
+        $pedido = null;
+        $productoNombre = '';
         $detalleId = $detalle->id;
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($detalle, $pedido) {
-            $detalle->delete();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($detalle, &$pedido, &$productoNombre, &$errorValidacion) {
+            $pedidoRef = Pedido::whereKey($detalle->pedido_id)->first();
+            $mesa = ($pedidoRef && $pedidoRef->mesa_id)
+                ? Mesa::whereKey($pedidoRef->mesa_id)->lockForUpdate()->first()
+                : null;
+
+            $pedido = Pedido::whereKey($detalle->pedido_id)->lockForUpdate()->firstOrFail();
+            $lockedDetalle = DetallePedido::whereKey($detalle->id)->lockForUpdate()->first();
+            if (! $lockedDetalle) {
+                return;
+            }
+
+            $validacion = $this->pedidoService->validarModificacionDetalle($lockedDetalle);
+            if (! $validacion['valido']) {
+                $errorValidacion = $validacion['mensaje'];
+
+                return;
+            }
+
+            $productoNombre = $lockedDetalle->producto->nombre ?? '';
+            $lockedDetalle->delete();
             $pedido->calcularTotal();
 
-            if ($pedido->mesa && $pedido->detalles()->count() === 0) {
-                $pedido->mesa->update(['estado' => 'libre']);
+            if ($mesa && $pedido->detalles()->count() === 0 && ! Pedido::where('mesa_id', $mesa->id)->where('id', '!=', $pedido->id)->activos()->exists()) {
+                $mesa->update(['estado' => 'libre']);
             }
-        });
+        }, 3);
 
-        AuditoriaService::registrar(
-            'eliminar_producto_pedido',
-            'detalle_pedido',
-            $detalleId,
-            "Producto {$productoNombre} eliminado del pedido {$pedido->id}"
-        );
+        if ($errorValidacion !== null) {
+            return $this->responderError($request, 'Error de validación', $errorValidacion, 403);
+        }
+
+        if ($productoNombre !== '') {
+            AuditoriaService::registrar(
+                'eliminar_producto_pedido',
+                'detalle_pedido',
+                $detalleId,
+                "Producto {$productoNombre} eliminado del pedido {$pedido->id}"
+            );
+        }
 
         $pedido->refresh();
 
@@ -486,7 +525,7 @@ class PedidosController extends Controller
             return $this->responderError($request, 'Error de validación', $e->getMessage(), 422);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Error al enviar pedido a cocina: ' . $e->getMessage());
-            return $this->responderError($request, 'Error al enviar', 'Error al enviar el pedido: ' . $e->getMessage(), 500);
+            return $this->responderError($request, 'Error al enviar', 'Ocurrió un error al enviar el pedido.', 500);
         }
     }
 
@@ -500,24 +539,37 @@ class PedidosController extends Controller
             return back()->withErrors(['error' => __('pedidos.order_cannot_request_bill')]);
         }
 
-        if (!in_array($pedido->estado, ['lista', 'en_preparacion'])) {
+        $noListo = false;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use (&$pedido, &$noListo) {
+            $mesa = $pedido->mesa_id ? Mesa::whereKey($pedido->mesa_id)->lockForUpdate()->first() : null;
+            $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($pedido->estado, ['lista', 'en_preparacion'], true)) {
+                $noListo = true;
+
+                return;
+            }
+
+            $pedido->update(['estado' => 'pendiente_pago']);
+
+            if ($mesa) {
+                $mesa->update(['estado' => 'pagando']);
+            }
+
+            AuditoriaService::registrar(
+                'solicitar_cuenta',
+                'pedidos',
+                $pedido->id,
+                "Cuenta solicitada para pedido {$pedido->id}"
+            );
+        }, 3);
+
+        if ($noListo) {
             return back()->withErrors(['error' => __('pedidos.order_not_ready')]);
         }
 
-        $pedido->update(['estado' => 'pendiente_pago']);
-
-        if ($pedido->mesa) {
-            $pedido->mesa->update(['estado' => 'pagando']);
-        }
-
-        AuditoriaService::registrar(
-            'solicitar_cuenta',
-            'pedidos',
-            $pedido->id,
-            "Cuenta solicitada para pedido {$pedido->id}"
-        );
-
-        if (!$pedido->mesa) {
+        if (!$pedido->mesa_id) {
             return redirect()->route('caja.venta-para-llevar')->with('success', __('pedidos.bill_requested'));
         }
 
@@ -531,26 +583,49 @@ class PedidosController extends Controller
         }
 
         $user = Auth::user();
-        if (!$user->isSupervisor() && !$user->isAdministrador()) {
+        if (!$user->can('anular pedidos') && !$user->isSupervisor() && !$user->isAdministrador()) {
             abort(403, 'Solo supervisores pueden anular pedidos enviados');
         }
 
         $request->validate([
-            'motivo' => 'required|string',
+            'motivo' => 'required|string|max:500',
         ]);
 
-        $pedido->update([
-            'estado' => 'cancelado_con_consumo',
-        ]);
+        $noPermitido = false;
 
-        $pedido->mesa->update(['estado' => 'libre']);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($pedido, $request, &$noPermitido) {
+            $mesa = $pedido->mesa_id ? Mesa::whereKey($pedido->mesa_id)->lockForUpdate()->first() : null;
+            $lockedPedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
 
-        AuditoriaService::registrar(
-            'anular_pedido',
-            'pedidos',
-            $pedido->id,
-            "Pedido {$pedido->id} anulado. Motivo: {$request->motivo}"
-        );
+            if ($lockedPedido->estado === 'pagado' || $lockedPedido->estado === 'parcialmente_pagado') {
+                $noPermitido = true;
+
+                return;
+            }
+
+            if (str_starts_with((string) $lockedPedido->estado, 'cancelado')) {
+                return;
+            }
+
+            $lockedPedido->update([
+                'estado' => 'cancelado_con_consumo',
+            ]);
+
+            if ($mesa && ! Pedido::where('mesa_id', $mesa->id)->activos()->exists()) {
+                $mesa->update(['estado' => 'libre']);
+            }
+
+            AuditoriaService::registrar(
+                'anular_pedido',
+                'pedidos',
+                $lockedPedido->id,
+                "Pedido {$lockedPedido->id} anulado. Motivo: {$request->motivo}"
+            );
+        }, 3);
+
+        if ($noPermitido) {
+            return back()->withErrors(['error' => __('pedidos.cannot_cancel_paid_order')]);
+        }
 
         return redirect()->route('mesas.index')->with('success', __('caja.order_cancelled'));
     }
@@ -561,31 +636,48 @@ class PedidosController extends Controller
             return back()->withErrors(['error' => __('pedidos.order_cannot_delete')]);
         }
 
-        if ($pedido->estado !== 'borrador') {
-            return back()->withErrors(['error' => __('pedidos.order_only_drafts')]);
+        $error = null;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($pedido, &$error) {
+            $mesa = $pedido->mesa_id ? Mesa::whereKey($pedido->mesa_id)->lockForUpdate()->first() : null;
+            $lockedPedido = Pedido::whereKey($pedido->id)->lockForUpdate()->first();
+
+            if (! $lockedPedido) {
+                return;
+            }
+
+            if ($lockedPedido->estado !== 'borrador') {
+                $error = __('pedidos.order_only_drafts');
+
+                return;
+            }
+
+            $tieneComandas = $lockedPedido->detalles()->whereHas('detallesComanda')->exists();
+            if ($tieneComandas) {
+                $error = __('caja.order_already_sent');
+
+                return;
+            }
+
+            $pedidoId = $lockedPedido->id;
+            $lockedPedido->detalles()->delete();
+            $lockedPedido->delete();
+
+            if ($mesa && ! Pedido::where('mesa_id', $mesa->id)->activos()->exists()) {
+                $mesa->update(['estado' => 'libre']);
+            }
+
+            AuditoriaService::registrar(
+                'eliminar_borrador',
+                'pedidos',
+                $pedidoId,
+                "Borrador #{$pedidoId} eliminado por " . Auth::user()->name
+            );
+        }, 3);
+
+        if ($error !== null) {
+            return back()->withErrors(['error' => $error]);
         }
-
-        $tieneComandas = $pedido->detalles()->whereHas('detallesComanda')->exists();
-        if ($tieneComandas) {
-            return back()->withErrors(['error' => __('caja.order_already_sent')]);
-        }
-
-        $pedidoId = $pedido->id;
-        $mesa = $pedido->mesa;
-
-        $pedido->detalles()->delete();
-        $pedido->delete();
-
-        if ($mesa) {
-            $mesa->update(['estado' => 'libre']);
-        }
-
-        AuditoriaService::registrar(
-            'eliminar_borrador',
-            'pedidos',
-            $pedidoId,
-            "Borrador #{$pedidoId} eliminado por " . Auth::user()->name
-        );
 
         return redirect()->route('caja.index')->with('success', __('pedidos.order_deleted'));
     }
@@ -651,6 +743,14 @@ class PedidosController extends Controller
     public function cancelarPedido(Request $request, Pedido $pedido)
     {
         try {
+            $usuario = Auth::user();
+            if (!$usuario || (!$usuario->can('anular pedidos') && !$usuario->isSupervisor() && !$usuario->isAdministrador())) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No tienes permisos para cancelar pedidos.'
+                ], 403);
+            }
+
             $request->validate([
                 'tipo_cancelacion' => 'required|in:completo,parcial',
                 'motivo' => 'required|string|max:255',
@@ -666,33 +766,44 @@ class PedidosController extends Controller
                 ], 403);
             }
 
-            $estadosPermitidos = ['borrador', 'en_preparacion', 'lista', 'pagando'];
-            if (!in_array($pedido->estado, $estadosPermitidos)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => __('pedidos.cannot_cancel_paid_order')
-                ], 403);
-            }
-
-            $pedido->load(['mesa', 'detalles.producto']);
-            $usuario = Auth::user();
+            $estadosPermitidos = ['borrador', 'en_preparacion', 'lista', 'pendiente_pago', 'pagando'];
             $tipoCancelacion = $request->tipo_cancelacion;
             $monto = 0;
             $detallesCancelados = [];
+            $estadoInvalido = false;
 
             \Illuminate\Support\Facades\DB::transaction(function () use (
                 &$pedido,
+                $estadosPermitidos,
                 $tipoCancelacion,
                 $request,
                 $usuario,
                 &$monto,
-                &$detallesCancelados
+                &$detallesCancelados,
+                &$estadoInvalido
             ) {
+                // Orden canónico: mesa (si existe) -> pedido para evitar deadlocks con apertura/liberación de mesa.
+                $mesa = null;
+                if ($pedido->mesa_id) {
+                    $mesa = Mesa::whereKey($pedido->mesa_id)->lockForUpdate()->first();
+                }
+
+                $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+
+                if (! in_array($pedido->estado, $estadosPermitidos, true)) {
+                    $estadoInvalido = true;
+
+                    return;
+                }
+
+                $pedido->load(['mesa', 'detalles.producto']);
+
                 if ($tipoCancelacion === 'completo') {
                     $monto = $pedido->total;
                     $detallesCancelados = $pedido->detalles->pluck('id')->toArray();
+                    $nuevoEstado = $pedido->estado === 'borrador' ? 'cancelado_sin_consumo' : 'cancelado_con_consumo';
                     $pedido->detalles()->delete();
-                    $pedido->update(['estado' => 'cancelado', 'total' => 0, 'subtotal' => 0, 'impuesto' => 0]);
+                    $pedido->update(['estado' => $nuevoEstado, 'total' => 0, 'subtotal' => 0, 'impuesto' => 0]);
                 } else {
                     $productosIds = $request->productos ?? [];
                     $detalles = $pedido->detalles()->whereIn('id', $productosIds)->get();
@@ -704,8 +815,8 @@ class PedidosController extends Controller
                     $pedido->calcularTotal();
                 }
 
-                if ($pedido->mesa && $pedido->detalles()->count() === 0) {
-                    $pedido->mesa->update(['estado' => 'libre']);
+                if ($mesa && $pedido->detalles()->count() === 0 && ! Pedido::where('mesa_id', $mesa->id)->activos()->exists()) {
+                    $mesa->update(['estado' => 'libre']);
                 }
 
                 AuditoriaService::registrar(
@@ -718,7 +829,14 @@ class PedidosController extends Controller
                     "Usuario: {$usuario->name}. " .
                     "Observaciones: {$request->observaciones}"
                 );
-            });
+            }, 3);
+
+            if ($estadoInvalido) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('pedidos.cannot_cancel_paid_order'),
+                ], 403);
+            }
 
             return response()->json([
                 'success' => true,
@@ -739,9 +857,39 @@ class PedidosController extends Controller
             \Illuminate\Support\Facades\Log::error('Error al cancelar pedido: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => __('common.error_occurred') . ': ' . $e->getMessage()
+                'message' => __('common.error_occurred')
             ], 500);
         }
+    }
+
+    private function validarLimiteDescuento(float $descuento, float $base, ?\App\Models\User $usuario): ?string
+    {
+        if ($descuento <= 0 || $base <= 0) {
+            return null;
+        }
+
+        $porcentaje = ($descuento / $base) * 100;
+        $descuentoMaximo = (float) \App\Models\Configuracion::obtener('descuento_maximo', 100);
+        if ($descuentoMaximo > 0 && $porcentaje > $descuentoMaximo && !($usuario && $usuario->isAdministrador())) {
+            return "El descuento supera el máximo permitido ({$descuentoMaximo}%).";
+        }
+
+        $requiereAuth = filter_var(
+            \App\Models\Configuracion::obtener('requiere_autorizacion_descuento', false),
+            FILTER_VALIDATE_BOOLEAN
+        );
+        $limiteAuth = (float) \App\Models\Configuracion::obtener('limite_autorizacion_descuento', 0);
+
+        if (
+            $requiereAuth
+            && $limiteAuth > 0
+            && $porcentaje > $limiteAuth
+            && !($usuario && ($usuario->can('autorizar descuentos') || $usuario->isSupervisor() || $usuario->isAdministrador()))
+        ) {
+            return "Descuentos mayores al {$limiteAuth}% requieren autorización de un supervisor.";
+        }
+
+        return null;
     }
 
     public function obtenerDetallesProductos(Pedido $pedido)

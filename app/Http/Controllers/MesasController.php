@@ -71,30 +71,49 @@ class MesasController extends Controller
             return back()->withErrors(['error' => __('common.table_cannot_release')]);
         }
 
-        $pedido = $mesa->pedidoActivo;
+        $error = null;
 
-        if (!$pedido) {
-            return back()->withErrors(['error' => __('common.table_no_active_order')]);
-        }
-        
-        if ($pedido->estado !== 'borrador') {
-            $usuario = Auth::user();
-        if (!$usuario || (!$usuario->isSupervisor() && !$usuario->isAdministrador())) {
-                return back()->withErrors(['error' => __('common.table_supervisor_required')]);
+        DB::transaction(function () use ($mesa, &$error) {
+            // Orden canónico: mesa -> pedido.
+            $lockedMesa = Mesa::whereKey($mesa->id)->lockForUpdate()->firstOrFail();
+            $pedido = Pedido::where('mesa_id', $lockedMesa->id)->activos()->lockForUpdate()->first();
+
+            if (! $pedido) {
+                $error = __('common.table_no_active_order');
+
+                return;
             }
+
+            if ($pedido->estado === 'pagado' || $pedido->estado === 'parcialmente_pagado') {
+                $error = __('pedidos.cannot_cancel_paid_order');
+
+                return;
+            }
+
+            if ($pedido->estado !== 'borrador') {
+                $usuario = Auth::user();
+                if (! $usuario || (! $usuario->isSupervisor() && ! $usuario->isAdministrador())) {
+                    $error = __('common.table_supervisor_required');
+
+                    return;
+                }
+            }
+
+            $pedido->update(['estado' => 'cancelado_sin_consumo']);
+            $pedido->detalles()->delete();
+            $lockedMesa->update(['estado' => 'libre']);
+
+            AuditoriaService::registrar(
+                'liberar_mesa',
+                'mesas',
+                $lockedMesa->id,
+                "Mesa {$lockedMesa->numero} liberada sin consumo por " . Auth::user()->name
+            );
+        }, 3);
+
+        if ($error !== null) {
+            return back()->withErrors(['error' => $error]);
         }
-        
-        $pedido->update(['estado' => 'cancelado_sin_consumo']);
-        $pedido->detalles()->delete();
-        
-        $mesa->update(['estado' => 'libre']);
-        
-        AuditoriaService::registrar(
-            'liberar_mesa',
-            'mesas',
-            $mesa->id,
-            "Mesa {$mesa->numero} liberada sin consumo por " . Auth::user()->name
-        );
 
         return redirect()->route('mesas.index')->with('success', __('common.table_released'));
     }
@@ -106,32 +125,60 @@ class MesasController extends Controller
         }
 
         $request->validate([
-            'mesa_destino_id' => 'required|exists:mesas,id',
+            'mesa_destino_id' => 'required|exists:mesas,id|not_in:' . $mesa->id,
         ]);
 
-        $pedido = $mesa->pedidoActivo;
-        if (!$pedido) {
-            return back()->withErrors(['error' => __('common.table_no_order_to_transfer')]);
-        }
-
-        $mesaDestino = Mesa::findOrFail($request->mesa_destino_id);
-        
-        if ($mesaDestino->estado !== 'libre') {
+        $mesaDestinoId = (int) $request->mesa_destino_id;
+        if ($mesaDestinoId === (int) $mesa->id) {
             return back()->withErrors(['error' => __('common.table_destination_unavailable')]);
         }
 
-        DB::transaction(function () use ($pedido, $mesa, $mesaDestino) {
-        $pedido->update(['mesa_id' => $mesaDestino->id]);
-        $mesa->update(['estado' => 'libre']);
-        $mesaDestino->update(['estado' => 'ocupada']);
-        
-        AuditoriaService::registrar(
-            'transferir_pedido',
-            'pedidos',
-            $pedido->id,
-            "Pedido transferido de mesa {$mesa->numero} a mesa {$mesaDestino->numero}"
-        );
-        });
+        $error = null;
+
+        DB::transaction(function () use ($mesa, $mesaDestinoId, &$error) {
+            // Bloquear ambas mesas en orden ascendente de ID para impedir deadlocks entre transferencias opuestas.
+            $idsOrdenados = [(int) $mesa->id, $mesaDestinoId];
+            sort($idsOrdenados);
+            $bloqueadas = Mesa::whereIn('id', $idsOrdenados)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            $origen = $bloqueadas->get($mesa->id);
+            $destino = $bloqueadas->get($mesaDestinoId);
+
+            if (! $origen || ! $destino) {
+                $error = __('common.table_destination_unavailable');
+
+                return;
+            }
+
+            $pedido = Pedido::where('mesa_id', $origen->id)->activos()->lockForUpdate()->first();
+            if (! $pedido) {
+                $error = __('common.table_no_order_to_transfer');
+
+                return;
+            }
+
+            $destinoTienePedido = Pedido::where('mesa_id', $destino->id)->activos()->exists();
+            if ($destino->estado !== 'libre' || $destinoTienePedido) {
+                $error = __('common.table_destination_unavailable');
+
+                return;
+            }
+
+            $pedido->update(['mesa_id' => $destino->id]);
+            $origen->update(['estado' => 'libre']);
+            $destino->update(['estado' => 'ocupada']);
+
+            AuditoriaService::registrar(
+                'transferir_pedido',
+                'pedidos',
+                $pedido->id,
+                "Pedido transferido de mesa {$origen->numero} a mesa {$destino->numero}"
+            );
+        }, 3);
+
+        if ($error !== null) {
+            return back()->withErrors(['error' => $error]);
+        }
 
         return redirect()->route('mesas.index')->with('success', __('common.table_transferred'));
     }
@@ -145,7 +192,7 @@ class MesasController extends Controller
     {
         $request->validate([
             'numero' => 'required|string|max:10|unique:mesas,numero',
-            'capacidad' => 'required|numeric',
+            'capacidad' => 'required|integer|min:1|max:100',
             'ubicacion' => 'nullable|string|max:255',
             'activa' => 'boolean',
         ]);
@@ -177,7 +224,7 @@ class MesasController extends Controller
     {
         $request->validate([
             'numero' => 'required|string|max:10|unique:mesas,numero,' . $mesa->id,
-            'capacidad' => 'required|numeric',
+            'capacidad' => 'required|integer|min:1|max:100',
             'ubicacion' => 'nullable|string|max:255',
             'activa' => 'boolean',
         ]);

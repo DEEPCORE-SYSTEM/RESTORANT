@@ -131,6 +131,8 @@ class CajaController extends Controller
                 ->withErrors(['error' => __('common.cash_closed_error')]);
         }
 
+        $this->authorize('close', $turnoCaja);
+
         $validacion = $this->validacionService->validarPedidosPendientes();
         if (!$validacion['valido']) {
             return $this->responder($request, null, null)
@@ -214,6 +216,34 @@ class CajaController extends Controller
     {
         $this->authorize('applyDiscount', $pedido);
 
+        $pedido->calcularTotal();
+        $maximoPermitido = (float) $pedido->subtotal + (float) $pedido->impuesto;
+
+        if ((float) $request->descuento > $maximoPermitido) {
+            return back()->withErrors(['descuento' => 'El descuento no puede superar el total del pedido.']);
+        }
+
+        $usuario = \Illuminate\Support\Facades\Auth::user();
+        $porcentaje = $maximoPermitido > 0 ? ((float) $request->descuento / $maximoPermitido) * 100 : 0;
+        $descuentoMaximo = (float) \App\Models\Configuracion::obtener('descuento_maximo', 100);
+        if ($descuentoMaximo > 0 && $porcentaje > $descuentoMaximo && !($usuario && $usuario->isAdministrador())) {
+            return back()->withErrors(['descuento' => "El descuento supera el máximo permitido ({$descuentoMaximo}%)."]);
+        }
+
+        $requiereAuth = filter_var(
+            \App\Models\Configuracion::obtener('requiere_autorizacion_descuento', false),
+            FILTER_VALIDATE_BOOLEAN
+        );
+        $limiteAuth = (float) \App\Models\Configuracion::obtener('limite_autorizacion_descuento', 0);
+        if (
+            $requiereAuth
+            && $limiteAuth > 0
+            && $porcentaje > $limiteAuth
+            && !($usuario && ($usuario->can('autorizar descuentos') || $usuario->isSupervisor() || $usuario->isAdministrador()))
+        ) {
+            return back()->withErrors(['descuento' => "Descuentos mayores al {$limiteAuth}% requieren autorización de un supervisor."]);
+        }
+
         $this->descuentoPedidoService->aplicar(
             $pedido,
             $request->descuento,
@@ -226,6 +256,11 @@ class CajaController extends Controller
     public function dividirCuentaPorItems(DividirCuentaRequest $request, Pedido $pedido)
     {
         $this->authorize('processPayment', $pedido);
+
+        $validacionPago = $this->validacionService->puedeProcesarPago($pedido);
+        if (!$validacionPago['valido']) {
+            return back()->withErrors(['error' => $validacionPago['error']]);
+        }
 
         $pedido->load(['detalles.producto']);
 
@@ -240,23 +275,55 @@ class CajaController extends Controller
 
         $turnoCaja = $request->attributes->get('turnoCaja') ?? TurnoCaja::getTurnoAbierto();
         $pagoService = app(\App\Services\PagoService::class);
+        $pagos = [];
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($pedido, $request, $turnoCaja, $pagoService, &$pagos) {
-            $pagos = $pagoService->procesarDivisionItems(
-                $pedido,
-                $request->divisiones,
-                $turnoCaja
-            );
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use (&$pedido, $request, $turnoCaja, $pagoService, &$pagos) {
+                if ($turnoCaja) {
+                    $turnoActual = TurnoCaja::whereKey($turnoCaja->id)->sharedLock()->first();
+                    if (! $turnoActual || $turnoActual->estado !== 'abierta') {
+                        throw new \InvalidArgumentException('La caja no está abierta. No se puede registrar el pago.');
+                    }
+                    $turnoCaja = $turnoActual;
+                }
 
-            $pagoService->actualizarEstadoPedido($pedido);
+                $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
 
-            \App\Services\AuditoriaService::registrar(
-                'dividir_cuenta_items',
-                'pedidos',
-                $pedido->id,
-                "Cuenta dividida por ítems en " . count($pagos) . " pagos. Total: {$pedido->total}"
-            );
-        });
+                if ($pedido->estado === 'pagado') {
+                    throw new \InvalidArgumentException('Este pedido ya fue pagado completamente.');
+                }
+
+                if (str_starts_with((string) $pedido->estado, 'cancelado')) {
+                    throw new \InvalidArgumentException('No se puede cobrar un pedido cancelado.');
+                }
+
+                $pedido->load(['detalles.producto']);
+
+                $pagos = $pagoService->procesarDivisionItems(
+                    $pedido,
+                    $request->divisiones,
+                    $turnoCaja
+                );
+
+                $pagoService->actualizarEstadoPedido($pedido);
+
+                \App\Services\AuditoriaService::registrar(
+                    'dividir_cuenta_items',
+                    'pedidos',
+                    $pedido->id,
+                    "Cuenta dividida por ítems en " . count($pagos) . " pagos. Total: {$pedido->total}"
+                );
+
+                $pedido->refresh();
+                if ($pedido->estado === 'pagado') {
+                    \Illuminate\Support\Facades\DB::afterCommit(
+                        fn () => event(new \App\Events\PagoCompletado($pedido, $pagos))
+                    );
+                }
+            }, 3);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['error' => $e->getMessage()]);
+        }
 
 
         return redirect()->route('caja.ticket', $pedido)
@@ -333,7 +400,7 @@ class CajaController extends Controller
                 'request_data' => $request->all()
             ]);
 
-            return $this->jsonError('Error al calcular los totales: ' . $e->getMessage(), 500);
+            return $this->jsonError('Error al calcular los totales.', 500);
         }
     }
 
@@ -451,7 +518,7 @@ class CajaController extends Controller
 
     public function crearPedidoParaLlevar(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'producto_id' => 'required|exists:productos,id',
             'cantidad' => 'required|numeric|min:0.01',
             'observaciones' => 'nullable|string|max:500',
@@ -465,7 +532,7 @@ class CajaController extends Controller
         }
 
         try {
-            $resultado = $this->pedidoService->agregarProductoVentaRapida($request->all());
+            $resultado = $this->pedidoService->agregarProductoVentaRapida($validated);
 
             return $this->jsonSuccess([
                 'message' => $resultado['mensaje'],
@@ -561,8 +628,8 @@ class CajaController extends Controller
 
         $request->validate([
             'producto_id' => 'required|exists:productos,id',
-            'cantidad' => 'required|numeric',
-            'observaciones' => 'nullable|string',
+            'cantidad' => 'required|numeric|min:0.01',
+            'observaciones' => 'nullable|string|max:500',
             'motivo' => 'required|string|max:500',
         ]);
 

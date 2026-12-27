@@ -43,19 +43,23 @@ class CocinaComandaService
         }
 
         DB::transaction(function () use ($detalleComanda) {
+            $comandaRef = Comanda::whereKey($detalleComanda->comanda_id)->firstOrFail();
+
+            // Orden canónico: pedido -> comanda -> detalle_comanda para evitar deadlocks con caja/cancelación.
+            $pedido = \App\Models\Pedido::whereKey($comandaRef->pedido_id)->lockForUpdate()->firstOrFail();
+            $comanda = Comanda::whereKey($comandaRef->id)->lockForUpdate()->firstOrFail();
+
             $this->detalleEstadoService->marcarComoListo($detalleComanda, 'cocina');
 
-            $comanda = $detalleComanda->comanda->fresh();
-            
-            if ($this->comandaEstadoService->estaCompleta($comanda)) {
+            $comanda->load('detalles');
+
+            if ($this->comandaEstadoService->estaCompleta($comanda) && $comanda->estado !== 'completa') {
                 $this->comandaEstadoService->marcarComoCompleta($comanda);
 
-                $pedido = $comanda->pedido->fresh();
-                
                 if ($this->comandaEstadoService->todasLasComandasEstanCompletas($pedido)) {
                     $this->pedidoEstadoService->marcarComoLista($pedido);
                 }
             }
-        });
+        }, 3);
     }
 }

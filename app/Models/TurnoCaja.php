@@ -57,6 +57,10 @@ class TurnoCaja extends Model
     public static function getTurnoAbierto($cajeroId = null)
     {
         $cajeroId = $cajeroId ?? auth()->id();
+        if ($cajeroId === null) {
+            return null;
+        }
+
         return static::where('cajero_id', $cajeroId)
             ->where('estado', 'abierta')
             ->first();
@@ -74,12 +78,19 @@ class TurnoCaja extends Model
         return static::where('estado', 'abierta')->first();
     }
 
-   
+    public function calcularEfectivoEsperado(): float
+    {
+        $totalEfectivo = (float) $this->pagos()->where('metodo_pago', 'efectivo')->sum('monto');
+        $totalGastos = (float) $this->gastos()->sum('monto');
+
+        return round((float) $this->monto_apertura + $totalEfectivo - $totalGastos, 2);
+    }
+
     public function calcularMontoEsperado()
     {
-        $totalPagos = $this->pagos()->sum('monto');
-        $totalGastos = $this->gastos()->sum('monto');
-        $this->monto_esperado = $this->monto_apertura + $totalPagos - $totalGastos;
+        $totalPagos = (float) $this->pagos()->sum('monto');
+        $totalGastos = (float) $this->gastos()->sum('monto');
+        $this->monto_esperado = round((float) $this->monto_apertura + $totalPagos - $totalGastos, 2);
         return $this->monto_esperado;
     }
 }

@@ -29,7 +29,9 @@ class Mesa extends Model
 
     public function pedidoActivo()
     {
-        return $this->hasOne(Pedido::class)->whereIn('estado', ['borrador', 'en_preparacion', 'lista', 'pendiente_pago', 'parcialmente_pagado']);
+        return $this->hasOne(Pedido::class)
+            ->whereIn('estado', Pedido::ESTADOS_ACTIVOS)
+            ->latest('id');
     }
 
     public function getBadgeClassAttribute()
@@ -53,8 +55,7 @@ class Mesa extends Model
 
     public function puedeLiberarse()
     {
-        return $this->pedidoActivo 
-            && $this->pedidoActivo->estado === 'borrador'
-            && $this->pedidoActivo->detalles->count() > 0;
+        return $this->pedidoActivo
+            && $this->pedidoActivo->estado === 'borrador';
     }
 }

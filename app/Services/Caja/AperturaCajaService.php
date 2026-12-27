@@ -3,6 +3,7 @@
 namespace App\Services\Caja;
 
 use App\Models\TurnoCaja;
+use App\Models\User;
 use App\Services\AuditoriaService;
 use App\Events\CajaAbierta;
 use Illuminate\Support\Facades\Auth;
@@ -17,8 +18,13 @@ class AperturaCajaService
     
     public function abrir(array $data): TurnoCaja
     {
-        return DB::transaction(function () use ($data) {
-            $cajaExistente = TurnoCaja::where('cajero_id', Auth::id())
+        $cajeroId = Auth::id();
+
+        $turnoCaja = DB::transaction(function () use ($data, $cajeroId) {
+            // Bloquear la fila del cajero para serializar aperturas incluso cuando no existe turno previo.
+            User::whereKey($cajeroId)->lockForUpdate()->firstOrFail();
+
+            $cajaExistente = TurnoCaja::where('cajero_id', $cajeroId)
                 ->where('estado', 'abierta')
                 ->lockForUpdate()
                 ->first();
@@ -30,7 +36,7 @@ class AperturaCajaService
             $billetesApertura = $this->procesarBilletes($data['billetes'] ?? []);
 
             $turnoCaja = TurnoCaja::create([
-                'cajero_id' => Auth::id(),
+                'cajero_id' => $cajeroId,
                 'monto_apertura' => $data['monto_apertura'],
                 'observaciones_apertura' => $data['observaciones_apertura'] ?? null,
                 'billetes_apertura' => $billetesApertura,
@@ -45,10 +51,12 @@ class AperturaCajaService
                 "Caja abierta con monto inicial de {$data['monto_apertura']} por " . Auth::user()->name
             );
 
-            event(new CajaAbierta($turnoCaja));
-
             return $turnoCaja;
-        });
+        }, 3);
+
+        event(new CajaAbierta($turnoCaja));
+
+        return $turnoCaja;
     }
 
     

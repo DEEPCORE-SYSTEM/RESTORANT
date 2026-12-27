@@ -70,6 +70,9 @@ class PedidoService
     public function obtenerOCrearPedidoParaLlevar(int $userId): Pedido
     {
         return DB::transaction(function () use ($userId) {
+            // Bloquear usuario para serializar la creación cuando aún no existe borrador.
+            \App\Models\User::whereKey($userId)->lockForUpdate()->firstOrFail();
+
             $pedido = Pedido::whereNull('mesa_id')
                 ->where('user_id', $userId)
                 ->where('estado', 'borrador')
@@ -90,7 +93,7 @@ class PedidoService
             }
 
             return $pedido;
-        });
+        }, 3);
     }
 
     // ==================== VALIDACIONES ====================
@@ -336,6 +339,13 @@ class PedidoService
         ?string $observaciones = null
     ): DetallePedido {
         return DB::transaction(function () use ($pedido, $producto, $cantidad, $observaciones) {
+            // Bloquear Pedido para evitar lost updates al agregar ítems simultáneamente.
+            $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+
+            if ($pedido->estado === 'pagado' || str_starts_with((string) $pedido->estado, 'cancelado')) {
+                throw new Exception('No se pueden agregar productos a un pedido pagado o cancelado.');
+            }
+
             // Validar stock antes de proceder
             $validacionStock = $this->validarStockDisponible($pedido, $producto, $cantidad, $observaciones);
             if (! $validacionStock['valido']) {
@@ -345,6 +355,7 @@ class PedidoService
             $detalleExistente = DetallePedido::where('pedido_id', $pedido->id)
                 ->where('producto_id', $producto->id)
                 ->where('observaciones', $observaciones ?? null)
+                ->lockForUpdate()
                 ->first();
 
             // Si existe y ya fue enviado a cocina, crear uno nuevo
@@ -391,7 +402,7 @@ class PedidoService
             $pedido->calcularTotal();
 
             return $detalle->fresh();
-        });
+        }, 3);
     }
 
     /**
@@ -400,15 +411,18 @@ class PedidoService
     public function actualizarCantidadDetalle(DetallePedido $detalle, float $cantidad): DetallePedido
     {
         return DB::transaction(function () use ($detalle, $cantidad) {
-            $detalle->update([
+            $pedido = Pedido::whereKey($detalle->pedido_id)->lockForUpdate()->firstOrFail();
+            $lockedDetalle = DetallePedido::whereKey($detalle->id)->lockForUpdate()->firstOrFail();
+
+            $lockedDetalle->update([
                 'cantidad' => $cantidad,
-                'subtotal' => $cantidad * $detalle->precio_unitario,
+                'subtotal' => $cantidad * $lockedDetalle->precio_unitario,
             ]);
 
-            $detalle->pedido->calcularTotal();
+            $pedido->calcularTotal();
 
-            return $detalle->fresh();
-        });
+            return $lockedDetalle->fresh();
+        }, 3);
     }
 
     /**
@@ -482,19 +496,28 @@ class PedidoService
         ?string $observaciones = null
     ): DetallePedido {
         return DB::transaction(function () use ($pedido, $productoId, $cantidad, $observaciones) {
+            // Orden canónico: pedido -> inventario.
+            $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
             $producto = Producto::findOrFail($productoId);
-            $inventario = Inventario::where('producto_id', $producto->id)->first();
+            $inventario = null;
 
-            // Validar stock disponible
+            // Validar y bloquear stock de forma atómica antes de modificar el pedido.
             if ($producto->requiereControlDeStockEnVenta()) {
-                $stockDisponible = $inventario?->stock_actual ?? 0;
+                $inventario = Inventario::where('producto_id', $producto->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                $stockDisponible = (float) ($inventario?->stock_actual ?? 0);
 
                 if ($stockDisponible < $cantidad) {
                     throw new Exception("Stock insuficiente. Disponible: {$stockDisponible}");
                 }
             }
 
-            $detalleExistente = $pedido->detalles()->where('producto_id', $productoId)->first();
+            $detalleExistente = $pedido->detalles()
+                ->where('producto_id', $productoId)
+                ->lockForUpdate()
+                ->first();
 
             // Si existe y tiene comanda, crear nuevo detalle
             if ($detalleExistente && $detalleExistente->detallesComanda()->exists()) {
@@ -507,16 +530,13 @@ class PedidoService
                     'observaciones' => $observaciones,
                 ]);
             } elseif ($detalleExistente) {
-                // Un solo UPDATE atómico: incrementa cantidad y recalcula subtotal en la misma operación
-                DB::table('detalle_pedido')
-                    ->where('id', $detalleExistente->id)
-                    ->update([
-                        'cantidad' => DB::raw("cantidad + {$cantidad}"),
-                        'subtotal' => DB::raw("(cantidad + {$cantidad}) * precio_unitario"),
-                        'observaciones' => ($detalleExistente->observaciones ? $detalleExistente->observaciones.' | ' : '').
-                            ($observaciones ?? ''),
-                        'updated_at' => now(),
-                    ]);
+                $nuevaCantidad = (float) $detalleExistente->cantidad + $cantidad;
+                $detalleExistente->update([
+                    'cantidad' => $nuevaCantidad,
+                    'subtotal' => round($nuevaCantidad * (float) $detalleExistente->precio_unitario, 2),
+                    'observaciones' => ($detalleExistente->observaciones ? $detalleExistente->observaciones.' | ' : '').
+                        ($observaciones ?? ''),
+                ]);
                 $detalle = $detalleExistente->fresh();
             } else {
                 // Crear nuevo
@@ -530,33 +550,18 @@ class PedidoService
                 ]);
             }
 
-            // Descontar del inventario si controla stock
-            if ($producto->requiereControlDeStockEnVenta()) {
-                $inventario = Inventario::where('producto_id', $producto->id)
-                    ->lockForUpdate()
-                    ->first();
+            // Descontar del inventario ya bloqueado si controla stock
+            if ($producto->requiereControlDeStockEnVenta() && $inventario) {
+                $inventario->decrement('stock_actual', $cantidad);
 
-                if ($inventario) {
-                    if ($inventario->stock_actual < $cantidad) {
-                        \Illuminate\Support\Facades\Log::warning('Stock insuficiente al agregar a pedido pagado', [
-                            'producto_id' => $producto->id,
-                            'stock_actual' => $inventario->stock_actual,
-                            'cantidad_solicitada' => $cantidad,
-                            'pedido_id' => $pedido->id,
-                        ]);
-                    }
-
-                    $inventario->decrement('stock_actual', $cantidad);
-
-                    MovimientoInventario::create([
-                        'producto_id' => $producto->id,
-                        'user_id' => Auth::id(),
-                        'tipo' => 'salida',
-                        'cantidad' => $cantidad,
-                        'motivo' => 'correccion_pedido_pagado',
-                        'pedido_id' => $pedido->id,
-                    ]);
-                }
+                MovimientoInventario::create([
+                    'producto_id' => $producto->id,
+                    'user_id' => Auth::id(),
+                    'tipo' => 'salida',
+                    'cantidad' => $cantidad,
+                    'motivo' => 'correccion_pedido_pagado',
+                    'pedido_id' => $pedido->id,
+                ]);
             }
 
             // Recalcular total y actualizar estado según pagos
@@ -565,7 +570,7 @@ class PedidoService
             $pedido->refresh();
 
             return $detalle;
-        });
+        }, 3);
     }
 
     // ==================== FLUJOS COMPLETOS ====================

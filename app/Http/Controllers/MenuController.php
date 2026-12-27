@@ -34,6 +34,8 @@ class MenuController extends Controller
 
     public function categoria(Categoria $categoria)
     {
+        abort_unless($categoria->activa, 404);
+
         $platos = $categoria->productos()
             ->where('activo', true)
             ->where('es_para_venta', true)
@@ -51,9 +53,13 @@ class MenuController extends Controller
 
     public function plato(Producto $plato)
     {
+        abort_unless($plato->activo && $plato->es_para_venta && $plato->disponible, 404);
+
         $plato->load('inventario', 'categoria');
+        abort_if($plato->categoria && !$plato->categoria->activa, 404);
+
         $this->prepararDatosStock($plato);
-        
+
         return view('menu.plato', compact('plato'));
     }
 
@@ -61,17 +67,16 @@ class MenuController extends Controller
     {
         $stockDisponible = $producto->inventario->stock_actual ?? 0;
         $requiereControlStock = $producto->requiereControlDeStockEnVenta();
-        
-        $producto->stock_disponible = $stockDisponible;
+
         $producto->mostrar_stock = $requiereControlStock;
         $producto->sin_stock = $requiereControlStock && $stockDisponible <= 0;
-        
+
         if ($requiereControlStock) {
             if ($stockDisponible <= 0) {
                 $producto->mensaje_stock = 'Sin stock';
                 $producto->badge_stock_class = 'rose';
             } else {
-                $producto->mensaje_stock = "Stock: {$stockDisponible}";
+                $producto->mensaje_stock = 'Disponible';
                 $producto->badge_stock_class = 'emerald';
             }
         } else {

@@ -71,7 +71,9 @@
                 <input type="password" class="form-control"
                     id="greenter_certificado_password"
                     name="configuraciones[greenter_certificado_password]"
-                    value="{{ \App\Models\Configuracion::obtener('greenter_certificado_password', '') }}">
+                    value=""
+                    autocomplete="new-password"
+                    placeholder="{{ \App\Models\Configuracion::tieneValor('greenter_certificado_password') ? '•••••••• (configurada — dejar vacío para mantener)' : '' }}">
             </div>
         </div>
         <div class="col-md-6 mb-3">
@@ -95,7 +97,9 @@
                 <label for="greenter_clave_sol">Contraseña Clave SOL</label>
                 <input type="password" class="form-control" id="greenter_clave_sol"
                     name="configuraciones[greenter_clave_sol]"
-                    value="{{ \App\Models\Configuracion::obtener('greenter_clave_sol', '') }}">
+                    value=""
+                    autocomplete="new-password"
+                    placeholder="{{ \App\Models\Configuracion::tieneValor('greenter_clave_sol') ? '•••••••• (configurada — dejar vacío para mantener)' : '' }}">
             </div>
         </div>
         <div class="col-md-6 mb-3">

@@ -261,6 +261,41 @@
     to { transform: rotate(360deg); }
 }
 
+/* Quick bills buttons styling */
+.billetes-rapidos {
+    margin-top: var(--sp-2);
+}
+.billetes-rapidos .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.btn-billete {
+    min-height: 44px;
+    min-width: 52px;
+    font-weight: 700;
+    font-size: var(--text-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--r-sm);
+}
+
+/* Pago item card */
+.pago-item {
+    border-radius: var(--r-md);
+    position: relative;
+    border: 1px solid var(--c-border);
+}
+.pago-item .btn-eliminar-pago {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
 /* Responsive */
 @media (max-width: 767px) {
     .pago-input-group {
@@ -279,4 +314,50 @@
     }
 
     .tipo-documento-group { flex-direction: column; }
+
+    /* Modals full-screen on mobile */
+    #modalDividirItems .modal-dialog,
+    #modalAgregarCliente .modal-dialog,
+    #modalCerrarCaja .modal-dialog {
+        margin: 0 !important;
+        max-width: 100vw !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        min-height: 100vh !important;
+    }
+    #modalDividirItems .modal-content,
+    #modalAgregarCliente .modal-content,
+    #modalCerrarCaja .modal-content {
+        height: 100vh !important;
+        border-radius: 0 !important;
+        border: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    #modalDividirItems .modal-body,
+    #modalAgregarCliente .modal-body,
+    #modalCerrarCaja .modal-body {
+        flex: 1 1 auto !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+    #modalDividirItems .modal-footer,
+    #modalAgregarCliente .modal-footer,
+    #modalCerrarCaja .modal-footer {
+        flex: 0 0 auto !important;
+        padding: var(--sp-3) var(--sp-4) !important;
+        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08) !important;
+    }
+
+    /* Touch inputs */
+    .pago-item select,
+    .pago-item input {
+        min-height: 44px !important;
+        font-size: var(--text-base) !important;
+    }
+
+    .btn-billete {
+        flex: 1 1 calc(33.33% - 4px);
+        min-height: 44px !important;
+    }
 }

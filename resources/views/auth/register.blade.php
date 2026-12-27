@@ -6,9 +6,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>@lang('auth.register') | @lang('common.app_name')</title>
 
-        <link rel="stylesheet"
-            href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <link rel="stylesheet" href="{{ asset('vendor/inter/inter.css') }}">
+        <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <style>
@@ -478,7 +477,7 @@
             </div>
         </div>
 
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
         <script>
             function toggleLanguageDropdown() {
                 document.getElementById('languageDropdown').classList.toggle('show');

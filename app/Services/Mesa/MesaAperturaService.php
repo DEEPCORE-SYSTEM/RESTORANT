@@ -13,37 +13,35 @@ class MesaAperturaService
 {
     public function abrir(Mesa $mesa): array
     {
-        if (!TurnoCaja::hayCajaAbierta()) {
+        if (! TurnoCaja::hayCajaAbierta()) {
             throw new \InvalidArgumentException('No se puede abrir una mesa. Debe abrir la caja primero.');
         }
 
-        $mesa->load('pedidoActivo.usuario');
+        return DB::transaction(function () use ($mesa) {
+            // Bloquear la mesa antes de validar/crear el pedido para evitar doble apertura simultánea.
+            $mesaBloqueada = Mesa::whereKey($mesa->id)->lockForUpdate()->firstOrFail();
 
-        $pedidoActivo = $mesa->pedidoActivo;
+            $pedidoActivo = Pedido::where('mesa_id', $mesaBloqueada->id)
+                ->activos()
+                ->with('usuario')
+                ->lockForUpdate()
+                ->first();
 
-        if ($pedidoActivo) {
-            if ($pedidoActivo->user_id === Auth::id()) {
-                return [
-                    'pedido' => $pedidoActivo,
-                    'mensaje' => 'Ya tiene un pedido activo en esta mesa',
-                    'ya_existe' => true,
-                ];
-            }
+            if ($pedidoActivo) {
+                if ($pedidoActivo->user_id === Auth::id()) {
+                    return [
+                        'pedido' => $pedidoActivo,
+                        'mensaje' => 'Ya tiene un pedido activo en esta mesa',
+                        'ya_existe' => true,
+                    ];
+                }
 
-            $meseroNombre = $pedidoActivo->usuario->name ?? 'otro mesero';
-            throw new \InvalidArgumentException("La mesa está ocupada por {$meseroNombre}. No puede abrir esta mesa.");
-        }
-
-        if ($mesa->estado !== 'libre') {
-            if ($pedidoActivo && $pedidoActivo->user_id !== Auth::id()) {
                 $meseroNombre = $pedidoActivo->usuario->name ?? 'otro mesero';
                 throw new \InvalidArgumentException("La mesa está ocupada por {$meseroNombre}. No puede abrir esta mesa.");
             }
-        }
 
-        $pedido = DB::transaction(function () use ($mesa) {
             $pedido = Pedido::create([
-                'mesa_id' => $mesa->id,
+                'mesa_id' => $mesaBloqueada->id,
                 'user_id' => Auth::id(),
                 'estado' => 'borrador',
                 'subtotal' => 0,
@@ -52,20 +50,22 @@ class MesaAperturaService
                 'total' => 0,
             ]);
 
+            if ($mesaBloqueada->estado === 'libre') {
+                $mesaBloqueada->update(['estado' => 'ocupada']);
+            }
+
             AuditoriaService::registrar(
                 'abrir_mesa',
                 'mesas',
-                $mesa->id,
-                "Mesa {$mesa->numero} abierta por " . Auth::user()->name
+                $mesaBloqueada->id,
+                "Mesa {$mesaBloqueada->numero} abierta por " . Auth::user()->name
             );
 
-            return $pedido;
-        });
-
-        return [
-            'pedido' => $pedido,
-            'mensaje' => 'Mesa abierta correctamente',
-            'ya_existe' => false,
-        ];
+            return [
+                'pedido' => $pedido,
+                'mensaje' => 'Mesa abierta correctamente',
+                'ya_existe' => false,
+            ];
+        }, 3);
     }
 }

@@ -24,6 +24,7 @@ class Producto extends Model
     {
         return [
             'precio' => 'decimal:2',
+            'tiempo_preparacion' => 'integer',
             'disponible' => 'boolean',
             'activo' => 'boolean',
             'es_para_venta' => 'boolean',

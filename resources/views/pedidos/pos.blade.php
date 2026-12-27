@@ -4,12 +4,12 @@
 @endsection
 @section('content')
     <div class="container-fluid">
-        <div class="row mb-3">
+        <div class="row mb-3 pos-header-row">
             <div class="col-12">
-                <div class="card card-primary shadow-sm">
-                    <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col-lg-2 col-md-3 mb-2 mb-md-0">
+                <div class="card card-primary shadow-sm pos-header-card">
+                    <div class="card-body py-2 py-md-3">
+                        <div class="row align-items-center pos-header-inner">
+                            <div class="col-lg-2 col-md-3 col-6 pos-header-back">
                                 <a href="{{ route('mesas.index') }}" class="btn btn-default btn-block"
                                     aria-label="@lang('common.back_to_tables')">
                                     <i class="fas fa-arrow-left mr-2"></i>
@@ -23,7 +23,7 @@
                                 </a>
                             </div>
 
-                            <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-lg-0">
+                            <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-lg-0 d-none d-md-block pos-header-waiter">
                                 <div class="info-box mb-0 shadow-sm">
                                     <span class="info-box-icon bg-info elevation-1">
                                         <i class="fas fa-user"></i>
@@ -35,7 +35,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-lg-0">
+                            <div class="col-lg-3 col-md-4 col-sm-6 mb-2 mb-lg-0 d-none d-md-block pos-header-date">
                                 <div class="info-box mb-0 shadow-sm">
                                     <span class="info-box-icon bg-warning elevation-1">
                                         <i class="fas fa-clock"></i>
@@ -47,14 +47,14 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-2 col-md-6 col-sm-6 mb-2 mb-lg-0 text-center">
-                                <span class="badge badge-{{ $pedido->badge_class }} badge-lg px-3 py-2">
+                            <div class="col-lg-2 col-md-6 col-3 text-center pos-header-badge">
+                                <span class="badge badge-{{ $pedido->badge_class }} badge-lg px-2 px-md-3 py-2">
                                     {{ $pedido->estado_formateado }}
                                 </span>
                             </div>
 
-                            <div class="col-lg-2 col-md-6 col-sm-6 text-right">
-                                <h3 class="m-0 text-primary font-weight-bold">
+                            <div class="col-lg-2 col-md-6 col-3 text-right pos-header-total">
+                                <h3 class="m-0 text-primary font-weight-bold pos-total-text">
                                     S/.{{ number_format($pedido->total, 2) }}
                                 </h3>
                             </div>
@@ -64,8 +64,8 @@
             </div>
         </div>
         <div class="row">
-            <div class="col-lg-8 col-md-7">
-                <div class="card shadow-sm">
+            <div class="col-lg-8 col-md-7 pos-catalog-col">
+                <div class="card shadow-sm pos-catalog-card">
                     <div class="card-header">
                         <h3 class="card-title">
                             <i class="fas fa-utensils mr-2"></i>
@@ -85,13 +85,13 @@
                     </div>
 
                     <div class="card-body">
-                        <div class="mb-3 d-flex flex-wrap gap-2">
-                            <button class="btn btn-sm btn-primary category-filter active mb-1 js-category-filter"
+                        <div class="mb-3 pos-categories-bar">
+                            <button class="btn btn-sm btn-primary category-filter active js-category-filter"
                                 data-category="all" type="button">
                                 <i class="fas fa-th mr-1"></i>@lang('common.all')
                             </button>
                             @foreach ($categorias as $categoria)
-                                <button class="btn btn-sm btn-outline-primary category-filter mb-1 js-category-filter"
+                                <button class="btn btn-sm btn-outline-primary category-filter js-category-filter"
                                     data-category="{{ $categoria->id }}" type="button">
                                     <i class="fas fa-tag mr-1"></i>{{ $categoria->nombre }}
                                 </button>
@@ -117,13 +117,16 @@
                     </div>
                 </div>
             </div>
-            <div class="col-lg-4 col-md-5">
+            <div class="col-lg-4 col-md-5 pos-cart-col" id="posCartCol">
                 <div class="card card-primary card-outline shadow-sm sticky-top pos-sticky-cart">
-                    <div class="card-header bg-primary">
-                        <h3 class="card-title text-white">
+                    <div class="card-header bg-primary d-flex align-items-center justify-content-between">
+                        <h3 class="card-title text-white mb-0">
                             <i class="fas fa-shopping-cart mr-2"></i>
                             @lang('caja.order') #{{ $pedido->id }}
                         </h3>
+                        <button type="button" class="btn btn-sm btn-link text-white d-md-none p-0 pos-close-cart-btn" id="posCloseMobileCart" aria-label="@lang('common.close')">
+                            <i class="fas fa-times fa-lg"></i>
+                        </button>
                     </div>
 
                     <div id="cartPanel" class="card-body p-0 pos-cart-panel">
@@ -222,6 +225,26 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    {{-- Floating Cart Bottom Bar for Mobile --}}
+    <div id="posMobileCartBar" class="pos-mobile-cart-bar">
+        <div class="pos-mobile-cart-bar-info">
+            <span class="pos-cart-badge-icon">
+                <i class="fas fa-shopping-cart"></i>
+                <span class="badge badge-light badge-pill pos-cart-count">
+                    {{ $pedido->detalles->sum('cantidad') }}
+                </span>
+            </span>
+            <div class="pos-mobile-cart-text">
+                <span class="pos-mobile-cart-label">@lang('caja.order') #{{ $pedido->id }}</span>
+                <span class="pos-mobile-cart-total">{{ __('common.currency_symbol') }}{{ number_format($pedido->total, 2) }}</span>
+            </div>
+        </div>
+        <button type="button" class="btn btn-light btn-sm pos-mobile-cart-toggle" id="btnToggleMobileCart">
+            <span>@lang('common.view') @lang('caja.order')</span>
+            <i class="fas fa-chevron-up ml-1"></i>
+        </button>
     </div>
     @can('aplicar descuentos')
         <div class="modal fade" id="modalDescuentoLinea" tabindex="-1" role="dialog"

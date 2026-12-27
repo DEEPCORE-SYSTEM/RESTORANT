@@ -160,36 +160,22 @@ if (config) {
             let messageEl = document.getElementById("mobile-search-message");
             let noResultsEl = document.getElementById("mobile-no-results");
 
-            if (!searchTerm) {
-                if (!messageEl) {
-                    messageEl = document.createElement("div");
-                    messageEl.id = "mobile-search-message";
-                    messageEl.className = "col-12 text-center py-5";
-                    productGrid.insertBefore(messageEl, productGrid.firstChild);
+            if (messageEl) messageEl.style.display = "none";
+
+            if (searchTerm && !hasResults) {
+                if (!noResultsEl) {
+                    noResultsEl = document.createElement("div");
+                    noResultsEl.id = "mobile-no-results";
+                    noResultsEl.className = "col-12 text-center py-5";
+                    productGrid.appendChild(noResultsEl);
                 }
-                messageEl.innerHTML = `
+                noResultsEl.innerHTML = `
                     <i class="fas fa-search fa-3x text-muted mb-3"></i>
-                    <p class="text-muted">${lang.writeInSearch}</p>
+                    <p class="text-muted">${lang.noProductsFound}</p>
                 `;
-                messageEl.style.display = "";
-                if (noResultsEl) noResultsEl.style.display = "none";
-            } else {
-                if (messageEl) messageEl.style.display = "none";
-                if (!hasResults) {
-                    if (!noResultsEl) {
-                        noResultsEl = document.createElement("div");
-                        noResultsEl.id = "mobile-no-results";
-                        noResultsEl.className = "col-12 text-center py-5";
-                        productGrid.appendChild(noResultsEl);
-                    }
-                    noResultsEl.innerHTML = `
-                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
-                        <p class="text-muted">${lang.noProductsFound}</p>
-                    `;
-                    noResultsEl.style.display = "";
-                } else if (noResultsEl) {
-                    noResultsEl.style.display = "none";
-                }
+                noResultsEl.style.display = "";
+            } else if (noResultsEl) {
+                noResultsEl.style.display = "none";
             }
         },
         hideMobileMessages() {
@@ -480,6 +466,21 @@ if (config) {
                     }
                 });
             });
+
+            document.querySelectorAll(".pos-stepper-btn").forEach((btn) => {
+                btn.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const stepper = btn.closest(".pos-stepper");
+                    const input = stepper ? stepper.querySelector(".cantidad-input") : null;
+                    if (!input || input.disabled) return;
+                    const isPlus = btn.classList.contains("pos-stepper-plus");
+                    let val = parseFloat(input.value) || 0;
+                    val = isPlus ? val + 1 : Math.max(0, val - 1);
+                    input.value = val;
+                    input.dispatchEvent(new Event("change"));
+                });
+            });
         },
         async updateQuantity(input) {
             const detalleId = input.dataset.detalleId;
@@ -548,6 +549,29 @@ if (config) {
         },
     };
 
+    const MobileCartDrawer = {
+        init() {
+            const mobileBar = document.getElementById("posMobileCartBar");
+            const cartCol = document.getElementById("posCartCol");
+            const closeBtn = document.getElementById("posCloseMobileCart");
+
+            if (mobileBar && cartCol) {
+                mobileBar.addEventListener("click", () => {
+                    cartCol.classList.add("pos-cart-mobile-active");
+                    document.body.classList.add("pos-drawer-open");
+                });
+            }
+
+            if (closeBtn && cartCol) {
+                closeBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    cartCol.classList.remove("pos-cart-mobile-active");
+                    document.body.classList.remove("pos-drawer-open");
+                });
+            }
+        },
+    };
+
     const initPosPage = () => {
         ProductFilter.init();
         ProductManager.init();
@@ -556,6 +580,7 @@ if (config) {
         ProductRemover.init();
         QuantityManager.init();
         StatusPoller.init();
+        MobileCartDrawer.init();
     };
 
     document.addEventListener("DOMContentLoaded", initPosPage);
