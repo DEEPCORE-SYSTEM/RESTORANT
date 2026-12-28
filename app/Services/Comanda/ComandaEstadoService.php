@@ -21,7 +21,7 @@ class ComandaEstadoService
                 'completada_at' => now(),
             ]);
 
-            ComandaCompletada::dispatch($comanda);
+            DB::afterCommit(fn () => ComandaCompletada::dispatch($comanda));
         });
     }
 

@@ -2,10 +2,12 @@
 
 namespace App\Services\Pedido;
 
+use App\Events\ComandaGenerada;
 use App\Models\Pedido;
 use App\Models\TurnoCaja;
 use App\Services\GenerarComandasPorAreaService;
 use App\Services\AuditoriaService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class PedidoEnvioService
@@ -62,6 +64,14 @@ class PedidoEnvioService
             );
 
             $pedido->refresh();
+            $emisorId = Auth::id() ?? $pedido->user_id;
+
+            DB::afterCommit(fn () => ComandaGenerada::dispatch(
+                $pedido,
+                $comandasCreadas,
+                $mensajeComandas,
+                $emisorId
+            ));
 
             return [
                 'comandas_creadas' => $comandasCreadas,

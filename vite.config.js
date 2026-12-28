@@ -9,6 +9,7 @@ export default defineConfig({
                 "resources/css/app.css",
                 "resources/js/app.js",
                 "resources/js/pedidos/pos.js",
+                "resources/js/caja/realtime.js",
             ],
             refresh: true,
         }),

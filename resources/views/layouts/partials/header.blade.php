@@ -8,6 +8,41 @@
         </li>
     </ul>
     <ul class="navbar-nav ml-auto">
+        @can('ver caja')
+            <li class="nav-item dropdown" id="cajaNotifDropdown">
+                <a class="nav-link caja-notif-trigger" data-toggle="dropdown" href="#"
+                    title="@lang('caja.notifications_title')" aria-label="@lang('caja.notifications_title')">
+                    <i class="far fa-bell"></i>
+                    <span class="caja-realtime-dot" id="cajaRealtimeStatusDot" title="@lang('caja.realtime_connecting')"></span>
+                    <span class="badge badge-danger navbar-badge" id="cajaNotifBadge" style="display: none;">0</span>
+                </a>
+                <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right caja-notif-menu">
+                    <div class="dropdown-header d-flex align-items-center justify-content-between px-3 py-2">
+                        <span class="font-weight-bold">
+                            <i class="fas fa-bell mr-1 text-primary"></i>@lang('caja.notifications_title')
+                        </span>
+                        <span class="badge badge-light border" id="cajaRealtimeStatusLabel">@lang('caja.realtime_connecting')</span>
+                    </div>
+                    <div class="dropdown-divider my-0"></div>
+                    <div id="cajaNotifList" class="caja-notif-list">
+                        <div class="caja-notif-empty text-center text-muted py-4 px-3">
+                            <i class="far fa-bell-slash d-block mb-2"></i>
+                            <small>@lang('caja.no_recent_notifications')</small>
+                        </div>
+                    </div>
+                    <div class="dropdown-divider my-0"></div>
+                    <div class="d-flex justify-content-between align-items-center px-3 py-2">
+                        <a href="{{ route('caja.index') }}" class="small font-weight-bold">
+                            <i class="fas fa-cash-register mr-1"></i>@lang('caja.cash_label')
+                        </a>
+                        <button type="button" class="btn btn-link btn-xs p-0 text-muted" id="btnMarcarTodasLeidas">
+                            <i class="fas fa-check-double mr-1"></i>@lang('caja.mark_all_read')
+                        </button>
+                    </div>
+                </div>
+            </li>
+        @endcan
+
         {{-- Selector de idioma --}}
         <li class="nav-item dropdown">
             <a class="nav-link" data-toggle="dropdown" href="#" title="@lang('common.language')">

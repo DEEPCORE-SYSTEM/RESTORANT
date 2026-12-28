@@ -4,7 +4,7 @@
     "name": "axios"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CItgfKtp.css",
+    "file": "assets/app-CHiCWK-t.css",
     "name": "app",
     "names": [
       "app.css"
@@ -21,8 +21,17 @@
       "_axios-CwnSRwmt.js"
     ]
   },
+  "resources/js/caja/realtime.js": {
+    "file": "assets/realtime-CD8962TE.js",
+    "name": "realtime",
+    "src": "resources/js/caja/realtime.js",
+    "isEntry": true,
+    "imports": [
+      "_axios-CwnSRwmt.js"
+    ]
+  },
   "resources/js/pedidos/pos.js": {
-    "file": "assets/pos-9D8oY92C.js",
+    "file": "assets/pos-3f8_Z1gy.js",
     "name": "pos",
     "src": "resources/js/pedidos/pos.js",
     "isEntry": true,

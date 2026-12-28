@@ -2,6 +2,7 @@
 
 namespace App\Services\Mesa;
 
+use App\Events\PedidoActualizado;
 use App\Models\Mesa;
 use App\Models\Pedido;
 use App\Models\TurnoCaja;
@@ -60,6 +61,19 @@ class MesaAperturaService
                 $mesaBloqueada->id,
                 "Mesa {$mesaBloqueada->numero} abierta por " . Auth::user()->name
             );
+
+            $emisorId = Auth::id();
+            $mesaId = $mesaBloqueada->id;
+            $mesaNumero = $mesaBloqueada->numero;
+            DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedido,
+                'mesa_abierta',
+                [
+                    'mesa_id' => $mesaId,
+                    'mensaje' => "Mesa {$mesaNumero} abierta",
+                ],
+                $emisorId
+            ));
 
             return [
                 'pedido' => $pedido,

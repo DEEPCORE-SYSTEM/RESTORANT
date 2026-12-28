@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\PedidoActualizado;
 use App\Models\Mesa;
 use App\Models\Pedido;
 use App\Models\TurnoCaja;
@@ -109,6 +110,20 @@ class MesasController extends Controller
                 $lockedMesa->id,
                 "Mesa {$lockedMesa->numero} liberada sin consumo por " . Auth::user()->name
             );
+
+            $pedidoSnapshot = $pedido->fresh();
+            $mesaId = $lockedMesa->id;
+            $mesaNumero = $lockedMesa->numero;
+            $emisorId = Auth::id();
+            DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnapshot,
+                'mesa_liberada',
+                [
+                    'mesa_id' => $mesaId,
+                    'mensaje' => "Mesa {$mesaNumero} liberada sin consumo",
+                ],
+                $emisorId
+            ));
         }, 3);
 
         if ($error !== null) {
@@ -174,6 +189,23 @@ class MesasController extends Controller
                 $pedido->id,
                 "Pedido transferido de mesa {$origen->numero} a mesa {$destino->numero}"
             );
+
+            $pedidoSnapshot = $pedido->fresh();
+            $mesaOrigenId = $origen->id;
+            $mesaDestinoIdSnap = $destino->id;
+            $origenNumero = $origen->numero;
+            $destinoNumero = $destino->numero;
+            $emisorId = Auth::id();
+            DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnapshot,
+                'mesa_transferida',
+                [
+                    'mesa_id' => $mesaDestinoIdSnap,
+                    'mesa_origen_id' => $mesaOrigenId,
+                    'mensaje' => "Pedido #{$pedidoSnapshot->id} transferido de Mesa {$origenNumero} a Mesa {$destinoNumero}",
+                ],
+                $emisorId
+            ));
         }, 3);
 
         if ($error !== null) {
@@ -313,12 +345,18 @@ class MesasController extends Controller
         ];
 
         if ($mesa->pedidoActivo) {
-            $mesa->pedidoActivo->load('detalles');
+            $mesa->pedidoActivo->load(['detalles', 'usuario', 'comandas']);
             $data['mesa']['pedido_activo'] = [
                 'id' => $mesa->pedidoActivo->id,
                 'total' => $mesa->pedidoActivo->total,
                 'estado' => $mesa->pedidoActivo->estado,
+                'estado_formateado' => $mesa->pedidoActivo->estado_formateado,
                 'detalles_count' => $mesa->pedidoActivo->detalles->count(),
+                'puede_pagar' => in_array($mesa->pedidoActivo->estado, ['pendiente_pago', 'parcialmente_pagado'], true),
+                'mesero_id' => $mesa->pedidoActivo->user_id,
+                'mesero_nombre' => $mesa->pedidoActivo->usuario?->name,
+                'comandas_count' => $mesa->pedidoActivo->comandas->count(),
+                'comandas_pendientes' => $mesa->pedidoActivo->comandas->where('estado', '!=', 'completa')->count(),
             ];
         }
 

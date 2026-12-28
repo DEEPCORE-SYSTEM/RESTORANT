@@ -20,7 +20,7 @@ class DetalleComandaEstadoService
                 'estado' => 'preparando',
             ]);
 
-            DetalleComandaMarcadoPreparando::dispatch($detalleComanda, $tipoComanda);
+            DB::afterCommit(fn () => DetalleComandaMarcadoPreparando::dispatch($detalleComanda, $tipoComanda));
         });
     }
 
@@ -36,7 +36,7 @@ class DetalleComandaEstadoService
                 'estado' => 'listo',
             ]);
 
-            DetalleComandaMarcadoListo::dispatch($detalleComanda, $tipoComanda);
+            DB::afterCommit(fn () => DetalleComandaMarcadoListo::dispatch($detalleComanda, $tipoComanda));
         });
     }
 }

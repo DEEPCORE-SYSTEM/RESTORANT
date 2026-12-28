@@ -2231,3 +2231,118 @@ html, body {
     line-height: 1.3;
   }
 }
+
+/* ============================================================
+   NOTIFICACIONES EN TIEMPO REAL — CAJA
+   ============================================================ */
+.caja-notif-trigger {
+  position: relative;
+}
+
+.caja-realtime-dot {
+  position: absolute;
+  bottom: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--c-muted);
+  border: 1.5px solid #ffffff;
+}
+
+.caja-realtime-dot.is-connected {
+  background-color: var(--c-success);
+}
+
+.caja-realtime-dot.is-fallback {
+  background-color: var(--c-info);
+}
+
+.caja-realtime-dot.is-reconnecting {
+  background-color: var(--c-warning);
+}
+
+.caja-notif-menu {
+  width: 340px;
+  max-width: 92vw;
+  padding: 0;
+}
+
+.caja-notif-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.caja-notif-item {
+  white-space: normal !important;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--c-border);
+  transition: background-color var(--dur-fast) ease;
+}
+
+.caja-notif-item.is-unread {
+  background-color: var(--c-primary-subtle);
+}
+
+.caja-notif-item:hover {
+  background-color: var(--c-surface);
+}
+
+.caja-notif-icon {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  flex-shrink: 0;
+}
+
+.caja-notif-title {
+  font-size: 0.82rem;
+  color: var(--c-ink);
+}
+
+.caja-notif-msg {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.caja-live-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 540px;
+  overflow-y: auto;
+}
+
+.caja-live-card {
+  border: 1px solid var(--c-border);
+  border-left: 3px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  padding: 0.75rem 0.9rem;
+  background-color: var(--c-bg);
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.caja-live-card.is-unread {
+  border-left-color: var(--c-primary);
+  background-color: var(--c-primary-subtle);
+}
+
+@keyframes mesaRealtimeFlash {
+  0% {
+    box-shadow: 0 0 0 0 oklch(0.50 0.195 352 / 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px oklch(0.50 0.195 352 / 0.22);
+  }
+  100% {
+    box-shadow: 0 0 0 0 oklch(0.50 0.195 352 / 0);
+  }
+}
+
+.mesa-actualizada-flash {
+  animation: mesaRealtimeFlash 1.4s ease-out;
+}

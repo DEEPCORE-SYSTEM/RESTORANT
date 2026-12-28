@@ -54,5 +54,35 @@ class AppServiceProvider extends ServiceProvider
             \App\Events\ComandaCompletada::class,
             \App\Listeners\RegistrarAuditoriaComandaCompletadaListener::class
         );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\ComandaGenerada::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handleComandaGenerada']
+        );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\CuentaSolicitada::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handleCuentaSolicitada']
+        );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\PedidoListoParaCobro::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handlePedidoListo']
+        );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\PedidoActualizado::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handlePedidoActualizado']
+        );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\PagoCompletado::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handlePagoCompletado']
+        );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\PagoParcial::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handlePagoParcial']
+        );
     }
 }

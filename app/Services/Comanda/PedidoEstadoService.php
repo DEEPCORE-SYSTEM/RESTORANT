@@ -2,7 +2,9 @@
 
 namespace App\Services\Comanda;
 
+use App\Events\PedidoListoParaCobro;
 use App\Models\Pedido;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class PedidoEstadoService
@@ -32,6 +34,10 @@ class PedidoEstadoService
                     $mesa->update(['estado' => 'lista']);
                 }
             }
+
+            $emisorId = Auth::id();
+            $locked->refresh();
+            DB::afterCommit(fn () => PedidoListoParaCobro::dispatch($locked, $emisorId));
         }, 3);
     }
 }

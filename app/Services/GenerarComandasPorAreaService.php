@@ -73,9 +73,11 @@ class GenerarComandasPorAreaService
             }, 5);
 
             $comandasCreadas[] = [
+                'id' => $comanda->id,
                 'tipo' => $tipoComanda,
                 'numero' => $comanda->numero_comanda,
                 'area' => $area,
+                'cantidad_items' => count($detalles),
             ];
         }
 

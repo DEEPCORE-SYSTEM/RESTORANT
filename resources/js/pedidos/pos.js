@@ -572,6 +572,39 @@ if (config) {
         },
     };
 
+    const LocalRealtimeHint = {
+        notify(accion) {
+            if (typeof window.BroadcastChannel === "undefined") return;
+            try {
+                const channel = new BroadcastChannel("mesas-update");
+                channel.postMessage({
+                    mesa_id: mesaId,
+                    pedido_id: pedidoId,
+                    accion,
+                    force_sync: true,
+                });
+                channel.close();
+            } catch (_error) {
+                // BroadcastChannel es opcional; el servidor garantiza entrega cross-device
+            }
+        },
+        init() {
+            const formEnviar = document.getElementById("formEnviarCocina");
+            if (formEnviar) {
+                formEnviar.addEventListener("submit", () => {
+                    this.notify("comanda_generada");
+                });
+            }
+            document
+                .querySelectorAll('form[action*="solicitar-cuenta"]')
+                .forEach((form) => {
+                    form.addEventListener("submit", () => {
+                        this.notify("cuenta_solicitada");
+                    });
+                });
+        },
+    };
+
     const initPosPage = () => {
         ProductFilter.init();
         ProductManager.init();
@@ -581,6 +614,7 @@ if (config) {
         QuantityManager.init();
         StatusPoller.init();
         MobileCartDrawer.init();
+        LocalRealtimeHint.init();
     };
 
     document.addEventListener("DOMContentLoaded", initPosPage);

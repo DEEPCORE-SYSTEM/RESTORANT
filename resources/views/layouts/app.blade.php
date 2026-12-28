@@ -362,6 +362,40 @@
                 @endforeach
             @endif
         </script>
+        @auth
+            @can('ver caja')
+                <script>
+                    window.CAJA_REALTIME_CONFIG = {
+                        routes: {
+                            index: '{{ route('caja.notificaciones.index') }}',
+                            stream: '{{ route('caja.notificaciones.stream') }}',
+                            leerTemplate: '{{ route('caja.notificaciones.leer', ['notificacion' => ':id']) }}',
+                            leerTodas: '{{ route('caja.notificaciones.leer-todas') }}',
+                            mesasEstado: '{{ route('caja.mesas-estado') }}',
+                            cajaIndex: '{{ route('caja.index') }}',
+                            pagoTemplate: '{{ route('caja.pago', ['pedido' => ':id']) }}',
+                            editTemplate: '{{ route('pedidos.edit', ['pedido' => ':id']) }}'
+                        },
+                        permissions: {
+                            procesarPagos: {{ auth()->user()->can('procesar pagos') ? 'true' : 'false' }},
+                            verMesas: {{ auth()->user()->can('ver mesas') ? 'true' : 'false' }}
+                        },
+                        lang: {
+                            empty: @json(__('caja.no_recent_notifications')),
+                            waitingOrders: @json(__('caja.waiting_realtime_commands')),
+                            live: @json(__('caja.realtime_live')),
+                            synced: @json(__('caja.realtime_synced')),
+                            reconnecting: @json(__('caja.realtime_reconnecting')),
+                            connecting: @json(__('caja.realtime_connecting')),
+                            charge: @json(__('caja.charge_now')),
+                            viewOrder: @json(__('mesas.view_order')),
+                            markRead: @json(__('caja.mark_read'))
+                        }
+                    };
+                </script>
+                @vite('resources/js/caja/realtime.js')
+            @endcan
+        @endauth
         @stack('scripts')
 
         {{ $slot ?? '' }}

@@ -122,6 +122,14 @@
                                     @lang('menu.tables')
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" id="comandas-vivo-tab" data-toggle="tab" href="#comandas-vivo"
+                                    role="tab" aria-controls="comandas-vivo" aria-selected="false">
+                                    <i class="fas fa-bell mr-2"></i>
+                                    @lang('caja.live_commands')
+                                    <span class="badge badge-danger ml-1" id="cajaTabComandasBadge" style="display: none;">0</span>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                     <div class="card-body">
@@ -210,6 +218,24 @@
                                             </div>
                                         </div>
                                     @endforeach
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="comandas-vivo" role="tabpanel"
+                                aria-labelledby="comandas-vivo-tab">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-bolt text-warning mr-1"></i>
+                                        @lang('caja.waiting_realtime_commands')
+                                    </small>
+                                    <button type="button" class="btn btn-outline-secondary btn-xs" id="btnMarcarTodasLeidasPanel">
+                                        <i class="fas fa-check-double mr-1"></i>@lang('caja.mark_all_read')
+                                    </button>
+                                </div>
+                                <div id="cajaComandasVivoList" class="caja-live-list">
+                                    <div class="text-center text-muted py-5">
+                                        <i class="fas fa-satellite-dish fa-2x mb-2"></i>
+                                        <p class="mb-0">@lang('caja.waiting_realtime_commands')</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -325,87 +351,138 @@
             const routeTemplates = {
                 pago: '{{ route('caja.pago', ['pedido' => ':id']) }}',
                 edit: '{{ route('pedidos.edit', ['pedido' => ':id']) }}',
-                eliminarBorrador: '{{ route('pedidos.eliminar-borrador', ['pedido' => ':id']) }}'
+                eliminarBorrador: '{{ route('pedidos.eliminar-borrador', ['pedido' => ':id']) }}',
+                mesasEstado: '{{ route('caja.mesas-estado') }}'
+            };
+            const permissions = {
+                procesarPagos: {{ auth()->user()->can('procesar pagos') ? 'true' : 'false' }},
+                verMesas: {{ auth()->user()->can('ver mesas') ? 'true' : 'false' }}
             };
             const csrfToken = '{{ csrf_token() }}';
+
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
 
             function buildUrl(template, id) {
                 return template.replace(':id', id);
             }
 
             function buildPedidoInfoHtml(pedido) {
+                const meseroHtml = pedido.mesero_nombre
+                    ? `<p class="mb-0 mt-1">
+                            <small class="text-muted">
+                                <i class="fas fa-user mr-1"></i>
+                                ${escapeHtml(pedido.mesero_nombre)}
+                            </small>
+                       </p>`
+                    : '';
+
                 return `
                     <p class="mb-1">
                         <small class="text-muted">
-                            <i class="fas fa-receipt"></i> @lang('caja.order') #${pedido.id}
+                            <i class="fas fa-receipt"></i> @lang('caja.order') #${Number(pedido.id)}
                         </small>
                     </p>
                     <p class="mb-0">
                         <strong class="text-primary">
                             <i class="fas fa-dollar-sign"></i>
-                            ${parseFloat(pedido.total).toFixed(2)}
+                            ${parseFloat(pedido.total || 0).toFixed(2)}
                         </strong>
                     </p>
+                    ${meseroHtml}
                 `;
             }
 
             function buildFooterHtml(pedido) {
                 let html = '';
-                if (['pendiente_pago', 'parcialmente_pagado'].includes(pedido.estado)) {
+                const puedePagar = Boolean(pedido.puede_pagar) ||
+                    ['pendiente_pago', 'parcialmente_pagado'].includes(pedido.estado);
+
+                if (permissions.procesarPagos && puedePagar) {
                     html += `<a href="${buildUrl(routeTemplates.pago, pedido.id)}" class="btn btn-primary btn-sm btn-block mb-2">
                         <i class="fas fa-cash-register mr-2"></i>
-                        Procesar Pago
+                        @lang('caja.process_payment')
                     </a>`;
                 }
-                html += `<a href="${buildUrl(routeTemplates.edit, pedido.id)}" class="btn btn-info btn-sm btn-block">
-                    <i class="fas fa-eye mr-2"></i>
-                    @lang('mesas.view_order')
-                </a>`;
+                if (permissions.verMesas) {
+                    html += `<a href="${buildUrl(routeTemplates.edit, pedido.id)}" class="btn btn-info btn-sm btn-block">
+                        <i class="fas fa-eye mr-2"></i>
+                        @lang('mesas.view_order')
+                    </a>`;
+                }
                 return html;
             }
 
-            function actualizarMesa(mesaId) {
-                axios.get(`${baseUrl}/mesas/${mesaId}/estado`)
+            function aplicarSnapshotMesa(mesa, resaltar = false) {
+                if (!mesa || !mesa.id) return;
+
+                const mesaCard = document.querySelector(`#mesas [data-mesa-id="${mesa.id}"]`);
+                if (!mesaCard) return;
+
+                const estadoBadge = mesaCard.querySelector('.card-body .badge');
+                if (estadoBadge) {
+                    estadoBadge.textContent = mesa.estado_formateado;
+                    estadoBadge.className = `badge badge-${mesa.badge_class} badge-lg`;
+                }
+
+                mesaCard.className = `card mesa-card h-100 estado-${mesa.estado}`;
+
+                const pedidoInfo = mesaCard.querySelector('.pedido-info');
+                const cardFooter = mesaCard.querySelector('.card-footer');
+                const pedido = mesa.pedido_activo;
+                const tieneDetalles = pedido && (Number(pedido.detalles_count || 0) > 0) && parseFloat(pedido.total || 0) > 0;
+
+                if (tieneDetalles) {
+                    const pedidoHtml = buildPedidoInfoHtml(pedido);
+                    if (pedidoInfo) {
+                        pedidoInfo.innerHTML = pedidoHtml;
+                    } else {
+                        const cardBody = mesaCard.querySelector('.card-body');
+                        const pedidoDiv = document.createElement('div');
+                        pedidoDiv.className = 'mt-3 p-2 bg-light rounded pedido-info';
+                        pedidoDiv.innerHTML = pedidoHtml;
+                        cardBody.appendChild(pedidoDiv);
+                    }
+
+                    if (cardFooter) {
+                        cardFooter.innerHTML = buildFooterHtml(pedido);
+                    }
+                } else {
+                    if (pedidoInfo) pedidoInfo.remove();
+                    if (cardFooter) cardFooter.innerHTML = '';
+                }
+
+                if (resaltar) {
+                    mesaCard.classList.remove('mesa-actualizada-flash');
+                    void mesaCard.offsetWidth;
+                    mesaCard.classList.add('mesa-actualizada-flash');
+                    window.setTimeout(() => mesaCard.classList.remove('mesa-actualizada-flash'), 1800);
+                }
+            }
+
+            function actualizarMesa(mesaId, resaltar = false) {
+                return axios.get(`${baseUrl}/mesas/${mesaId}/estado`)
                     .then(response => {
                         if (!response.data?.mesa) return;
-
-                        const mesa = response.data.mesa;
-                        const mesaCard = document.querySelector(`[data-mesa-id="${mesaId}"]`);
-                        if (!mesaCard) return;
-
-                        const estadoBadge = mesaCard.querySelector('.badge');
-                        if (estadoBadge) {
-                            estadoBadge.textContent = mesa.estado_formateado;
-                            estadoBadge.className = `badge badge-${mesa.badge_class} badge-lg`;
-                        }
-
-                        mesaCard.className = `card mesa-card h-100 estado-${mesa.estado}`;
-
-                        const pedidoInfo = mesaCard.querySelector('.pedido-info');
-                        const cardFooter = mesaCard.querySelector('.card-footer');
-
-                        if (mesa.pedido_activo && mesa.pedido_activo.detalles_count > 0 && parseFloat(mesa
-                                .pedido_activo.total) > 0) {
-                            const pedidoHtml = buildPedidoInfoHtml(mesa.pedido_activo);
-                            if (pedidoInfo) {
-                                pedidoInfo.innerHTML = pedidoHtml;
-                            } else {
-                                const cardBody = mesaCard.querySelector('.card-body');
-                                const pedidoDiv = document.createElement('div');
-                                pedidoDiv.className = 'mt-3 p-2 bg-light rounded pedido-info';
-                                pedidoDiv.innerHTML = pedidoHtml;
-                                cardBody.appendChild(pedidoDiv);
-                            }
-
-                            if (cardFooter) {
-                                cardFooter.innerHTML = buildFooterHtml(mesa.pedido_activo);
-                            }
-                        } else {
-                            if (pedidoInfo) pedidoInfo.remove();
-                            if (cardFooter) cardFooter.innerHTML = '';
-                        }
+                        aplicarSnapshotMesa(response.data.mesa, resaltar);
                     })
                     .catch(error => console.error(@json(__('caja.error_updating_table')) + ':', error));
+            }
+
+            function sincronizarTodasLasMesas() {
+                return axios.get(routeTemplates.mesasEstado)
+                    .then(response => {
+                        const mesas = response.data?.mesas;
+                        if (!Array.isArray(mesas)) return;
+                        mesas.forEach(mesa => aplicarSnapshotMesa(mesa, false));
+                    })
+                    .catch(error => console.warn(@json(__('caja.error_updating_table')) + ':', error));
             }
 
             function eliminarBorrador(pedidoId) {
@@ -440,21 +517,39 @@
                 form.submit();
             }
 
-            let actualizacionIndex = 0;
-            setInterval(() => {
-                if (document.querySelector('#mesas-tab.active')) {
-                    const mesas = document.querySelectorAll('#mesas [data-mesa-id]');
-                    if (mesas.length > 0) {
-                        const mesaId = mesas[actualizacionIndex % mesas.length].getAttribute('data-mesa-id');
-                        if (mesaId) actualizarMesa(mesaId);
-                        actualizacionIndex++;
-                    }
+            // Recepción en tiempo real desde CajaRealtimeClient (SSE / Echo / Polling incremental)
+            window.addEventListener('caja:notificacion', (customEvent) => {
+                const evento = customEvent.detail?.evento;
+                if (!evento) return;
+
+                const payload = evento.payload || {};
+                const resaltar = ['comanda_generada', 'cuenta_solicitada', 'pedido_listo'].includes(evento.tipo);
+
+                if (Array.isArray(payload.mesas_afectadas) && payload.mesas_afectadas.length > 0) {
+                    payload.mesas_afectadas.forEach(mesa => aplicarSnapshotMesa(mesa, resaltar));
+                } else if (payload.mesa) {
+                    aplicarSnapshotMesa(payload.mesa, resaltar);
+                } else if (evento.mesa_id) {
+                    actualizarMesa(evento.mesa_id, resaltar);
                 }
-            }, 8000);
+            });
+
+            // Resincronización completa en lote solo como red de seguridad (cada 30s o al volver a la pestaña)
+            window.setInterval(() => {
+                if (!document.hidden) {
+                    sincronizarTodasLasMesas();
+                }
+            }, 30000);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    sincronizarTodasLasMesas();
+                }
+            });
 
             if (typeof BroadcastChannel !== 'undefined') {
                 new BroadcastChannel('mesas-update').addEventListener('message', (event) => {
-                    if (event.data?.mesa_id) actualizarMesa(event.data.mesa_id);
+                    if (event.data?.mesa_id) actualizarMesa(event.data.mesa_id, true);
                 });
             }
 
@@ -463,7 +558,6 @@
             });
 
             function actualizarTotalGastosEnVista(totalGastos) {
-
                 $('.info-box:has(.fa-minus-circle) .info-box-number').text(`S/.${parseFloat(totalGastos).toFixed(2)}`);
 
                 const montoApertura = parseFloat('{{ $turnoCaja->monto_apertura }}');
@@ -474,16 +568,6 @@
 
             $(document).on('gastosCargados', function(e, totalGastos) {
                 actualizarTotalGastosEnVista(totalGastos);
-            });
-                        // Mostrar el tab de mesas después de que se carguen los datos
-            $(document).ready(function() {
-                // Esperar a que todo el contenido esté cargado
-                setTimeout(function() {
-                    $('#loading-mesas').fadeOut(300, function() {
-                        $('#caja-tabs-content').fadeIn(300);
-                        $('#mesas-tab-item').fadeIn(300);
-                    });
-                }, 100);
             });
         })();
     </script>

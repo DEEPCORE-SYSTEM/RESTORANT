@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\CuentaSolicitada;
+use App\Events\PedidoActualizado;
 use App\Models\DetallePedido;
 use App\Models\Mesa;
 use App\Models\Pedido;
@@ -187,6 +189,18 @@ class PedidosController extends Controller
             "Producto {$producto->nombre} agregado al pedido {$pedido->id}"
         );
 
+        PedidoActualizado::dispatch(
+            $pedido,
+            'producto_agregado',
+            [
+                'mesa_id' => $pedido->mesa_id,
+                'producto' => $producto->nombre,
+                'cantidad' => (float) $request->cantidad,
+                'mensaje' => "Producto {$producto->nombre} agregado al Pedido #{$pedido->id}",
+            ],
+            Auth::id()
+        );
+
         if ($this->esRequestAjax($request)) {
             $pedido->load(['detalles.producto', 'detalles.detallesComanda']);
             return response()->json([
@@ -231,6 +245,18 @@ class PedidosController extends Controller
             ]);
 
             $detalle->pedido->calcularTotal();
+
+            $pedidoActualizado = $detalle->pedido->fresh();
+            $emisorId = Auth::id();
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoActualizado,
+                'cantidad_actualizada',
+                [
+                    'mesa_id' => $pedidoActualizado->mesa_id,
+                    'mensaje' => "Cantidad actualizada en Pedido #{$pedidoActualizado->id}",
+                ],
+                $emisorId
+            ));
         });
 
         $detalle->refresh();
@@ -467,6 +493,19 @@ class PedidosController extends Controller
             if ($mesa && $pedido->detalles()->count() === 0 && ! Pedido::where('mesa_id', $mesa->id)->where('id', '!=', $pedido->id)->activos()->exists()) {
                 $mesa->update(['estado' => 'libre']);
             }
+
+            $pedidoSnapshot = $pedido->fresh();
+            $emisorId = Auth::id();
+            $nombreEliminado = $productoNombre;
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnapshot,
+                'producto_eliminado',
+                [
+                    'mesa_id' => $pedidoSnapshot->mesa_id,
+                    'mensaje' => "Producto {$nombreEliminado} eliminado del Pedido #{$pedidoSnapshot->id}",
+                ],
+                $emisorId
+            ));
         }, 3);
 
         if ($errorValidacion !== null) {
@@ -563,6 +602,10 @@ class PedidosController extends Controller
                 $pedido->id,
                 "Cuenta solicitada para pedido {$pedido->id}"
             );
+
+            $pedido->refresh();
+            $emisorId = Auth::id();
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => CuentaSolicitada::dispatch($pedido, $emisorId));
         }, 3);
 
         if ($noListo) {
@@ -621,6 +664,20 @@ class PedidosController extends Controller
                 $lockedPedido->id,
                 "Pedido {$lockedPedido->id} anulado. Motivo: {$request->motivo}"
             );
+
+            $pedidoSnapshot = $lockedPedido->fresh();
+            $emisorId = Auth::id();
+            $motivo = (string) $request->motivo;
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnapshot,
+                'pedido_anulado',
+                [
+                    'mesa_id' => $pedidoSnapshot->mesa_id,
+                    'motivo' => $motivo,
+                    'mensaje' => "Pedido #{$pedidoSnapshot->id} anulado ({$motivo})",
+                ],
+                $emisorId
+            ));
         }, 3);
 
         if ($noPermitido) {
@@ -660,6 +717,8 @@ class PedidosController extends Controller
             }
 
             $pedidoId = $lockedPedido->id;
+            $pedidoSnapshot = clone $lockedPedido;
+            $mesaId = $lockedPedido->mesa_id;
             $lockedPedido->detalles()->delete();
             $lockedPedido->delete();
 
@@ -673,6 +732,17 @@ class PedidosController extends Controller
                 $pedidoId,
                 "Borrador #{$pedidoId} eliminado por " . Auth::user()->name
             );
+
+            $emisorId = Auth::id();
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnapshot,
+                'borrador_eliminado',
+                [
+                    'mesa_id' => $mesaId,
+                    'mensaje' => "Borrador #{$pedidoId} eliminado",
+                ],
+                $emisorId
+            ));
         }, 3);
 
         if ($error !== null) {
@@ -829,6 +899,21 @@ class PedidosController extends Controller
                     "Usuario: {$usuario->name}. " .
                     "Observaciones: {$request->observaciones}"
                 );
+
+                $pedidoSnapshot = $pedido->fresh();
+                $emisorId = $usuario->id;
+                $motivoCancelacion = (string) $request->motivo;
+                \Illuminate\Support\Facades\DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                    $pedidoSnapshot,
+                    'pedido_cancelado',
+                    [
+                        'mesa_id' => $pedidoSnapshot->mesa_id,
+                        'tipo_cancelacion' => $tipoCancelacion,
+                        'motivo' => $motivoCancelacion,
+                        'mensaje' => "Pedido #{$pedidoSnapshot->id} cancelado ({$tipoCancelacion})",
+                    ],
+                    $emisorId
+                ));
             }, 3);
 
             if ($estadoInvalido) {

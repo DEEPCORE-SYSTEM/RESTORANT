@@ -14,6 +14,7 @@ use App\Http\Controllers\ComprasController;
 use App\Http\Controllers\MesasController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MenuAdminController;
+use App\Http\Controllers\NotificacionesCajaController;
 use App\Http\Controllers\PedidosController;
 use App\Http\Controllers\ProductosController;
 use App\Http\Controllers\ReportesController;
@@ -108,6 +109,11 @@ Route::middleware(['auth'])->group(function () {
 
     Route::prefix('caja')->name('caja.')->middleware('can:ver caja')->controller(CajaController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/notificaciones', [NotificacionesCajaController::class, 'index'])->name('notificaciones.index');
+        Route::get('/notificaciones/stream', [NotificacionesCajaController::class, 'stream'])->name('notificaciones.stream');
+        Route::post('/notificaciones/{notificacion}/leer', [NotificacionesCajaController::class, 'marcarLeida'])->name('notificaciones.leer');
+        Route::post('/notificaciones/leer-todas', [NotificacionesCajaController::class, 'marcarTodasLeidas'])->name('notificaciones.leer-todas');
+        Route::get('/mesas-estado', [NotificacionesCajaController::class, 'estadoMesas'])->name('mesas-estado');
         Route::get('/abrir', 'abrirVista')->name('abrir-vista')->middleware('can:abrir caja');
         Route::post('/abrir', 'abrir')->name('abrir')->middleware('can:abrir caja');
         Route::get('/resumen-cerrar', 'resumenCerrar')->name('resumen-cerrar')->middleware('can:cerrar caja');
