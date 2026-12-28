@@ -106,7 +106,8 @@
                                 </button>
                             </div>
 
-                            <div id="sugerencias-productos" class="list-group autocomplete-results" style="display: none;">
+                            <div id="sugerencias-productos" class="list-group autocomplete-results"
+                                style="background-color:#ffffff">
                             </div>
                         </div>
 
@@ -272,7 +273,7 @@
             }
 
             productos.slice(0, 10).forEach(producto => {
-                const $item = $('<a href="#" class="list-group-item list-group-item-action"></a>');
+                const $item = $('<a href="#" class="list-group-item list-group-item-action bg-white text-dark py-1 px-3"></a>');
                 const stock = (producto.stock_actual || 0).toFixed(2);
                 const precio = (producto.coste_unitario || 0).toFixed(2);
 
@@ -367,38 +368,38 @@
                     </small>
                 </td>
                 <td>
-                    <input type="number" step="any" min="0" name="productos[${index}][cantidad]" 
-                        class="form-control form-control-sm cantidad-compra" 
+                    <input type="number" step="any" min="0" name="productos[${index}][cantidad]"
+                        class="form-control form-control-sm cantidad-compra"
                         value="1" required>
                     <select name="productos[${index}][unidad]" class="form-control form-control-sm mt-1">
                         <option value="UNIDAD" selected>@lang('caja.unit_label')</option>
                     </select>
                 </td>
                 <td>
-                    <input type="number" step="any" min="0" name="productos[${index}][precio_unitario]" 
-                        class="form-control form-control-sm coste-unitario" 
+                    <input type="number" step="any" min="0" name="productos[${index}][precio_unitario]"
+                        class="form-control form-control-sm coste-unitario"
                         value="0" required>
                 </td>
                 <td>
-                    <input type="number" step="any" name="productos[${index}][descuento_porcentual]" 
-                        class="form-control form-control-sm descuento-porcentual" 
+                    <input type="number" step="any" name="productos[${index}][descuento_porcentual]"
+                        class="form-control form-control-sm descuento-porcentual"
                         value="0">
                 </td>
                 <td>
-                    <input type="text" class="form-control form-control-sm costo-unitario-final" 
+                    <input type="text" class="form-control form-control-sm costo-unitario-final"
                         value="0.00" readonly>
                 </td>
                 <td>
-                    <input type="text" class="form-control form-control-sm linea-total" 
+                    <input type="text" class="form-control form-control-sm linea-total"
                         value="0.00" readonly>
                 </td>
                 <td>
-                    <input type="text" class="form-control form-control-sm profit-margin" 
+                    <input type="text" class="form-control form-control-sm profit-margin"
                         value="0.00" readonly>
                 </td>
                 <td>
-                    <input type="number" step="any" min="0" name="productos[${index}][precio_venta]" 
-                        class="form-control form-control-sm precio-venta-unitario" 
+                    <input type="number" step="any" min="0" name="productos[${index}][precio_venta]"
+                        class="form-control form-control-sm precio-venta-unitario"
                         value="0.00" step="any">
                 </td>
                 <td class="text-center">
@@ -424,38 +425,38 @@
                     <small class="text-muted">@lang('caja.current_stock') ${stock} @lang('caja.unit_label')</small>
                 </td>
                 <td>
-                    <input type="number" step="any" min="0" name="productos[${index}][cantidad]" 
-                        class="form-control form-control-sm cantidad-compra" 
+                    <input type="number" step="any" min="0" name="productos[${index}][cantidad]"
+                        class="form-control form-control-sm cantidad-compra"
                         value="1" required>
                     <select name="productos[${index}][unidad]" class="form-control form-control-sm mt-1">
                         <option value="UNIDAD" selected>@lang('caja.unit_label')</option>
                     </select>
                 </td>
                 <td>
-                    <input type="number" step="any" min="0" name="productos[${index}][precio_unitario]" 
-                        class="form-control form-control-sm coste-unitario" 
+                    <input type="number" step="any" min="0" name="productos[${index}][precio_unitario]"
+                        class="form-control form-control-sm coste-unitario"
                         value="${costeUnitario}" required>
                 </td>
                 <td>
-                    <input type="number" step="any" name="productos[${index}][descuento_porcentual]" 
-                        class="form-control form-control-sm descuento-porcentual" 
+                    <input type="number" step="any" name="productos[${index}][descuento_porcentual]"
+                        class="form-control form-control-sm descuento-porcentual"
                         value="0">
                 </td>
                 <td>
-                    <input type="text" class="form-control form-control-sm costo-unitario-final" 
+                    <input type="text" class="form-control form-control-sm costo-unitario-final"
                         value="0.00" readonly>
                 </td>
                 <td>
-                    <input type="text" class="form-control form-control-sm linea-total" 
+                    <input type="text" class="form-control form-control-sm linea-total"
                         value="0.00" readonly>
                 </td>
                 <td>
-                    <input type="text" class="form-control form-control-sm profit-margin" 
+                    <input type="text" class="form-control form-control-sm profit-margin"
                         value="0.00" readonly>
                 </td>
                 <td>
-                    <input type="number" step="any" min="0" name="productos[${index}][precio_venta]" 
-                        class="form-control form-control-sm precio-venta-unitario" 
+                    <input type="number" step="any" min="0" name="productos[${index}][precio_venta]"
+                        class="form-control form-control-sm precio-venta-unitario"
                         value="${precioVenta}" step="any">
                 </td>
                 <td class="text-center">

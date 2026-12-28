@@ -433,37 +433,99 @@
 
 @push('scripts')
     <script>
-        let refreshInterval;
+        (function() {
+            let syncInFlight = false;
+            let pendingSync = false;
 
-        function startAutoRefresh() {
-            clearInterval(refreshInterval);
+            async function refrescarTableroCocina(reproducirSonido = false) {
+                if (syncInFlight) {
+                    pendingSync = true;
+                    return;
+                }
+                syncInFlight = true;
+                try {
+                    const res = await fetch(window.location.href, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        cache: 'no-store'
+                    });
+                    if (!res.ok) return;
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
 
-            if (document.querySelector('#pendientes-tab.active')) {
-                refreshInterval = setTimeout(function() {
-                    location.reload();
-                }, 10000);
-            }
-        }
+                    const nuevoPendientes = doc.getElementById('pendientes');
+                    const actualPendientes = document.getElementById('pendientes');
+                    if (nuevoPendientes && actualPendientes) {
+                        actualPendientes.innerHTML = nuevoPendientes.innerHTML;
+                    }
 
+                    const nuevoHistorial = doc.getElementById('historial');
+                    const actualHistorial = document.getElementById('historial');
+                    if (nuevoHistorial && actualHistorial) {
+                        actualHistorial.innerHTML = nuevoHistorial.innerHTML;
+                    }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            // Live clock
-            const horaEl = document.getElementById('cocinaHora');
-            function updateClock() {
-                if (horaEl) {
-                    horaEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    const nuevoTab = doc.getElementById('pendientes-tab');
+                    const actualTab = document.getElementById('pendientes-tab');
+                    if (nuevoTab && actualTab) {
+                        actualTab.innerHTML = nuevoTab.innerHTML;
+                    }
+
+                    if (reproducirSonido && window.AppRealtime?.playNotificationSound) {
+                        window.AppRealtime.playNotificationSound('alta');
+                    }
+                } catch (err) {
+                    console.warn('Error actualizando tablero de cocina:', err);
+                } finally {
+                    syncInFlight = false;
+                    if (pendingSync) {
+                        pendingSync = false;
+                        refrescarTableroCocina(false);
+                    }
                 }
             }
-            updateClock();
-            setInterval(updateClock, 1000);
 
-            const tabs = document.querySelectorAll('#cocina-tabs .nav-link');
-            tabs.forEach(tab => {
-                tab.addEventListener('shown.bs.tab', function() {
-                    startAutoRefresh();
-                });
+            window.addEventListener('app:realtime', (customEvent) => {
+                const evento = customEvent.detail?.evento;
+                if (!evento) return;
+
+                const payload = evento.payload || {};
+                if (evento.tipo === 'comanda_generada') {
+                    const tipos = (payload.comandas || []).map(c => c.tipo);
+                    if (tipos.length === 0 || tipos.includes('cocina')) {
+                        refrescarTableroCocina(true);
+                    }
+                    return;
+                }
+
+                if (['detalle_comanda_preparando', 'detalle_comanda_listo', 'comanda_completa'].includes(evento.tipo)) {
+                    if (!payload.tipo_comanda || payload.tipo_comanda === 'cocina') {
+                        refrescarTableroCocina(false);
+                    }
+                    return;
+                }
+
+                if (evento.tipo === 'pedido_cancelado') {
+                    refrescarTableroCocina(false);
+                }
             });
-            startAutoRefresh();
-        });
+
+            document.addEventListener('DOMContentLoaded', function() {
+                const horaEl = document.getElementById('cocinaHora');
+                function updateClock() {
+                    if (horaEl) {
+                        horaEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    }
+                }
+                updateClock();
+                setInterval(updateClock, 1000);
+
+                // Respaldo suave cada 30s sin recargar la página completa
+                setInterval(() => {
+                    if (!document.hidden) {
+                        refrescarTableroCocina(false);
+                    }
+                }, 30000);
+            });
+        })();
     </script>
 @endpush

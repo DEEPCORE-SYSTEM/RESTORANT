@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'people' => 'people',
+    'delayed' => 'Delayed',
     'title' => 'Table Management',
     'breadcrumb' => 'Tables',
     'new_table' => 'New Table',

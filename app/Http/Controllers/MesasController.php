@@ -345,7 +345,7 @@ class MesasController extends Controller
         ];
 
         if ($mesa->pedidoActivo) {
-            $mesa->pedidoActivo->load(['detalles', 'usuario', 'comandas']);
+            $mesa->pedidoActivo->load(['detalles.producto', 'detalles.detallesComanda', 'usuario', 'comandas']);
             $data['mesa']['pedido_activo'] = [
                 'id' => $mesa->pedidoActivo->id,
                 'total' => $mesa->pedidoActivo->total,
@@ -357,6 +357,22 @@ class MesasController extends Controller
                 'mesero_nombre' => $mesa->pedidoActivo->usuario?->name,
                 'comandas_count' => $mesa->pedidoActivo->comandas->count(),
                 'comandas_pendientes' => $mesa->pedidoActivo->comandas->where('estado', '!=', 'completa')->count(),
+                'detalles' => $mesa->pedidoActivo->detalles->map(function ($d) {
+                    $enviado = $d->detallesComanda->isNotEmpty();
+
+                    return [
+                        'id' => $d->id,
+                        'nombre' => $d->producto?->nombre ?? 'Producto',
+                        'cantidad' => (float) $d->cantidad,
+                        'precio_unitario' => round((float) $d->precio_unitario, 2),
+                        'subtotal' => round((float) $d->subtotal, 2),
+                        'descuento' => round((float) ($d->descuento ?? 0), 2),
+                        'subtotal_neto' => round(max(0, (float) $d->subtotal - (float) ($d->descuento ?? 0)), 2),
+                        'estado' => $d->estado ?: ($enviado ? 'pendiente' : 'sin_enviar'),
+                        'enviado' => $enviado,
+                        'observaciones' => $d->observaciones,
+                    ];
+                })->values()->all(),
             ];
         }
 

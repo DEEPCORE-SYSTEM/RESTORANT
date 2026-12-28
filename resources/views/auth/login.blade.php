@@ -11,6 +11,9 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <style>
+            @media screen and (min-width: 768px) and (pointer: fine) {
+                html { font-size: 87.5%; }
+            }
             :root {
                 --c-primary:       oklch(0.50 0.195 352);
                 --c-primary-hover: oklch(0.44 0.190 352);

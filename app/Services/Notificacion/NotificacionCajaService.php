@@ -106,7 +106,7 @@ class NotificacionCajaService
 
         $mesa->refresh();
         $mesa->load(['pedidoActivo' => function ($query) {
-            $query->with(['usuario', 'comandas'])
+            $query->with(['usuario', 'comandas', 'detalles.producto', 'detalles.detallesComanda'])
                 ->withCount('detalles');
         }]);
 
@@ -119,12 +119,15 @@ class NotificacionCajaService
 
         $pedidoData = null;
         if ($pedidoActivo) {
-            $detallesCount = (int) ($pedidoActivo->detalles_count ?? $pedidoActivo->detalles()->count());
+            $detallesCount = (int) ($pedidoActivo->detalles_count ?? $pedidoActivo->detalles->count());
             $pedidoData = [
                 'id' => $pedidoActivo->id,
                 'estado' => $pedidoActivo->estado,
                 'estado_formateado' => $pedidoActivo->estado_formateado,
                 'badge_class' => $pedidoActivo->badge_class,
+                'subtotal' => round((float) $pedidoActivo->subtotal, 2),
+                'impuesto' => round((float) $pedidoActivo->impuesto, 2),
+                'descuento' => round((float) $pedidoActivo->descuento, 2),
                 'total' => round((float) $pedidoActivo->total, 2),
                 'detalles_count' => $detallesCount,
                 'tiene_detalles' => $detallesCount > 0,
@@ -134,6 +137,7 @@ class NotificacionCajaService
                 'comandas_count' => $pedidoActivo->comandas->count(),
                 'comandas_pendientes' => $pedidoActivo->comandas->where('estado', '!=', 'completa')->count(),
                 'enviado_a_cocina_at' => $pedidoActivo->enviado_a_cocina_at?->toISOString(),
+                'detalles' => $this->formatearDetallesSnapshot($pedidoActivo),
             ];
         }
 
@@ -154,8 +158,8 @@ class NotificacionCajaService
      */
     public function construirSnapshotPedido(Pedido $pedido): array
     {
-        $pedido->loadMissing(['mesa', 'usuario', 'comandas', 'detalles.producto']);
-        $detallesCount = $pedido->detalles->count();
+        $pedido->loadMissing(['mesa', 'usuario', 'comandas', 'detalles.producto', 'detalles.detallesComanda']);
+        $detallesFormateados = $this->formatearDetallesSnapshot($pedido);
 
         return [
             'id' => $pedido->id,
@@ -165,18 +169,47 @@ class NotificacionCajaService
             'estado' => $pedido->estado,
             'estado_formateado' => $pedido->estado_formateado,
             'badge_class' => $pedido->badge_class,
+            'subtotal' => round((float) $pedido->subtotal, 2),
+            'impuesto' => round((float) $pedido->impuesto, 2),
+            'descuento' => round((float) $pedido->descuento, 2),
             'total' => round((float) $pedido->total, 2),
-            'detalles_count' => $detallesCount,
+            'detalles_count' => count($detallesFormateados),
             'puede_pagar' => in_array($pedido->estado, ['pendiente_pago', 'parcialmente_pagado'], true),
             'mesero_id' => $pedido->user_id,
             'mesero_nombre' => $pedido->usuario?->name ?? 'Sistema',
             'enviado_a_cocina_at' => $pedido->enviado_a_cocina_at?->toISOString(),
-            'resumen_items' => $pedido->detalles->take(5)->map(fn ($d) => [
-                'nombre' => $d->producto?->nombre ?? 'Producto',
-                'cantidad' => (float) $d->cantidad,
-                'estado' => $d->estado,
-            ])->values()->all(),
+            'resumen_items' => array_slice($detallesFormateados, 0, 8),
+            'detalles' => $detallesFormateados,
         ];
+    }
+
+    /**
+     * Formatea el desglose de productos de un pedido para sincronización en vivo.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function formatearDetallesSnapshot(Pedido $pedido): array
+    {
+        $pedido->loadMissing(['detalles.producto', 'detalles.detallesComanda']);
+
+        return $pedido->detalles->map(function ($detalle): array {
+            $enviado = $detalle->detallesComanda->isNotEmpty();
+            $estadoProduccion = $detalle->estado ?: ($enviado ? 'pendiente' : 'sin_enviar');
+
+            return [
+                'id' => $detalle->id,
+                'producto_id' => $detalle->producto_id,
+                'nombre' => $detalle->producto?->nombre ?? 'Producto',
+                'cantidad' => (float) $detalle->cantidad,
+                'precio_unitario' => round((float) $detalle->precio_unitario, 2),
+                'subtotal' => round((float) $detalle->subtotal, 2),
+                'descuento' => round((float) ($detalle->descuento ?? 0), 2),
+                'subtotal_neto' => round(max(0, (float) $detalle->subtotal - (float) ($detalle->descuento ?? 0)), 2),
+                'estado' => $estadoProduccion,
+                'enviado' => $enviado,
+                'observaciones' => $detalle->observaciones,
+            ];
+        })->values()->all();
     }
 
     /**
@@ -288,7 +321,7 @@ class NotificacionCajaService
     public function obtenerSnapshotTodasLasMesas(): array
     {
         $mesas = Mesa::with(['pedidoActivo' => function ($query) {
-            $query->with(['usuario', 'comandas'])
+            $query->with(['usuario', 'comandas', 'detalles.producto', 'detalles.detallesComanda'])
                 ->withCount('detalles');
         }])
             ->where('activa', true)
@@ -306,6 +339,9 @@ class NotificacionCajaService
                     'estado' => $pedidoActivo->estado,
                     'estado_formateado' => $pedidoActivo->estado_formateado,
                     'badge_class' => $pedidoActivo->badge_class,
+                    'subtotal' => round((float) $pedidoActivo->subtotal, 2),
+                    'impuesto' => round((float) $pedidoActivo->impuesto, 2),
+                    'descuento' => round((float) $pedidoActivo->descuento, 2),
                     'total' => round((float) $pedidoActivo->total, 2),
                     'detalles_count' => $detallesCount,
                     'tiene_detalles' => $detallesCount > 0,
@@ -315,6 +351,7 @@ class NotificacionCajaService
                     'comandas_count' => $pedidoActivo->comandas->count(),
                     'comandas_pendientes' => $pedidoActivo->comandas->where('estado', '!=', 'completa')->count(),
                     'enviado_a_cocina_at' => $pedidoActivo->enviado_a_cocina_at?->toISOString(),
+                    'detalles' => $this->formatearDetallesSnapshot($pedidoActivo),
                 ];
             }
 
@@ -329,5 +366,128 @@ class NotificacionCajaService
                 'pedido_activo' => $pedidoData,
             ];
         })->values()->all();
+    }
+
+    /**
+     * Devuelve eventos desde un cursor filtrados por los permisos del usuario autenticado
+     * para sincronización en vivo de todos los módulos del sistema.
+     */
+    public function obtenerEventosParaUsuario(User $usuario, int $lastEventId, int $limit = 50): Collection
+    {
+        $tiposPermitidos = $this->resolverTiposPermitidosParaUsuario($usuario);
+        if (empty($tiposPermitidos)) {
+            return collect();
+        }
+
+        $eventos = NotificacionCaja::paraCanal(NotificacionCaja::CANAL_CAJA)
+            ->where('id', '>', $lastEventId)
+            ->whereIn('tipo', $tiposPermitidos)
+            ->orderBy('id', 'asc')
+            ->limit($limit)
+            ->get();
+
+        // Si el usuario SOLO tiene acceso a cocina o barra (sin caja/mesas), filtrar por su área
+        $puedeVerTodo = $usuario->can('ver caja')
+            || $usuario->can('procesar pagos')
+            || $usuario->can('ver mesas')
+            || $usuario->can('ver mesas admin')
+            || $usuario->can('ver dashboard');
+
+        if ($puedeVerTodo) {
+            return $eventos;
+        }
+
+        $puedeCocina = $usuario->can('ver cocina');
+        $puedeBarra = $usuario->can('ver barra');
+
+        return $eventos->filter(function (NotificacionCaja $n) use ($puedeCocina, $puedeBarra): bool {
+            if ($n->tipo === NotificacionCaja::TIPO_PEDIDO_CANCELADO) {
+                return true;
+            }
+
+            $payload = is_array($n->payload) ? $n->payload : [];
+            $tipoComanda = $payload['tipo_comanda'] ?? null;
+
+            if ($tipoComanda !== null) {
+                return ($tipoComanda === 'cocina' && $puedeCocina)
+                    || ($tipoComanda === 'barra' && $puedeBarra);
+            }
+
+            if ($n->tipo === NotificacionCaja::TIPO_COMANDA_GENERADA) {
+                $tipos = array_column($payload['comandas'] ?? [], 'tipo');
+
+                return ($puedeCocina && in_array('cocina', $tipos, true))
+                    || ($puedeBarra && in_array('barra', $tipos, true));
+            }
+
+            return true;
+        })->values();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function resolverTiposPermitidosParaUsuario(User $usuario): array
+    {
+        $tipos = [];
+
+        if ($usuario->can('ver caja') || $usuario->can('procesar pagos')) {
+            $tipos = array_merge($tipos, [
+                NotificacionCaja::TIPO_COMANDA_GENERADA,
+                NotificacionCaja::TIPO_CUENTA_SOLICITADA,
+                NotificacionCaja::TIPO_PEDIDO_LISTO,
+                NotificacionCaja::TIPO_PEDIDO_ACTUALIZADO,
+                NotificacionCaja::TIPO_PEDIDO_CANCELADO,
+                NotificacionCaja::TIPO_PAGO_PARCIAL,
+                NotificacionCaja::TIPO_PAGO_COMPLETADO,
+                NotificacionCaja::TIPO_DETALLE_PREPARANDO,
+                NotificacionCaja::TIPO_DETALLE_LISTO,
+                NotificacionCaja::TIPO_COMANDA_COMPLETA,
+                NotificacionCaja::TIPO_CAJA_ABIERTA,
+                NotificacionCaja::TIPO_CAJA_CERRADA,
+                NotificacionCaja::TIPO_GASTO_ACTUALIZADO,
+            ]);
+        }
+
+        if ($usuario->can('ver mesas') || $usuario->can('ver mesas admin') || $usuario->can('editar pedidos')) {
+            $tipos = array_merge($tipos, [
+                NotificacionCaja::TIPO_COMANDA_GENERADA,
+                NotificacionCaja::TIPO_CUENTA_SOLICITADA,
+                NotificacionCaja::TIPO_PEDIDO_LISTO,
+                NotificacionCaja::TIPO_PEDIDO_ACTUALIZADO,
+                NotificacionCaja::TIPO_PEDIDO_CANCELADO,
+                NotificacionCaja::TIPO_PAGO_PARCIAL,
+                NotificacionCaja::TIPO_PAGO_COMPLETADO,
+                NotificacionCaja::TIPO_DETALLE_PREPARANDO,
+                NotificacionCaja::TIPO_DETALLE_LISTO,
+                NotificacionCaja::TIPO_COMANDA_COMPLETA,
+                NotificacionCaja::TIPO_CAJA_ABIERTA,
+                NotificacionCaja::TIPO_CAJA_CERRADA,
+            ]);
+        }
+
+        if ($usuario->can('ver cocina') || $usuario->can('ver barra')) {
+            $tipos = array_merge($tipos, [
+                NotificacionCaja::TIPO_COMANDA_GENERADA,
+                NotificacionCaja::TIPO_DETALLE_PREPARANDO,
+                NotificacionCaja::TIPO_DETALLE_LISTO,
+                NotificacionCaja::TIPO_COMANDA_COMPLETA,
+                NotificacionCaja::TIPO_PEDIDO_CANCELADO,
+            ]);
+        }
+
+        if ($usuario->can('ver dashboard')) {
+            $tipos = array_merge($tipos, [
+                NotificacionCaja::TIPO_COMANDA_GENERADA,
+                NotificacionCaja::TIPO_PAGO_PARCIAL,
+                NotificacionCaja::TIPO_PAGO_COMPLETADO,
+                NotificacionCaja::TIPO_PEDIDO_CANCELADO,
+                NotificacionCaja::TIPO_CAJA_ABIERTA,
+                NotificacionCaja::TIPO_CAJA_CERRADA,
+                NotificacionCaja::TIPO_GASTO_ACTUALIZADO,
+            ]);
+        }
+
+        return array_values(array_unique($tipos));
     }
 }

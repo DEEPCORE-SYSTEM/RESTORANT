@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\NotificacionCaja;
+use App\Models\Pedido;
 use App\Models\TurnoCaja;
 use App\Services\Notificacion\NotificacionCajaService;
 use Illuminate\Http\JsonResponse;
@@ -169,6 +170,59 @@ class NotificacionesCajaController extends Controller
             'success' => true,
             'mesas' => $this->notificacionService->obtenerSnapshotTodasLasMesas(),
             'timestamp' => now()->toISOString(),
+        ]);
+    }
+
+    public function resumenVivo(): JsonResponse
+    {
+        $turnoCaja = TurnoCaja::getTurnoAbierto();
+        if (! $turnoCaja) {
+            return response()->json([
+                'success' => true,
+                'caja_abierta' => false,
+            ]);
+        }
+
+        $totalVentas = (float) $turnoCaja->pagos()->sum('monto');
+        $totalGastos = (float) $turnoCaja->gastos()->sum('monto');
+        $totalPedidos = Pedido::whereHas('pagos', function ($query) use ($turnoCaja) {
+            $query->where('turno_caja_id', $turnoCaja->id);
+        })->where('estado', 'pagado')->count();
+
+        $historialVentas = Pedido::with(['mesa', 'usuario', 'cliente', 'pagos' => function ($query) use ($turnoCaja) {
+            $query->where('turno_caja_id', $turnoCaja->id);
+        }])
+            ->where('estado', 'pagado')
+            ->whereHas('pagos', function ($query) use ($turnoCaja) {
+                $query->where('turno_caja_id', $turnoCaja->id);
+            })
+            ->orderBy('updated_at', 'desc')
+            ->limit(50)
+            ->get()
+            ->map(function (Pedido $venta) use ($turnoCaja): array {
+                $pagosTurno = $venta->pagos->where('turno_caja_id', $turnoCaja->id);
+
+                return [
+                    'id' => $venta->id,
+                    'mesa_numero' => $venta->mesa?->numero,
+                    'mesero_nombre' => $venta->usuario?->name ?? '-',
+                    'cliente_nombre' => $venta->cliente?->nombre_completo,
+                    'total' => round((float) $venta->total, 2),
+                    'metodos_pago' => $pagosTurno->pluck('metodo_pago')->unique()->values()->all(),
+                    'fecha_hora' => $venta->updated_at->format('d/m/Y H:i:s'),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return response()->json([
+            'success' => true,
+            'caja_abierta' => true,
+            'monto_apertura' => round((float) $turnoCaja->monto_apertura, 2),
+            'total_ventas' => round($totalVentas, 2),
+            'total_pedidos' => $totalPedidos,
+            'total_gastos' => round($totalGastos, 2),
+            'historial_ventas' => $historialVentas,
         ]);
     }
 

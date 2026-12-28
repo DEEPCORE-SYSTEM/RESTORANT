@@ -221,7 +221,7 @@
     <style>
         .mesas-grid {
             display: grid !important;
-            grid-template-columns: repeat(auto-fill, minmax(9.5rem, 10rem)) !important;
+            grid-template-columns: repeat(auto-fill, minmax(11rem, 11.5rem)) !important;
             gap: var(--sp-3, 0.75rem) !important;
             align-items: start !important;
         }
@@ -234,9 +234,9 @@
         .mesas-grid .mesa-card,
         .mesa-card {
             width: 100% !important;
-            max-width: 10rem !important;
-            height: 12rem !important;
-            max-height: 12rem !important;
+            max-width: 11.5rem !important;
+            height: 13rem !important;
+            max-height: 13rem !important;
             display: flex !important;
             flex-direction: column !important;
             justify-content: space-between !important;
@@ -310,6 +310,7 @@
         }
         .mesa-meta {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
             gap: 0.25rem;
@@ -357,6 +358,7 @@
             font-size: 0.65rem;
             color: var(--c-muted, #64748b);
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 0.25rem;
             margin-top: 0.1rem;
@@ -545,7 +547,98 @@
                     Swal.fire(@json(__('common.error')), @json(__('caja.could_not_open_table')), 'error');
                 });
             };
-            async function actualizarMesa(mesaId) {
+            const estadoIconos = {
+                libre: '<i class="fas fa-chair" title="@lang('mesas.free')"></i>',
+                ocupada: '<i class="fas fa-users" title="@lang('mesas.occupied')"></i>',
+                en_preparacion: '<i class="fas fa-fire" title="@lang('mesas.in_preparation')"></i>',
+                lista: '<i class="fas fa-check-circle" title="@lang('mesas.ready')"></i>',
+                pagando: '<i class="fas fa-dollar-sign" title="@lang('mesas.paying')"></i>',
+                limpieza: '<i class="fas fa-broom" title="@lang('mesas.cleaning')"></i>'
+            };
+            const hayCajaAbiertaInicial = {{ $hayCajaAbierta ? 'true' : 'false' }};
+
+            function aplicarSnapshotMesaSalon(mesa, flash = false) {
+                if (!mesa || !mesa.id) return;
+                const mesaCard = document.querySelector(`[data-mesa-id="${mesa.id}"]`);
+                if (!mesaCard) return;
+
+                const estadoBadge = mesaCard.querySelector('.mesa-estado-badge') || mesaCard.querySelector('.badge');
+                if (estadoBadge) {
+                    estadoBadge.textContent = mesa.estado_formateado;
+                    estadoBadge.className = `badge badge-${mesa.badge_class} badge-lg mesa-estado-badge`;
+                }
+
+                const iconEl = mesaCard.querySelector('.mesa-estado-icon');
+                if (iconEl && estadoIconos[mesa.estado]) {
+                    iconEl.innerHTML = estadoIconos[mesa.estado];
+                }
+
+                mesaCard.setAttribute('data-mesa-estado', mesa.estado);
+                const baseClasses = Array.from(mesaCard.classList)
+                    .filter(c => !c.startsWith('estado-'))
+                    .join(' ');
+                mesaCard.className = `${baseClasses} estado-${mesa.estado}`;
+
+                const pedidoInfo = mesaCard.querySelector('.pedido-info');
+                const pedido = mesa.pedido_activo;
+                const tienePedido = pedido && parseFloat(pedido.total || 0) > 0;
+
+                if (tienePedido) {
+                    const html = `
+                        <div class="pedido-header">
+                            <span class="pedido-id">#${Number(pedido.id)}</span>
+                            <span class="pedido-total">S/. ${parseFloat(pedido.total).toFixed(2)}</span>
+                        </div>
+                    `;
+                    if (!pedidoInfo) {
+                        const cardBody = mesaCard.querySelector('.card-body');
+                        const div = document.createElement('div');
+                        div.className = 'pedido-info';
+                        div.innerHTML = html;
+                        cardBody.appendChild(div);
+                    } else {
+                        pedidoInfo.innerHTML = html;
+                    }
+                } else if (pedidoInfo) {
+                    pedidoInfo.remove();
+                }
+
+                if (pedido && pedido.id) {
+                    mesaCard.setAttribute('data-pedido-id', pedido.id);
+                } else {
+                    mesaCard.removeAttribute('data-pedido-id');
+                }
+
+                const cardFooter = mesaCard.querySelector('.card-footer');
+                if (cardFooter && hayCajaAbiertaInicial) {
+                    if (mesa.estado === 'libre') {
+                        cardFooter.innerHTML = `
+                            <button class="btn btn-primary btn-sm w-100 btn-open-table"
+                                data-mesa-id="${Number(mesa.id)}" type="button">
+                                <i class="fas fa-plus mr-1"></i>@lang('mesas.open_table')
+                            </button>
+                        `;
+                    } else if (pedido && pedido.id) {
+                        cardFooter.innerHTML = `
+                            <button class="btn btn-info btn-sm w-100 btn-view-order"
+                                data-mesa-id="${Number(mesa.id)}" data-pedido-id="${Number(pedido.id)}" type="button">
+                                <i class="fas fa-eye mr-1"></i>@lang('mesas.view_order')
+                            </button>
+                        `;
+                    } else {
+                        cardFooter.innerHTML = '';
+                    }
+                }
+
+                if (flash) {
+                    mesaCard.classList.remove('mesa-actualizada-flash');
+                    void mesaCard.offsetWidth;
+                    mesaCard.classList.add('mesa-actualizada-flash');
+                    setTimeout(() => mesaCard.classList.remove('mesa-actualizada-flash'), 1400);
+                }
+            }
+
+            async function actualizarMesa(mesaId, flash = false) {
                 try {
                     const res = await fetch(mesaEstadoEndpoint(mesaId), {
                         headers: {
@@ -555,58 +648,38 @@
                     if (!res.ok) return;
                     const data = await res.json();
                     if (!data || !data.mesa) return;
-                    const mesa = data.mesa;
-                    const mesaCard = document.querySelector(`[data-mesa-id="${mesaId}"]`);
-                    if (!mesaCard) return;
-                    const estadoBadge = mesaCard.querySelector('.badge');
-                    if (estadoBadge) {
-                        estadoBadge.textContent = mesa.estado_formateado;
-                        estadoBadge.className = `badge badge-${mesa.badge_class} badge-lg`;
-                    }
-                    const baseClasses = Array.from(mesaCard.classList).filter(c => !c.startsWith('estado-')).join(
-                        ' ');
-                    mesaCard.className = `${baseClasses} estado-${mesa.estado}`;
-                    const pedidoInfo = mesaCard.querySelector('.pedido-info');
-                    const tienePedido = mesa.pedido_activo && parseFloat(mesa.pedido_activo.total) > 0;
-                    if (tienePedido) {
-                        const html = `
-                            <p class="mb-1">
-                                <small class="text-muted">
-                                    <i class="fas fa-receipt"></i> Pedido #${mesa.pedido_activo.id}
-                                </small>
-                            </p>
-                            <p class="mb-0">
-                                <strong class="text-primary">
-                                    <i class="fas fa-dollar-sign"></i>
-                                    ${parseFloat(mesa.pedido_activo.total).toFixed(2)}
-                                </strong>
-                            </p>
-                        `;
-                        if (!pedidoInfo) {
-                            const cardBody = mesaCard.querySelector('.card-body');
-                            const div = document.createElement('div');
-                            div.className = 'mt-1 p-1 bg-light rounded pedido-info';
-                            div.innerHTML = html;
-                            cardBody.appendChild(div);
-                        } else {
-                            pedidoInfo.innerHTML = html;
-                        }
-                    } else if (pedidoInfo) {
-                        pedidoInfo.remove();
-                    }
-                    if (mesa.pedido_activo && mesa.pedido_activo.id) {
-                        mesaCard.setAttribute('data-pedido-id', mesa.pedido_activo.id);
-                    } else {
-                        mesaCard.removeAttribute('data-pedido-id');
-                    }
+                    aplicarSnapshotMesaSalon(data.mesa, flash);
                 } catch (err) {
                     console.error(@json(__('caja.error_updating_table')), mesaId, err);
                 }
             }
+
+            // Sincronización en vivo desde el bus global SSE/Echo
+            window.addEventListener('app:realtime', (customEvent) => {
+                const evento = customEvent.detail?.evento;
+                if (!evento) return;
+
+                if (evento.tipo === 'caja_abierta' || evento.tipo === 'caja_cerrada') {
+                    window.location.reload();
+                    return;
+                }
+
+                const payload = evento.payload || {};
+                if (Array.isArray(payload.mesas_afectadas) && payload.mesas_afectadas.length > 0) {
+                    payload.mesas_afectadas.forEach(m => aplicarSnapshotMesaSalon(m, true));
+                } else if (payload.mesa) {
+                    aplicarSnapshotMesaSalon(payload.mesa, true);
+                } else if (evento.mesa_id) {
+                    actualizarMesa(evento.mesa_id, true);
+                }
+            });
+
+            // Respaldo suave cada 20s si el usuario vuelve de una desconexión
             let actualizacionIndex = 0;
-            const BATCH_SIZE = 2;
-            const INTERVAL_MS = 3000;
+            const BATCH_SIZE = 3;
+            const INTERVAL_MS = 20000;
             setInterval(() => {
+                if (document.hidden) return;
                 const mesas = Array.from(document.querySelectorAll('[data-mesa-id]'));
                 if (mesas.length === 0) return;
                 for (let i = 0; i < BATCH_SIZE; i++) {

@@ -11,8 +11,17 @@
         </div>
 
         @if ($tieneComanda)
-            <span class="badge badge-info badge-sm mt-1">
-                <i class="fas fa-check mr-1"></i>@lang('pedidos.sent')
+            @php
+                $estadoDetItem = $detalle->estado ?: 'pendiente';
+                $detBadgeMeta = [
+                    'listo' => ['success', 'fa-check-circle', __('mesas.ready')],
+                    'preparando' => ['warning', 'fa-fire', __('caja.preparing')],
+                    'pendiente' => ['info', 'fa-clock', __('pedidos.sent')],
+                ][$estadoDetItem] ?? ['info', 'fa-check', __('pedidos.sent')];
+            @endphp
+            <span class="badge badge-{{ $detBadgeMeta[0] }} badge-sm mt-1 js-pos-detalle-estado"
+                data-pos-detalle-estado="{{ $detalle->id }}">
+                <i class="fas {{ $detBadgeMeta[1] }} mr-1"></i>{{ $detBadgeMeta[2] }}
             </span>
         @endif
 

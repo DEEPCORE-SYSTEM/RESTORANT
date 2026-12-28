@@ -37,7 +37,7 @@
                                 <div class="info-box-content">
                                     <span class="info-box-text">@lang('caja.initial_amount')</span>
                                     <span
-                                        class="info-box-number">S/.{{ number_format($turnoCaja->monto_apertura, 2) }}</span>
+                                        class="info-box-number" id="kpiMontoApertura">S/.{{ number_format($turnoCaja->monto_apertura, 2) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -46,7 +46,7 @@
                                 <span class="info-box-icon"><i class="fas fa-chart-line"></i></span>
                                 <div class="info-box-content">
                                     <span class="info-box-text">@lang('caja.total_sales')</span>
-                                    <span class="info-box-number">S/.{{ number_format($totalVentas, 2) }}</span>
+                                    <span class="info-box-number" id="kpiTotalVentas">S/.{{ number_format($totalVentas, 2) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -55,7 +55,7 @@
                                 <span class="info-box-icon"><i class="fas fa-receipt"></i></span>
                                 <div class="info-box-content">
                                     <span class="info-box-text">@lang('caja.total_orders')</span>
-                                    <span class="info-box-number">{{ $totalPedidos }}</span>
+                                    <span class="info-box-number" id="kpiTotalPedidos">{{ $totalPedidos }}</span>
                                 </div>
                             </div>
                         </div>
@@ -64,7 +64,7 @@
                                 <span class="info-box-icon"><i class="fas fa-minus-circle"></i></span>
                                 <div class="info-box-content">
                                     <span class="info-box-text">@lang('caja.total_expenses')</span>
-                                    <span class="info-box-number">S/.{{ number_format($totalGastos ?? 0, 2) }}</span>
+                                    <span class="info-box-number" id="kpiTotalGastos">S/.{{ number_format($totalGastos ?? 0, 2) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -187,6 +187,29 @@
                                                                     </small>
                                                                 </p>
                                                             @endif
+                                                            @if ($mesa->pedidoActivo->detalles && $mesa->pedidoActivo->detalles->isNotEmpty())
+                                                                <ul class="caja-mesa-desglose list-unstyled mb-0 mt-2 pt-2 border-top">
+                                                                    @foreach ($mesa->pedidoActivo->detalles->take(4) as $det)
+                                                                        @php
+                                                                            $netoDet = max(0, (float) $det->subtotal - (float) ($det->descuento ?? 0));
+                                                                            $estadoDet = $det->estado ?: ($det->detallesComanda->isNotEmpty() ? 'pendiente' : 'sin_enviar');
+                                                                        @endphp
+                                                                        <li class="caja-mesa-desglose-item">
+                                                                            <span class="caja-mesa-desglose-nombre" title="{{ $det->producto?->nombre }}">
+                                                                                <span class="caja-item-dot estado-{{ $estadoDet }}"></span>
+                                                                                <strong>{{ rtrim(rtrim(number_format((float) $det->cantidad, 2, '.', ''), '0'), '.') }}x</strong>
+                                                                                {{ $det->producto?->nombre ?? 'Producto' }}
+                                                                            </span>
+                                                                            <span class="caja-mesa-desglose-precio">S/.{{ number_format($netoDet, 2) }}</span>
+                                                                        </li>
+                                                                    @endforeach
+                                                                    @if ($mesa->pedidoActivo->detalles->count() > 4)
+                                                                        <li class="text-muted text-center small mt-1">
+                                                                            +{{ $mesa->pedidoActivo->detalles->count() - 4 }} más
+                                                                        </li>
+                                                                    @endif
+                                                                </ul>
+                                                            @endif
                                                         </div>
                                                     @endif
                                                 </div>
@@ -269,7 +292,7 @@
                                         <th class="col-hist-date">@lang('caja.date_time')</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="historialVentasBody">
                                     @forelse($historialVentas as $venta)
                                         <tr>
 
@@ -326,7 +349,7 @@
                                 <tfoot class="thead-light">
                                     <tr>
                                         <th colspan="4" class="text-right"><strong>@lang('caja.shift_total')</strong></th>
-                                        <th class="text-success"><strong>S/.{{ number_format($totalVentas, 2) }}</strong>
+                                        <th class="text-success"><strong id="historialVentasTotal">S/.{{ number_format($totalVentas, 2) }}</strong>
                                         </th>
                                         <th colspan="2"></th>
                                     </tr>
@@ -352,7 +375,9 @@
                 pago: '{{ route('caja.pago', ['pedido' => ':id']) }}',
                 edit: '{{ route('pedidos.edit', ['pedido' => ':id']) }}',
                 eliminarBorrador: '{{ route('pedidos.eliminar-borrador', ['pedido' => ':id']) }}',
-                mesasEstado: '{{ route('caja.mesas-estado') }}'
+                mesasEstado: '{{ route('caja.mesas-estado') }}',
+                resumenVivo: '{{ route('caja.resumen-vivo') }}',
+                abrirVista: '{{ route('caja.abrir-vista') }}'
             };
             const permissions = {
                 procesarPagos: {{ auth()->user()->can('procesar pagos') ? 'true' : 'false' }},
@@ -371,6 +396,40 @@
 
             function buildUrl(template, id) {
                 return template.replace(':id', id);
+            }
+
+            function formatQty(qty) {
+                const n = parseFloat(qty || 0);
+                return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
+            }
+
+            function buildDesgloseHtml(detalles) {
+                if (!Array.isArray(detalles) || detalles.length === 0) return '';
+
+                const visibles = detalles.slice(0, 4);
+                const itemsHtml = visibles.map((det) => {
+                    const neto = det.subtotal_neto !== undefined
+                        ? parseFloat(det.subtotal_neto)
+                        : Math.max(0, parseFloat(det.subtotal || 0) - parseFloat(det.descuento || 0));
+                    const estado = escapeHtml(det.estado || 'pendiente');
+
+                    return `
+                        <li class="caja-mesa-desglose-item">
+                            <span class="caja-mesa-desglose-nombre" title="${escapeHtml(det.nombre)}">
+                                <span class="caja-item-dot estado-${estado}"></span>
+                                <strong>${formatQty(det.cantidad)}x</strong>
+                                ${escapeHtml(det.nombre)}
+                            </span>
+                            <span class="caja-mesa-desglose-precio">S/.${neto.toFixed(2)}</span>
+                        </li>
+                    `;
+                }).join('');
+
+                const extraHtml = detalles.length > 4
+                    ? `<li class="text-muted text-center small mt-1">+${detalles.length - 4} más</li>`
+                    : '';
+
+                return `<ul class="caja-mesa-desglose list-unstyled mb-0 mt-2 pt-2 border-top">${itemsHtml}${extraHtml}</ul>`;
             }
 
             function buildPedidoInfoHtml(pedido) {
@@ -396,6 +455,7 @@
                         </strong>
                     </p>
                     ${meseroHtml}
+                    ${buildDesgloseHtml(pedido.detalles)}
                 `;
             }
 
@@ -517,13 +577,88 @@
                 form.submit();
             }
 
-            // Recepción en tiempo real desde CajaRealtimeClient (SSE / Echo / Polling incremental)
-            window.addEventListener('caja:notificacion', (customEvent) => {
+            function sincronizarResumenTurno() {
+                return axios.get(routeTemplates.resumenVivo)
+                    .then(response => {
+                        const data = response.data;
+                        if (!data?.success) return;
+
+                        if (data.caja_abierta === false) {
+                            window.location.href = routeTemplates.abrirVista;
+                            return;
+                        }
+
+                        const ventasEl = document.getElementById('kpiTotalVentas');
+                        const pedidosEl = document.getElementById('kpiTotalPedidos');
+                        const gastosEl = document.getElementById('kpiTotalGastos');
+                        const histTotalEl = document.getElementById('historialVentasTotal');
+
+                        if (ventasEl) ventasEl.textContent = `S/.${parseFloat(data.total_ventas || 0).toFixed(2)}`;
+                        if (pedidosEl) pedidosEl.textContent = String(data.total_pedidos || 0);
+                        if (gastosEl) gastosEl.textContent = `S/.${parseFloat(data.total_gastos || 0).toFixed(2)}`;
+                        if (histTotalEl) histTotalEl.textContent = `S/.${parseFloat(data.total_ventas || 0).toFixed(2)}`;
+
+                        const tbody = document.getElementById('historialVentasBody');
+                        if (tbody && Array.isArray(data.historial_ventas)) {
+                            if (data.historial_ventas.length === 0) {
+                                tbody.innerHTML = `
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4">
+                                            <div class="text-muted">
+                                                <i class="fas fa-inbox fa-2x mb-2"></i>
+                                                <p class="mb-0">@lang('caja.no_sales_in_shift')</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `;
+                            } else {
+                                tbody.innerHTML = data.historial_ventas.map((venta) => {
+                                    const mesaHtml = venta.mesa_numero
+                                        ? `<i class="fas fa-table mr-1"></i> ${escapeHtml(venta.mesa_numero)}`
+                                        : `<i class="fas fa-shopping-bag mr-1 text-info"></i> <span class="text-muted">@lang('common.takeout')</span>`;
+                                    const clienteHtml = venta.cliente_nombre
+                                        ? `<i class="fas fa-user-tie mr-1"></i> ${escapeHtml(venta.cliente_nombre)}`
+                                        : `<span class="text-muted">-</span>`;
+                                    const metodosHtml = (venta.metodos_pago || []).map((m) =>
+                                        `<span class="badge badge-info mr-1">${escapeHtml(String(m).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()))}</span>`
+                                    ).join('');
+
+                                    return `
+                                        <tr>
+                                            <td>${mesaHtml}</td>
+                                            <td><i class="fas fa-user mr-1"></i> ${escapeHtml(venta.mesero_nombre)}</td>
+                                            <td>${clienteHtml}</td>
+                                            <td><strong class="text-success">S/.${parseFloat(venta.total || 0).toFixed(2)}</strong></td>
+                                            <td>${metodosHtml}</td>
+                                            <td><small><i class="fas fa-clock mr-1"></i> ${escapeHtml(venta.fecha_hora)}</small></td>
+                                        </tr>
+                                    `;
+                                }).join('');
+                            }
+                        }
+                    })
+                    .catch(error => console.warn('Error sincronizando resumen de caja:', error));
+            }
+
+            // Recepción en tiempo real desde bus global (SSE / Echo / Polling incremental)
+            window.addEventListener('app:realtime', (customEvent) => {
                 const evento = customEvent.detail?.evento;
                 if (!evento) return;
 
+                if (evento.tipo === 'caja_cerrada') {
+                    window.location.href = routeTemplates.abrirVista;
+                    return;
+                }
+
                 const payload = evento.payload || {};
-                const resaltar = ['comanda_generada', 'cuenta_solicitada', 'pedido_listo'].includes(evento.tipo);
+                const resaltar = [
+                    'comanda_generada',
+                    'cuenta_solicitada',
+                    'pedido_listo',
+                    'detalle_comanda_preparando',
+                    'detalle_comanda_listo',
+                    'comanda_completa'
+                ].includes(evento.tipo);
 
                 if (Array.isArray(payload.mesas_afectadas) && payload.mesas_afectadas.length > 0) {
                     payload.mesas_afectadas.forEach(mesa => aplicarSnapshotMesa(mesa, resaltar));
@@ -531,6 +666,10 @@
                     aplicarSnapshotMesa(payload.mesa, resaltar);
                 } else if (evento.mesa_id) {
                     actualizarMesa(evento.mesa_id, resaltar);
+                }
+
+                if (['pago_completado', 'pago_parcial', 'gasto_actualizado', 'pedido_cancelado', 'pedido_actualizado'].includes(evento.tipo)) {
+                    sincronizarResumenTurno();
                 }
             });
 

@@ -12,7 +12,7 @@ class CajaVistaService
     public function prepararDatosIndex(TurnoCaja $turnoCaja): array
     {
         $mesas = Mesa::with(['pedidoActivo' => function ($query) {
-            $query->with(['usuario', 'detalles.producto', 'pagos'])
+            $query->with(['usuario', 'detalles.producto', 'detalles.detallesComanda', 'pagos', 'comandas'])
                 ->withCount('detalles');
         }])
             ->where('activa', true)

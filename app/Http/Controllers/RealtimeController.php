@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\NotificacionCaja;
+use App\Services\Notificacion\NotificacionCajaService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class RealtimeController extends Controller
+{
+    public function __construct(
+        private readonly NotificacionCajaService $notificacionService
+    ) {}
+
+    public function eventos(Request $request): JsonResponse
+    {
+        $usuario = Auth::user();
+        $limit = min(max((int) $request->integer('limit', 50), 1), 100);
+
+        if ($request->has('after_id')) {
+            $afterId = max(0, (int) $request->query('after_id', 0));
+            $eventos = $this->notificacionService
+                ->obtenerEventosParaUsuario($usuario, $afterId, $limit)
+                ->map(fn (NotificacionCaja $n) => $n->toBroadcastPayload())
+                ->values()
+                ->all();
+
+            $nuevoCursor = ! empty($eventos)
+                ? (int) end($eventos)['id']
+                : max($afterId, (int) (NotificacionCaja::paraCanal(NotificacionCaja::CANAL_CAJA)->max('id') ?? 0));
+
+            return response()->json([
+                'success' => true,
+                'last_event_id' => $nuevoCursor,
+                'eventos' => $eventos,
+                'config' => $this->notificacionService->obtenerConfiguracionNotificaciones(),
+            ]);
+        }
+
+        $ultimoId = (int) (NotificacionCaja::paraCanal(NotificacionCaja::CANAL_CAJA)->max('id') ?? 0);
+
+        return response()->json([
+            'success' => true,
+            'last_event_id' => $ultimoId,
+            'eventos' => [],
+            'config' => $this->notificacionService->obtenerConfiguracionNotificaciones(),
+        ]);
+    }
+
+    public function stream(Request $request): StreamedResponse
+    {
+        $usuario = Auth::user();
+        $headerCursor = $request->header('Last-Event-ID');
+        $cursorInicial = $headerCursor !== null && is_numeric($headerCursor)
+            ? max(0, (int) $headerCursor)
+            : max(0, (int) $request->query('last_event_id', 0));
+
+        $singlePass = $request->boolean('once')
+            || app()->runningUnitTests()
+            || (PHP_SAPI === 'cli-server' && (int) getenv('PHP_CLI_SERVER_WORKERS') <= 1);
+
+        $duracionMaxSegundos = $singlePass ? 0 : 15;
+        $intervaloMicrosegundos = 500_000;
+
+        return new StreamedResponse(function () use ($usuario, $cursorInicial, $duracionMaxSegundos, $intervaloMicrosegundos) {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                @session_write_close();
+            }
+
+            if (function_exists('ignore_user_abort')) {
+                @ignore_user_abort(true);
+            }
+
+            echo "retry: 1500\n\n";
+            $this->flushOutput();
+
+            $cursor = $cursorInicial;
+            $inicio = microtime(true);
+            $ultimoHeartbeat = $inicio;
+
+            do {
+                if (connection_aborted()) {
+                    break;
+                }
+
+                $eventos = $this->notificacionService->obtenerEventosParaUsuario($usuario, $cursor, 50);
+
+                foreach ($eventos as $notificacion) {
+                    $payload = $notificacion->toBroadcastPayload();
+                    $cursor = (int) $notificacion->id;
+
+                    echo "id: {$cursor}\n";
+                    echo "event: app.realtime\n";
+                    echo 'data: ' . json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+                }
+
+                if ($eventos->isNotEmpty()) {
+                    $this->flushOutput();
+                } else {
+                    $maxId = (int) (NotificacionCaja::paraCanal(NotificacionCaja::CANAL_CAJA)->max('id') ?? 0);
+                    if ($maxId > $cursor) {
+                        $cursor = $maxId;
+                    }
+                }
+
+                $ahora = microtime(true);
+                if ($duracionMaxSegundos <= 0 || ($ahora - $inicio) >= $duracionMaxSegundos) {
+                    echo ": heartbeat {$cursor}\n\n";
+                    $this->flushOutput();
+                    break;
+                }
+
+                if (($ahora - $ultimoHeartbeat) >= 5.0) {
+                    echo ": heartbeat {$cursor}\n\n";
+                    $this->flushOutput();
+                    $ultimoHeartbeat = $ahora;
+                }
+
+                usleep($intervaloMicrosegundos);
+            } while (true);
+        }, 200, [
+            'Content-Type' => 'text/event-stream; charset=UTF-8',
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            'Connection' => 'keep-alive',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    private function flushOutput(): void
+    {
+        if (ob_get_level() > 0) {
+            @ob_flush();
+        }
+        @flush();
+    }
+}

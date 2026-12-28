@@ -16,6 +16,7 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MenuAdminController;
 use App\Http\Controllers\NotificacionesCajaController;
 use App\Http\Controllers\PedidosController;
+use App\Http\Controllers\RealtimeController;
 use App\Http\Controllers\ProductosController;
 use App\Http\Controllers\ReportesController;
 use App\Http\Controllers\UsuariosController;
@@ -50,6 +51,12 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 Route::middleware(['auth'])->group(function () {
+    // Bus de sincronización en tiempo real para todos los módulos (filtrado por permisos)
+    Route::prefix('realtime')->name('realtime.')->controller(RealtimeController::class)->group(function () {
+        Route::get('/stream', 'stream')->name('stream');
+        Route::get('/eventos', 'eventos')->name('eventos');
+    });
+
     // Perfil del usuario (sin permisos especiales, todos pueden ver/editar su perfil)
     Route::prefix('perfil')->name('perfil.')->controller(PerfilController::class)->group(function () {
         Route::get('/', 'show')->name('show');
@@ -114,6 +121,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/notificaciones/{notificacion}/leer', [NotificacionesCajaController::class, 'marcarLeida'])->name('notificaciones.leer');
         Route::post('/notificaciones/leer-todas', [NotificacionesCajaController::class, 'marcarTodasLeidas'])->name('notificaciones.leer-todas');
         Route::get('/mesas-estado', [NotificacionesCajaController::class, 'estadoMesas'])->name('mesas-estado');
+        Route::get('/resumen-vivo', [NotificacionesCajaController::class, 'resumenVivo'])->name('resumen-vivo');
         Route::get('/abrir', 'abrirVista')->name('abrir-vista')->middleware('can:abrir caja');
         Route::post('/abrir', 'abrir')->name('abrir')->middleware('can:abrir caja');
         Route::get('/resumen-cerrar', 'resumenCerrar')->name('resumen-cerrar')->middleware('can:cerrar caja');

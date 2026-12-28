@@ -109,6 +109,15 @@
    ============================================================ */
 *, *::before, *::after { box-sizing: border-box; }
 
+@media screen and (min-width: 768px) and (pointer: fine) {
+  :root {
+    font-size: 87.5%;
+    --sp-4: 0.75rem;
+    --sp-5: 1rem;
+    --sp-6: 1.25rem;
+  }
+}
+
 body {
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -2345,4 +2354,80 @@ html, body {
 
 .mesa-actualizada-flash {
   animation: mesaRealtimeFlash 1.4s ease-out;
+}
+
+/* ============================================================
+   DESGLOSE DE PRODUCTOS EN TARJETAS DE CAJA Y COMANDAS EN VIVO
+   ============================================================ */
+.caja-mesa-desglose {
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.caja-mesa-desglose-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 2px 0;
+}
+
+.caja-mesa-desglose-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-ink);
+}
+
+.caja-mesa-desglose-precio {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
+.caja-item-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: var(--c-muted);
+}
+
+.caja-item-dot.estado-pendiente {
+  background-color: var(--c-info);
+}
+
+.caja-item-dot.estado-preparando {
+  background-color: var(--c-warning);
+}
+
+.caja-item-dot.estado-listo {
+  background-color: var(--c-success);
+}
+
+.caja-item-dot.estado-sin_enviar {
+  background-color: var(--c-border-strong);
+}
+
+.caja-live-items-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.caja-live-item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--r-sm);
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-border);
+  color: var(--c-ink);
 }

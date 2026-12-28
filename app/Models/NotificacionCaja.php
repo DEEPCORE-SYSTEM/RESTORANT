@@ -17,6 +17,12 @@ class NotificacionCaja extends Model
     public const TIPO_PEDIDO_CANCELADO = 'pedido_cancelado';
     public const TIPO_PAGO_PARCIAL = 'pago_parcial';
     public const TIPO_PAGO_COMPLETADO = 'pago_completado';
+    public const TIPO_DETALLE_PREPARANDO = 'detalle_comanda_preparando';
+    public const TIPO_DETALLE_LISTO = 'detalle_comanda_listo';
+    public const TIPO_COMANDA_COMPLETA = 'comanda_completa';
+    public const TIPO_CAJA_ABIERTA = 'caja_abierta';
+    public const TIPO_CAJA_CERRADA = 'caja_cerrada';
+    public const TIPO_GASTO_ACTUALIZADO = 'gasto_actualizado';
 
     public const CANAL_CAJA = 'caja';
 

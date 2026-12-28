@@ -27,9 +27,7 @@
         <nav class="mt-2">
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
 
-                {{-- OPERACIONES --}}
                 @canany(['ver dashboard', 'ver mesas', 'ver cocina', 'ver barra', 'ver caja'])
-                    <li class="nav-section-label">@lang('menu.operations')</li>
 
                     @can('ver dashboard')
                         <li class="nav-item">
@@ -104,9 +102,7 @@
                     @endcan
                 @endcanany
 
-                {{-- CATÁLOGO --}}
                 @canany(['ver productos', 'ver categorias', 'ver inventario', 'ver compras'])
-                    <li class="nav-section-label">@lang('menu.catalog')</li>
 
                     @can('ver productos')
                         <li class="nav-item">
@@ -156,9 +152,7 @@
                     @endcan
                 @endcanany
 
-                {{-- GESTIÓN --}}
                 @canany(['ver reportes', 'ver usuarios', 'ver clientes', 'ver proveedores'])
-                    <li class="nav-section-label">@lang('menu.management')</li>
 
                     @can('ver reportes')
                         <li class="nav-item">
@@ -227,9 +221,7 @@
                     @endcanany
                 @endcanany
 
-                {{-- CONFIGURACIÓN --}}
                 @can('ver configuracion')
-                    <li class="nav-section-label">@lang('menu.configuration')</li>
                     <li class="nav-item {{ request()->routeIs('configuracion.*') || request()->routeIs('facturas.probar-electronica') || request()->routeIs('facturas.procesar-prueba-electronica') ? 'menu-open' : '' }}">
                         <a href="#"
                            class="nav-link {{ request()->routeIs('configuracion.*') || request()->routeIs('facturas.probar-electronica') || request()->routeIs('facturas.procesar-prueba-electronica') ? 'active' : '' }}">

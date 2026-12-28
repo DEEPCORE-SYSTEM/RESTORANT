@@ -12,6 +12,11 @@ function escapeHtml(value) {
         .replace(/'/g, "&#039;");
 }
 
+function formatQty(qty) {
+    const n = parseFloat(qty || 0);
+    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, "");
+}
+
 class CajaSoundPlayer {
     constructor() {
         this.audioCtx = null;
@@ -51,14 +56,15 @@ class CajaSoundPlayer {
                 osc.stop(start + 0.24);
             });
         } catch (_err) {
-            // AudioContext bloqueado por política del navegador antes de interacción del usuario
+            // AudioContext bloqueado antes de interacción del usuario
         }
     }
 }
 
-class CajaRealtimeClient {
+class AppRealtimeClient {
     constructor(config) {
         this.config = config;
+        this.isCaja = Boolean(config.permissions?.verCaja);
         this.lastEventId = 0;
         this.noLeidas = 0;
         this.notificaciones = [];
@@ -72,13 +78,15 @@ class CajaRealtimeClient {
         this.eventSource = null;
         this.pollTimer = null;
         this.sseFailures = 0;
-        this.mode = "idle"; // 'sse' | 'poll' | 'idle'
+        this.mode = "idle";
         this.sound = new CajaSoundPlayer();
         this.localChannel = null;
     }
 
     async init() {
-        this.bindUiHandlers();
+        if (this.isCaja) {
+            this.bindUiHandlers();
+        }
         await this.bootstrap();
         this.connectEchoIfAvailable();
         this.connectLocalBroadcastChannel();
@@ -94,25 +102,31 @@ class CajaRealtimeClient {
 
     async bootstrap() {
         try {
-            const { data } = await axios.get(this.config.routes.index, {
+            const url = this.isCaja
+                ? this.config.routes.index
+                : this.config.routes.realtimeEventos;
+
+            const { data } = await axios.get(url, {
                 headers: { Accept: "application/json" },
             });
 
             if (!data?.success) return;
 
             this.lastEventId = Number(data.last_event_id || 0);
-            this.noLeidas = Number(data.no_leidas || 0);
-            this.notificaciones = Array.isArray(data.notificaciones)
-                ? data.notificaciones
-                : [];
             if (data.config) {
                 this.settings = { ...this.settings, ...data.config };
             }
 
-            this.notificaciones.forEach((n) => this.rememberProcessed(n));
-            this.renderAll();
+            if (this.isCaja) {
+                this.noLeidas = Number(data.no_leidas || 0);
+                this.notificaciones = Array.isArray(data.notificaciones)
+                    ? data.notificaciones
+                    : [];
+                this.notificaciones.forEach((n) => this.rememberProcessed(n));
+                this.renderAll();
+            }
         } catch (error) {
-            console.warn("Error inicializando notificaciones de caja:", error);
+            console.warn("Error inicializando sincronización en tiempo real:", error);
         }
     }
 
@@ -125,7 +139,9 @@ class CajaRealtimeClient {
         this.stopPollingFallback();
         this.closeEventSource();
 
-        const url = new URL(this.config.routes.stream, window.location.origin);
+        const streamBase =
+            this.config.routes.realtimeStream || this.config.routes.stream;
+        const url = new URL(streamBase, window.location.origin);
         url.searchParams.set("last_event_id", String(this.lastEventId));
 
         this.setConnectionState("connecting");
@@ -142,14 +158,17 @@ class CajaRealtimeClient {
                 this.setConnectionState("connected");
             };
 
-            es.addEventListener("caja.notificacion", (event) => {
+            const onRealtimeMessage = (event) => {
                 try {
                     const payload = JSON.parse(event.data);
                     this.handleIncomingEvent(payload, "sse");
                 } catch (err) {
                     console.warn("Payload SSE inválido:", err);
                 }
-            });
+            };
+
+            es.addEventListener("app.realtime", onRealtimeMessage);
+            es.addEventListener("caja.notificacion", onRealtimeMessage);
 
             es.onerror = () => {
                 this.sseFailures += 1;
@@ -185,7 +204,11 @@ class CajaRealtimeClient {
 
     async pollOnce() {
         try {
-            const { data } = await axios.get(this.config.routes.index, {
+            const url = this.isCaja
+                ? this.config.routes.index
+                : this.config.routes.realtimeEventos;
+
+            const { data } = await axios.get(url, {
                 params: { after_id: this.lastEventId },
                 headers: { Accept: "application/json" },
             });
@@ -209,12 +232,12 @@ class CajaRealtimeClient {
                 );
             }
 
-            if (typeof data.no_leidas === "number") {
+            if (this.isCaja && typeof data.no_leidas === "number") {
                 this.noLeidas = data.no_leidas;
                 this.renderBadges();
             }
         } catch (error) {
-            console.warn("Error en polling de notificaciones de caja:", error);
+            console.warn("Error en polling incremental:", error);
         }
     }
 
@@ -224,14 +247,22 @@ class CajaRealtimeClient {
         }
 
         try {
-            window.Echo.private("caja.notificaciones").listen(
-                ".caja.notificacion",
-                (payload) => {
+            const channels = [];
+            if (this.isCaja) channels.push("caja.notificaciones");
+            if (this.config.permissions?.verMesas)
+                channels.push("mesas.actualizaciones");
+            if (this.config.permissions?.verCocina)
+                channels.push("cocina.comandas");
+            if (this.config.permissions?.verBarra)
+                channels.push("barra.comandas");
+
+            channels.forEach((ch) => {
+                window.Echo.private(ch).listen(".caja.notificacion", (payload) => {
                     this.handleIncomingEvent(payload, "echo");
-                }
-            );
+                });
+            });
         } catch (error) {
-            console.warn("Echo no pudo suscribirse a caja.notificaciones:", error);
+            console.warn("Echo no pudo suscribirse:", error);
         }
     }
 
@@ -293,7 +324,7 @@ class CajaRealtimeClient {
 
         const esAlertaVisible = Boolean(evento.mostrar_alerta);
 
-        if (esAlertaVisible) {
+        if (this.isCaja && esAlertaVisible) {
             this.notificaciones.unshift(evento);
             if (this.notificaciones.length > MAX_FEED_ITEMS) {
                 this.notificaciones.length = MAX_FEED_ITEMS;
@@ -305,17 +336,31 @@ class CajaRealtimeClient {
             this.triggerAlertFeedback(evento);
         }
 
+        // Evento global para todos los módulos (Mesas, POS, Cocina, Barra, Caja, Pago, Dashboard)
         window.dispatchEvent(
-            new CustomEvent("caja:notificacion", {
+            new CustomEvent("app:realtime", {
                 detail: { evento, source },
             })
         );
+
+        // Evento retrocompatible para widgets de Caja
+        if (this.isCaja) {
+            window.dispatchEvent(
+                new CustomEvent("caja:notificacion", {
+                    detail: { evento, source },
+                })
+            );
+        }
+    }
+
+    playNotificationSound(prioridad = "normal") {
+        if (this.settings.sonido_notificacion) {
+            this.sound.play(prioridad);
+        }
     }
 
     triggerAlertFeedback(evento) {
-        if (this.settings.sonido_notificacion) {
-            this.sound.play(evento.prioridad || "normal");
-        }
+        this.playNotificationSound(evento.prioridad || "normal");
 
         if (typeof window.showToast === "function") {
             const toastType =
@@ -372,6 +417,7 @@ class CajaRealtimeClient {
     }
 
     renderAll() {
+        if (!this.isCaja) return;
         this.renderBadges();
         this.renderHeaderDropdown();
         this.renderLivePanel();
@@ -467,6 +513,31 @@ class CajaRealtimeClient {
             .join("");
     }
 
+    buildLiveItemsBreakdown(pedido) {
+        const items = pedido?.detalles || pedido?.resumen_items || [];
+        if (!Array.isArray(items) || items.length === 0) return "";
+
+        const chips = items
+            .slice(0, 6)
+            .map((it) => {
+                const precio =
+                    it.subtotal_neto !== undefined
+                        ? ` · S/.${parseFloat(it.subtotal_neto).toFixed(2)}`
+                        : "";
+                return `<span class="caja-live-item-chip">
+                    <strong>${formatQty(it.cantidad)}x</strong> ${escapeHtml(it.nombre)}${precio}
+                </span>`;
+            })
+            .join("");
+
+        const extra =
+            items.length > 6
+                ? `<span class="caja-live-item-chip text-muted">+${items.length - 6} más</span>`
+                : "";
+
+        return `<div class="caja-live-items-chips mt-2">${chips}${extra}</div>`;
+    }
+
     renderLivePanel() {
         const container = document.getElementById("cajaComandasVivoList");
         if (!container) return;
@@ -527,6 +598,7 @@ class CajaRealtimeClient {
                                 <div>
                                     <div class="font-weight-bold">${escapeHtml(n.titulo)}</div>
                                     <div class="text-muted small">${escapeHtml(n.mensaje)}</div>
+                                    ${this.buildLiveItemsBreakdown(pedido)}
                                 </div>
                             </div>
                             <div class="text-right ml-2 flex-shrink-0">
@@ -552,6 +624,7 @@ class CajaRealtimeClient {
     }
 
     async markAsRead(notifId) {
+        if (!this.isCaja) return;
         const id = Number(notifId);
         if (!id) return;
 
@@ -570,11 +643,12 @@ class CajaRealtimeClient {
                 this.renderBadges();
             }
         } catch (_err) {
-            // No bloquear navegación si falla el marcado
+            // No bloquear navegación
         }
     }
 
     async markAllAsRead() {
+        if (!this.isCaja) return;
         this.notificaciones.forEach((n) => {
             n.leida = true;
         });
@@ -645,7 +719,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    const client = new CajaRealtimeClient(window.CAJA_REALTIME_CONFIG);
+    const client = new AppRealtimeClient(window.CAJA_REALTIME_CONFIG);
     window.CajaRealtime = client;
+    window.AppRealtime = client;
     client.init();
 });

@@ -6,9 +6,14 @@
                 <i class="fas fa-receipt mr-2"></i>
                 @lang('caja.order_summary')
             </h3>
-            <span class="badge badge-light badge-pill d-md-none font-weight-bold px-2 py-1">
-                S/.{{ number_format($pedido->total, 2) }}
-            </span>
+            <div class="d-flex align-items-center">
+                <span class="badge badge-{{ $pedido->badge_class }} mr-2" id="pagoPedidoEstadoBadge">
+                    {{ $pedido->estado_formateado }}
+                </span>
+                <span class="badge badge-light badge-pill d-md-none font-weight-bold px-2 py-1">
+                    S/.{{ number_format($pedido->total, 2) }}
+                </span>
+            </div>
         </div>
         <div class="card-body">
             <div class="row mb-3">
@@ -65,7 +70,7 @@
                 </div>
             </div>
 
-            <div class="card card-primary collapsed-card">
+            <div class="card card-primary mb-0">
                 <div class="card-header">
                     <h3 class="card-title">
                         <i class="fas fa-list mr-2"></i>
@@ -75,11 +80,11 @@
                     </h3>
                     <div class="card-tools">
                         <button type="button" class="btn btn-tool" data-card-widget="collapse">
-                            <i class="fas fa-plus"></i>
+                            <i class="fas fa-minus"></i>
                         </button>
                     </div>
                 </div>
-                <div class="card-body" id="seccionItemsPedido" style="display: none;">
+                <div class="card-body" id="seccionItemsPedido">
                     <div class="table-responsive">
                         <table class="table table-sm table-striped table-hover">
                             <thead class="thead-light">
@@ -97,10 +102,27 @@
                             <tbody>
                                 @foreach ($pedido->detalles as $detalle)
                                     <tr data-detalle-id="{{ $detalle->id }}" class="item-row">
+                                        @php
+                                            $enviado = $detalle->detallesComanda->isNotEmpty();
+                                            $estadoItem = $detalle->estado ?: ($enviado ? 'pendiente' : 'sin_enviar');
+                                            $estadoBadgeMap = [
+                                                'listo' => ['success', __('mesas.ready')],
+                                                'preparando' => ['warning', __('caja.preparing')],
+                                                'pendiente' => ['info', __('caja.pending')],
+                                                'sin_enviar' => ['secondary', __('pedidos.draft') ?? 'Borrador'],
+                                            ];
+                                            [$itemBadgeClass, $itemEstadoTexto] = $estadoBadgeMap[$estadoItem] ?? ['secondary', ucfirst($estadoItem)];
+                                        @endphp
                                         <td>
-                                            <div class="font-weight-bold">{{ $detalle->producto->nombre }}</div>
+                                            <div class="d-flex align-items-center flex-wrap">
+                                                <span class="font-weight-bold mr-2">{{ $detalle->producto->nombre }}</span>
+                                                <span class="badge badge-{{ $itemBadgeClass }} badge-sm js-detalle-estado-badge"
+                                                    data-detalle-estado-id="{{ $detalle->id }}">
+                                                    {{ $itemEstadoTexto }}
+                                                </span>
+                                            </div>
                                             @if ($detalle->observaciones)
-                                                <small class="text-info">
+                                                <small class="text-info d-block">
                                                     <i class="fas fa-info-circle"></i> {{ $detalle->observaciones }}
                                                 </small>
                                             @endif

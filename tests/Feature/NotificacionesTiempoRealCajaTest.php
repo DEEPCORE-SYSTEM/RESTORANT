@@ -291,11 +291,13 @@ class NotificacionesTiempoRealCajaTest extends TestCase
 
         $tipos = array_column($resIncremental->json('eventos'), 'tipo');
         $this->assertSame([
+            NotificacionCaja::TIPO_DETALLE_LISTO,
+            NotificacionCaja::TIPO_COMANDA_COMPLETA,
             NotificacionCaja::TIPO_PEDIDO_LISTO,
             NotificacionCaja::TIPO_CUENTA_SOLICITADA,
         ], $tipos);
 
-        $ultimoEvento = $resIncremental->json('eventos.1');
+        $ultimoEvento = $resIncremental->json('eventos.3');
         $this->assertTrue($ultimoEvento['payload']['mesa']['pedido_activo']['puede_pagar']);
         $this->assertSame('pagando', $ultimoEvento['payload']['mesa']['estado']);
 
@@ -390,5 +392,120 @@ class NotificacionesTiempoRealCajaTest extends TestCase
         // Cajero sí tiene acceso
         $this->actingAs($this->cajero)->getJson(route('caja.notificaciones.index'))->assertOk();
         $this->actingAs($this->cajero)->getJson(route('caja.mesas-estado'))->assertOk();
+        $this->actingAs($this->cajero)->getJson(route('caja.resumen-vivo'))->assertOk();
+    }
+
+    public function test_desglose_de_productos_visible_en_pago_y_sincronizado_en_caja(): void
+    {
+        $this->actingAs($this->mesero)->postJson(route('mesas.abrir', $this->mesa))->assertOk();
+        $pedido = Pedido::where('mesa_id', $this->mesa->id)->firstOrFail();
+
+        $this->actingAs($this->mesero)->postJson(route('pedidos.agregar-producto', $pedido), [
+            'producto_id' => $this->productoCocina->id,
+            'cantidad' => 2,
+        ])->assertOk();
+
+        $this->actingAs($this->mesero)->postJson(route('pedidos.agregar-producto', $pedido), [
+            'producto_id' => $this->productoBarra->id,
+            'cantidad' => 1,
+        ])->assertOk();
+
+        $this->actingAs($this->mesero)->postJson(route('pedidos.enviar-cocina', $pedido))->assertOk();
+
+        // Marcar todo listo para poder entrar a caja.pago
+        foreach ($pedido->comandas()->with('detalles')->get() as $comanda) {
+            $ruta = $comanda->tipo === 'barra' ? 'barra.marcar-listo' : 'cocina.marcar-listo';
+            foreach ($comanda->detalles as $dc) {
+                $this->actingAs($this->cocinero)->post(route($ruta, $dc))->assertRedirect();
+            }
+        }
+        $this->actingAs($this->mesero)->post(route('pedidos.solicitar-cuenta', $pedido))->assertRedirect();
+
+        // 1. Vista de pago muestra desglose expandido (sin display:none) y lista los productos
+        $respPago = $this->actingAs($this->cajero)->get(route('caja.pago', $pedido));
+        $respPago->assertOk();
+        $respPago->assertSee('id="seccionItemsPedido"', false);
+        $respPago->assertDontSee('id="seccionItemsPedido" style="display: none;"', false);
+        $respPago->assertSee('Pizza Pepperoni');
+        $respPago->assertSee('Chicha Morada');
+
+        // 2. Vista caja/index muestra el desglose de productos dentro de la tarjeta de mesa
+        $respCaja = $this->actingAs($this->cajero)->get(route('caja.index'));
+        $respCaja->assertOk();
+        $respCaja->assertSee('caja-mesa-desglose');
+        $respCaja->assertSee('Pizza Pepperoni');
+        $respCaja->assertSee('Chicha Morada');
+
+        // 3. Snapshot JSON de mesas-estado incluye detalles con precios y estado
+        $this->actingAs($this->cajero)
+            ->getJson(route('caja.mesas-estado'))
+            ->assertOk()
+            ->assertJsonPath('mesas.0.pedido_activo.detalles.0.nombre', 'Pizza Pepperoni')
+            ->assertJsonPath('mesas.0.pedido_activo.detalles.0.estado', 'listo')
+            ->assertJsonPath('mesas.0.pedido_activo.detalles.1.nombre', 'Chicha Morada');
+    }
+
+    public function test_stream_multimodulo_filtra_eventos_por_rol_y_actualiza_kds_mesero_y_resumen_caja(): void
+    {
+        // Invitado no accede al bus global
+        $this->get(route('realtime.stream'))->assertRedirect(route('login'));
+        $this->get(route('realtime.eventos'))->assertRedirect(route('login'));
+
+        $this->actingAs($this->mesero)->postJson(route('mesas.abrir', $this->mesa))->assertOk();
+        $pedido = Pedido::where('mesa_id', $this->mesa->id)->firstOrFail();
+
+        $this->actingAs($this->mesero)->postJson(route('pedidos.agregar-producto', $pedido), [
+            'producto_id' => $this->productoCocina->id,
+            'cantidad' => 1,
+        ])->assertOk();
+
+        $this->actingAs($this->mesero)->postJson(route('pedidos.enviar-cocina', $pedido))->assertOk();
+
+        $detalleComanda = $pedido->comandas()->firstOrFail()->detalles()->firstOrFail();
+        $this->actingAs($this->cocinero)->post(route('cocina.marcar-preparando', $detalleComanda))->assertRedirect();
+        $this->actingAs($this->cocinero)->post(route('cocina.marcar-listo', $detalleComanda))->assertRedirect();
+
+        // Cajero registra un gasto -> solo debe aparecer a roles con caja/dashboard
+        $this->actingAs($this->cajero)->postJson(route('gastos.store'), [
+            'monto' => 15.00,
+            'descripcion' => 'Hielo para barra',
+            'categoria' => 'cocina',
+            'fecha' => now()->toDateString(),
+        ])->assertOk();
+
+        // Mesero consulta /realtime/eventos: recibe eventos KDS y pedido, NO gastos
+        $resMesero = $this->actingAs($this->mesero)
+            ->getJson(route('realtime.eventos', ['after_id' => 0]))
+            ->assertOk();
+        $tiposMesero = array_column($resMesero->json('eventos'), 'tipo');
+        $this->assertContains(NotificacionCaja::TIPO_DETALLE_PREPARANDO, $tiposMesero);
+        $this->assertContains(NotificacionCaja::TIPO_DETALLE_LISTO, $tiposMesero);
+        $this->assertContains(NotificacionCaja::TIPO_COMANDA_COMPLETA, $tiposMesero);
+        $this->assertContains(NotificacionCaja::TIPO_PEDIDO_LISTO, $tiposMesero);
+        $this->assertNotContains(NotificacionCaja::TIPO_GASTO_ACTUALIZADO, $tiposMesero);
+
+        // Cocina consulta /realtime/stream: recibe comandas de cocina, NO gastos ni cuentas solicitadas
+        $sseCocina = $this->actingAs($this->cocinero)
+            ->get(route('realtime.stream', ['last_event_id' => 0, 'once' => 1]))
+            ->assertOk();
+        $contenidoCocina = $sseCocina->streamedContent();
+        $this->assertStringContainsString('event: app.realtime', $contenidoCocina);
+        $this->assertStringContainsString('comanda_generada', $contenidoCocina);
+        $this->assertStringNotContainsString('gasto_actualizado', $contenidoCocina);
+
+        // Cajero recibe gastos y resumen-vivo refleja el gasto en tiempo real
+        $resCajero = $this->actingAs($this->cajero)
+            ->getJson(route('realtime.eventos', ['after_id' => 0]))
+            ->assertOk();
+        $this->assertContains(
+            NotificacionCaja::TIPO_GASTO_ACTUALIZADO,
+            array_column($resCajero->json('eventos'), 'tipo')
+        );
+
+        $this->actingAs($this->cajero)
+            ->getJson(route('caja.resumen-vivo'))
+            ->assertOk()
+            ->assertJsonPath('caja_abierta', true)
+            ->assertJsonPath('total_gastos', 15);
     }
 }

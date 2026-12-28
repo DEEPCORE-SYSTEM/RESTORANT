@@ -2,6 +2,7 @@
 
 namespace App\Services\Pedido;
 
+use App\Events\PedidoActualizado;
 use App\Models\DetallePedido;
 use App\Models\Gasto;
 use App\Models\Pedido;
@@ -40,8 +41,17 @@ class CorreccionPedidoService
                 "Producto agregado a pedido pagado #{$pedido->id}. Producto: {$producto->nombre}, Cantidad: {$cantidad}. Motivo: {$motivo}"
             );
 
+            $pedidoFresh = $pedido->fresh(['detalles', 'pagos']);
+            $emisorId = Auth::id();
+            DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoFresh,
+                'correccion_agregar',
+                ['mesa_id' => $pedidoFresh->mesa_id, 'mensaje' => "Pedido pagado #{$pedidoFresh->id} corregido"],
+                $emisorId
+            ));
+
             return [
-                'pedido' => $pedido->fresh(['detalles', 'pagos']),
+                'pedido' => $pedidoFresh,
                 'mensaje' => 'Producto agregado correctamente. El pedido fue actualizado.'
             ];
         });
@@ -90,6 +100,15 @@ class CorreccionPedidoService
                 $pedido->id,
                 "Producto eliminado de pedido pagado #{$pedido->id}. Producto: {$producto->nombre}, Cantidad: {$cantidad}, Monto: {$montoADevolver}. Motivo: {$motivo}. Devolver dinero: " . ($devolverDinero ? 'Sí' : 'No')
             );
+
+            $pedidoSnap = $pedido->fresh();
+            $emisorId = Auth::id();
+            DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnap,
+                'correccion_eliminar',
+                ['mesa_id' => $pedidoSnap->mesa_id, 'mensaje' => "Producto eliminado de pedido pagado #{$pedidoSnap->id}"],
+                $emisorId
+            ));
         }, 3);
     }
 
@@ -150,6 +169,15 @@ class CorreccionPedidoService
                 $lockedPedido->id,
                 "Pedido pagado #{$pedidoId} anulado. Monto: {$montoTotal}. Motivo: {$motivo}. Devolver dinero: " . ($devolverDinero ? 'Sí' : 'No')
             );
+
+            $pedidoSnap = $lockedPedido->fresh();
+            $emisorId = Auth::id();
+            DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnap,
+                'pedido_anulado',
+                ['mesa_id' => $pedidoSnap->mesa_id, 'mensaje' => "Pedido pagado #{$pedidoId} anulado"],
+                $emisorId
+            ));
         }, 3);
     }
 

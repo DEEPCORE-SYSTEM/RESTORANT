@@ -39,4 +39,60 @@
 
 @push('scripts')
     @include('caja.partials.scripts-pago')
+    <script>
+        (function() {
+            const currentPedidoId = {{ $pedido->id }};
+            const estadoBadges = {
+                listo: { cls: 'badge-success', text: @json(__('mesas.ready')) },
+                preparando: { cls: 'badge-warning', text: @json(__('caja.preparing')) },
+                pendiente: { cls: 'badge-info', text: @json(__('caja.pending')) },
+                sin_enviar: { cls: 'badge-secondary', text: 'Borrador' }
+            };
+
+            window.addEventListener('app:realtime', (customEvent) => {
+                const evento = customEvent.detail?.evento;
+                if (!evento || Number(evento.pedido_id) !== currentPedidoId) return;
+
+                const pedido = evento.payload?.pedido;
+                if (pedido) {
+                    const badgeEl = document.getElementById('pagoPedidoEstadoBadge');
+                    if (badgeEl && pedido.estado_formateado) {
+                        badgeEl.textContent = pedido.estado_formateado;
+                        badgeEl.className = `badge badge-${pedido.badge_class || 'info'} mr-2`;
+                    }
+
+                    if (Array.isArray(pedido.detalles)) {
+                        pedido.detalles.forEach((det) => {
+                            const itemBadge = document.querySelector(`.js-detalle-estado-badge[data-detalle-estado-id="${det.id}"]`);
+                            if (itemBadge) {
+                                const meta = estadoBadges[det.estado] || { cls: 'badge-secondary', text: det.estado };
+                                itemBadge.className = `badge ${meta.cls} badge-sm js-detalle-estado-badge`;
+                                itemBadge.textContent = meta.text;
+                            }
+                        });
+                    }
+                }
+
+                if (evento.tipo === 'pedido_cancelado') {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('El pedido fue cancelado. Volviendo a caja...', 'error');
+                    }
+                    window.setTimeout(() => {
+                        window.location.href = '{{ route('caja.index') }}';
+                    }, 1200);
+                    return;
+                }
+
+                if (['comanda_generada', 'pedido_actualizado'].includes(evento.tipo)) {
+                    const accion = evento.payload?.accion || '';
+                    if (['producto_agregado', 'cantidad_actualizada', 'producto_eliminado', 'descuento_aplicado', 'descuento_linea_aplicado', 'comanda_generada'].includes(accion)) {
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('El pedido fue actualizado en vivo. Refrescando desglose...', 'info');
+                        }
+                        window.setTimeout(() => window.location.reload(), 900);
+                    }
+                }
+            });
+        })();
+    </script>
 @endpush

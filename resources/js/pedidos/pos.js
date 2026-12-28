@@ -605,6 +605,69 @@ if (config) {
         },
     };
 
+    const RealtimePosSync = {
+        estadoMeta: {
+            listo: { cls: "badge-success", icon: "fa-check-circle", text: "Listo" },
+            preparando: { cls: "badge-warning", icon: "fa-fire", text: "Preparando" },
+            pendiente: { cls: "badge-info", icon: "fa-clock", text: "Enviado" },
+        },
+        init() {
+            window.addEventListener("app:realtime", (customEvent) => {
+                const evento = customEvent.detail?.evento;
+                if (!evento) return;
+
+                if (evento.tipo === "caja_cerrada") {
+                    Utils.showToast("La caja ha sido cerrada.", "warning");
+                    Utils.reloadPage(900);
+                    return;
+                }
+
+                if (Number(evento.pedido_id) !== Number(pedidoId)) {
+                    return;
+                }
+
+                const pedido = evento.payload?.pedido;
+                if (pedido) {
+                    const headerBadge = document.querySelector(".pos-header-badge .badge");
+                    if (headerBadge && pedido.estado_formateado) {
+                        headerBadge.textContent = pedido.estado_formateado;
+                        headerBadge.className = `badge badge-${pedido.badge_class || "info"} badge-lg px-2 px-md-3 py-2`;
+                    }
+
+                    if (pedido.total !== undefined) {
+                        const formatted = `${config.currencySymbol}${parseFloat(pedido.total).toFixed(2)}`;
+                        const totalHeader = document.querySelector(".pos-total-text");
+                        const totalMobile = document.querySelector(".pos-mobile-cart-total");
+                        if (totalHeader) totalHeader.textContent = formatted;
+                        if (totalMobile) totalMobile.textContent = formatted;
+                    }
+
+                    if (Array.isArray(pedido.detalles)) {
+                        pedido.detalles.forEach((det) => {
+                            const badge = document.querySelector(
+                                `.js-pos-detalle-estado[data-pos-detalle-estado="${det.id}"]`
+                            );
+                            if (badge && this.estadoMeta[det.estado]) {
+                                const m = this.estadoMeta[det.estado];
+                                badge.className = `badge ${m.cls} badge-sm mt-1 js-pos-detalle-estado`;
+                                badge.innerHTML = `<i class="fas ${m.icon} mr-1"></i>${m.text}`;
+                            }
+                        });
+                    }
+
+                    if (pedido.estado && pedido.estado !== pedidoEstado) {
+                        Utils.reloadPage(400);
+                        return;
+                    }
+                }
+
+                if (["pedido_listo", "cuenta_solicitada", "pago_completado", "pedido_cancelado"].includes(evento.tipo)) {
+                    Utils.reloadPage(400);
+                }
+            });
+        },
+    };
+
     const initPosPage = () => {
         ProductFilter.init();
         ProductManager.init();
@@ -615,6 +678,7 @@ if (config) {
         StatusPoller.init();
         MobileCartDrawer.init();
         LocalRealtimeHint.init();
+        RealtimePosSync.init();
     };
 
     document.addEventListener("DOMContentLoaded", initPosPage);

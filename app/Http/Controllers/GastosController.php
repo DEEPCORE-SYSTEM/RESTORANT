@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Gasto;
+use App\Models\NotificacionCaja;
 use App\Models\TurnoCaja;
 use App\Services\AuditoriaService;
+use App\Services\Notificacion\NotificacionCajaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class GastosController extends Controller
 {
@@ -118,6 +121,24 @@ class GastosController extends Controller
                 ]
             );
 
+            $gastoId = $gasto->id;
+            $turnoId = $gasto->turno_caja_id;
+            $monto = (float) $gasto->monto;
+            $desc = (string) $gasto->descripcion;
+            $emisorId = Auth::id();
+            DB::afterCommit(fn () => app(NotificacionCajaService::class)->registrarIdempotente(
+                "gasto_creado:{$gastoId}",
+                [
+                    'tipo' => NotificacionCaja::TIPO_GASTO_ACTUALIZADO,
+                    'turno_caja_id' => $turnoId,
+                    'emisor_id' => $emisorId,
+                    'titulo' => 'Gasto registrado',
+                    'mensaje' => sprintf('%s · S/. %s', $desc, number_format($monto, 2)),
+                    'mostrar_alerta' => false,
+                    'payload' => ['accion' => 'gasto_creado', 'gasto_id' => $gastoId, 'monto' => $monto],
+                ]
+            ));
+
             return $gasto;
         }, 3);
 
@@ -210,6 +231,25 @@ class GastosController extends Controller
                     'categoria' => $gasto->categoria,
                 ]
             );
+
+            $gastoId = $gasto->id;
+            $turnoId = $gasto->turno_caja_id;
+            $monto = (float) $gasto->monto;
+            $desc = (string) $gasto->descripcion;
+            $emisorId = Auth::id();
+            $uuid = Str::uuid()->toString();
+            DB::afterCommit(fn () => app(NotificacionCajaService::class)->registrarIdempotente(
+                "gasto_actualizado:{$gastoId}:{$uuid}",
+                [
+                    'tipo' => NotificacionCaja::TIPO_GASTO_ACTUALIZADO,
+                    'turno_caja_id' => $turnoId,
+                    'emisor_id' => $emisorId,
+                    'titulo' => 'Gasto actualizado',
+                    'mensaje' => sprintf('%s · S/. %s', $desc, number_format($monto, 2)),
+                    'mostrar_alerta' => false,
+                    'payload' => ['accion' => 'gasto_actualizado', 'gasto_id' => $gastoId, 'monto' => $monto],
+                ]
+            ));
         }, 3);
 
         if (! $permitido) {
@@ -270,7 +310,24 @@ class GastosController extends Controller
                 null
             );
 
+            $gastoId = $locked->id;
+            $turnoId = $locked->turno_caja_id;
+            $desc = (string) $locked->descripcion;
+            $emisorId = Auth::id();
             $locked->delete();
+
+            DB::afterCommit(fn () => app(NotificacionCajaService::class)->registrarIdempotente(
+                "gasto_eliminado:{$gastoId}",
+                [
+                    'tipo' => NotificacionCaja::TIPO_GASTO_ACTUALIZADO,
+                    'turno_caja_id' => $turnoId,
+                    'emisor_id' => $emisorId,
+                    'titulo' => 'Gasto eliminado',
+                    'mensaje' => "Gasto eliminado: {$desc}",
+                    'mostrar_alerta' => false,
+                    'payload' => ['accion' => 'gasto_eliminado', 'gasto_id' => $gastoId],
+                ]
+            ));
         }, 3);
 
         if (! $permitido) {

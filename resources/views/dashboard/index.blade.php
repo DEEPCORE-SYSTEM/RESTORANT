@@ -783,6 +783,21 @@
 
             loadDashboardMetrics();
             setInterval(loadDashboardMetrics, 300000);
+
+            let dashboardSyncTimer = null;
+            window.addEventListener('app:realtime', function(customEvent) {
+                const evento = customEvent.detail?.evento;
+                if (!evento) return;
+
+                if (['comanda_generada', 'pago_completado', 'pago_parcial', 'gasto_actualizado', 'pedido_cancelado', 'caja_abierta', 'caja_cerrada'].includes(evento.tipo)) {
+                    clearTimeout(dashboardSyncTimer);
+                    dashboardSyncTimer = setTimeout(() => {
+                        if (!document.hidden) {
+                            loadDashboardMetrics();
+                        }
+                    }, 1200);
+                }
+            });
         });
     </script>
 @endpush

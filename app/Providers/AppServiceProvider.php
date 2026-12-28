@@ -84,5 +84,30 @@ class AppServiceProvider extends ServiceProvider
             \App\Events\PagoParcial::class,
             [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handlePagoParcial']
         );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\DetalleComandaMarcadoPreparando::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handleDetallePreparando']
+        );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\DetalleComandaMarcadoListo::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handleDetalleListo']
+        );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\ComandaCompletada::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handleComandaCompletada']
+        );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\CajaAbierta::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handleCajaAbierta']
+        );
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\CajaCerrada::class,
+            [\App\Listeners\RegistrarNotificacionCajaListener::class, 'handleCajaCerrada']
+        );
     }
 }

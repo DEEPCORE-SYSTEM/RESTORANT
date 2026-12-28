@@ -2,8 +2,13 @@
 
 namespace App\Listeners;
 
+use App\Events\CajaAbierta;
+use App\Events\CajaCerrada;
+use App\Events\ComandaCompletada;
 use App\Events\ComandaGenerada;
 use App\Events\CuentaSolicitada;
+use App\Events\DetalleComandaMarcadoListo;
+use App\Events\DetalleComandaMarcadoPreparando;
 use App\Events\PagoCompletado;
 use App\Events\PagoParcial;
 use App\Events\PedidoActualizado;
@@ -272,6 +277,163 @@ class RegistrarNotificacionCajaListener
                 'mesa' => $this->notificacionService->construirSnapshotMesa($pedido->mesa, $pedido),
             ],
         ]);
+    }
+
+    public function handleDetallePreparando(DetalleComandaMarcadoPreparando $event): void
+    {
+        $detalleComanda = $event->detalleComanda->fresh(['comanda.pedido.mesa', 'detallePedido.producto']);
+        $pedido = $detalleComanda?->comanda?->pedido;
+        if (! $detalleComanda || ! $pedido) {
+            return;
+        }
+
+        $productoNombre = $detalleComanda->detallePedido?->producto?->nombre ?? 'Producto';
+        $origen = $this->formatearOrigenPedido($pedido);
+
+        $this->notificacionService->registrarIdempotente(
+            "detalle_preparando:dc:{$detalleComanda->id}",
+            [
+                'tipo' => NotificacionCaja::TIPO_DETALLE_PREPARANDO,
+                'canal' => NotificacionCaja::CANAL_CAJA,
+                'prioridad' => 'baja',
+                'pedido_id' => $pedido->id,
+                'mesa_id' => $pedido->mesa_id,
+                'comanda_id' => $detalleComanda->comanda_id,
+                'emisor_id' => Auth::id(),
+                'titulo' => "En preparación · {$origen}",
+                'mensaje' => "{$productoNombre} en preparación ({$event->tipoComanda})",
+                'mostrar_alerta' => false,
+                'payload' => [
+                    'accion' => 'detalle_comanda_preparando',
+                    'tipo_comanda' => $event->tipoComanda,
+                    'detalle_comanda_id' => $detalleComanda->id,
+                    'detalle_pedido_id' => $detalleComanda->detalle_pedido_id,
+                    'estado_detalle' => 'preparando',
+                    'pedido' => $this->notificacionService->construirSnapshotPedido($pedido),
+                    'mesa' => $this->notificacionService->construirSnapshotMesa($pedido->mesa, $pedido),
+                ],
+            ]
+        );
+    }
+
+    public function handleDetalleListo(DetalleComandaMarcadoListo $event): void
+    {
+        $detalleComanda = $event->detalleComanda->fresh(['comanda.pedido.mesa', 'detallePedido.producto']);
+        $pedido = $detalleComanda?->comanda?->pedido;
+        if (! $detalleComanda || ! $pedido) {
+            return;
+        }
+
+        $productoNombre = $detalleComanda->detallePedido?->producto?->nombre ?? 'Producto';
+        $origen = $this->formatearOrigenPedido($pedido);
+
+        $this->notificacionService->registrarIdempotente(
+            "detalle_listo:dc:{$detalleComanda->id}",
+            [
+                'tipo' => NotificacionCaja::TIPO_DETALLE_LISTO,
+                'canal' => NotificacionCaja::CANAL_CAJA,
+                'prioridad' => 'baja',
+                'pedido_id' => $pedido->id,
+                'mesa_id' => $pedido->mesa_id,
+                'comanda_id' => $detalleComanda->comanda_id,
+                'emisor_id' => Auth::id(),
+                'titulo' => "Producto listo · {$origen}",
+                'mensaje' => "{$productoNombre} listo en {$event->tipoComanda}",
+                'mostrar_alerta' => false,
+                'payload' => [
+                    'accion' => 'detalle_comanda_listo',
+                    'tipo_comanda' => $event->tipoComanda,
+                    'detalle_comanda_id' => $detalleComanda->id,
+                    'detalle_pedido_id' => $detalleComanda->detalle_pedido_id,
+                    'estado_detalle' => 'listo',
+                    'pedido' => $this->notificacionService->construirSnapshotPedido($pedido),
+                    'mesa' => $this->notificacionService->construirSnapshotMesa($pedido->mesa, $pedido),
+                ],
+            ]
+        );
+    }
+
+    public function handleComandaCompletada(ComandaCompletada $event): void
+    {
+        $comanda = $event->comanda->fresh(['pedido.mesa']);
+        $pedido = $comanda?->pedido;
+        if (! $comanda || ! $pedido) {
+            return;
+        }
+
+        $origen = $this->formatearOrigenPedido($pedido);
+
+        $this->notificacionService->registrarIdempotente(
+            "comanda_completa:comanda:{$comanda->id}",
+            [
+                'tipo' => NotificacionCaja::TIPO_COMANDA_COMPLETA,
+                'canal' => NotificacionCaja::CANAL_CAJA,
+                'prioridad' => 'baja',
+                'pedido_id' => $pedido->id,
+                'mesa_id' => $pedido->mesa_id,
+                'comanda_id' => $comanda->id,
+                'emisor_id' => Auth::id(),
+                'titulo' => "Comanda #{$comanda->numero_comanda} completa · {$origen}",
+                'mensaje' => "Comanda {$comanda->tipo} #{$comanda->numero_comanda} completada",
+                'mostrar_alerta' => false,
+                'payload' => [
+                    'accion' => 'comanda_completa',
+                    'tipo_comanda' => $comanda->tipo,
+                    'comanda_id' => $comanda->id,
+                    'numero_comanda' => $comanda->numero_comanda,
+                    'pedido' => $this->notificacionService->construirSnapshotPedido($pedido),
+                    'mesa' => $this->notificacionService->construirSnapshotMesa($pedido->mesa, $pedido),
+                ],
+            ]
+        );
+    }
+
+    public function handleCajaAbierta(CajaAbierta $event): void
+    {
+        $turno = $event->turnoCaja;
+
+        $this->notificacionService->registrarIdempotente(
+            "caja_abierta:turno:{$turno->id}",
+            [
+                'tipo' => NotificacionCaja::TIPO_CAJA_ABIERTA,
+                'canal' => NotificacionCaja::CANAL_CAJA,
+                'prioridad' => 'normal',
+                'turno_caja_id' => $turno->id,
+                'emisor_id' => $turno->cajero_id ?? Auth::id(),
+                'titulo' => 'Caja abierta',
+                'mensaje' => sprintf('Turno #%d abierto con S/. %s', $turno->id, number_format((float) $turno->monto_apertura, 2)),
+                'mostrar_alerta' => false,
+                'payload' => [
+                    'accion' => 'caja_abierta',
+                    'turno_caja_id' => $turno->id,
+                    'hay_caja_abierta' => true,
+                ],
+            ]
+        );
+    }
+
+    public function handleCajaCerrada(CajaCerrada $event): void
+    {
+        $turno = $event->turnoCaja;
+
+        $this->notificacionService->registrarIdempotente(
+            "caja_cerrada:turno:{$turno->id}",
+            [
+                'tipo' => NotificacionCaja::TIPO_CAJA_CERRADA,
+                'canal' => NotificacionCaja::CANAL_CAJA,
+                'prioridad' => 'normal',
+                'turno_caja_id' => $turno->id,
+                'emisor_id' => $turno->cajero_id ?? Auth::id(),
+                'titulo' => 'Caja cerrada',
+                'mensaje' => sprintf('Turno #%d cerrado', $turno->id),
+                'mostrar_alerta' => false,
+                'payload' => [
+                    'accion' => 'caja_cerrada',
+                    'turno_caja_id' => $turno->id,
+                    'hay_caja_abierta' => false,
+                ],
+            ]
+        );
     }
 
     private function formatearOrigenPedido(Pedido $pedido): string

@@ -2,9 +2,11 @@
 
 namespace App\Services\Pedido;
 
+use App\Events\PedidoActualizado;
 use App\Models\Pedido;
 use App\Services\AuditoriaService;
 use App\Services\PedidoService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class DescuentoPedidoService
@@ -32,6 +34,18 @@ class DescuentoPedidoService
                 $locked->id,
                 "Descuento de {$descuento} aplicado. Motivo: {$motivo}"
             );
+
+            $pedidoSnap = $locked->fresh();
+            $emisorId = Auth::id();
+            DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnap,
+                'descuento_aplicado',
+                [
+                    'mesa_id' => $pedidoSnap->mesa_id,
+                    'mensaje' => "Descuento aplicado al Pedido #{$pedidoSnap->id}",
+                ],
+                $emisorId
+            ));
         }, 3);
     }
 }

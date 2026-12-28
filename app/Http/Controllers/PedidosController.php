@@ -321,6 +321,18 @@ class PedidosController extends Controller
                 ]);
 
                 $detalle->pedido->calcularTotal();
+
+                $pedidoSnap = $detalle->pedido->fresh();
+                $emisorId = Auth::id();
+                \Illuminate\Support\Facades\DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                    $pedidoSnap,
+                    'descuento_linea_aplicado',
+                    [
+                        'mesa_id' => $pedidoSnap->mesa_id,
+                        'mensaje' => "Descuento de línea aplicado en Pedido #{$pedidoSnap->id}",
+                    ],
+                    $emisorId
+                ));
             });
 
             $detalle->refresh();
@@ -403,6 +415,18 @@ class PedidosController extends Controller
             }
 
             $detalle->pedido->calcularTotal();
+
+            $pedidoSnap = $detalle->pedido->fresh();
+            $emisorId = Auth::id();
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnap,
+                'detalle_actualizado',
+                [
+                    'mesa_id' => $pedidoSnap->mesa_id,
+                    'mensaje' => "Detalle actualizado en Pedido #{$pedidoSnap->id}",
+                ],
+                $emisorId
+            ));
         });
 
         $detalle->refresh();
@@ -441,6 +465,18 @@ class PedidosController extends Controller
             $detalle->update([
                 'observaciones' => $request->observaciones,
             ]);
+
+            $pedidoSnap = $detalle->pedido->fresh();
+            $emisorId = Auth::id();
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => PedidoActualizado::dispatch(
+                $pedidoSnap,
+                'observaciones_actualizadas',
+                [
+                    'mesa_id' => $pedidoSnap->mesa_id,
+                    'mensaje' => "Observaciones actualizadas en Pedido #{$pedidoSnap->id}",
+                ],
+                $emisorId
+            ));
         });
 
         $detalle->refresh();

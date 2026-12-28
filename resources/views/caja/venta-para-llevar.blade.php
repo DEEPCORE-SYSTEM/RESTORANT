@@ -1077,5 +1077,22 @@
                     });
             });
         }
+
+        // Sincronización en vivo para pedidos para llevar
+        window.addEventListener('app:realtime', (customEvent) => {
+            const evento = customEvent.detail?.evento;
+            if (!evento) return;
+
+            if (evento.tipo === 'caja_cerrada') {
+                window.location.href = '{{ route('caja.abrir-vista') }}';
+                return;
+            }
+
+            if (['comanda_generada', 'pedido_listo', 'cuenta_solicitada', 'pago_completado', 'pago_parcial', 'pedido_cancelado', 'detalle_comanda_preparando', 'detalle_comanda_listo', 'comanda_completa'].includes(evento.tipo)) {
+                if (typeof recargarPanelPedidos === 'function') {
+                    recargarPanelPedidos();
+                }
+            }
+        });
     </script>
 @endpush
