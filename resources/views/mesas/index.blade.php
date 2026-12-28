@@ -114,6 +114,16 @@
                     @endif
                 </div>
 
+                @if ($hayCajaAbierta && auth()->user()->can('liberar mesas'))
+                    <form action="{{ route('mesas.liberar', $mesa) }}" method="POST"
+                        class="form-liberar mx-2" data-action="stop-propagation" @if (!$mesa->puedeLiberarse() || $mesa->pedidoActivo->comandas_count > 0) hidden @endif>
+                        @csrf
+                        <input type="hidden" name="pedido_id" value="{{ $mesa->pedidoActivo?->id }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                            @lang('mesas.release_table')
+                        </button>
+                    </form>
+                @endif
                 <div class="card-footer">
                     @if ($hayCajaAbierta)
                         @php
@@ -460,17 +470,9 @@
             const mesaEstadoEndpoint = (id) => `${baseUrl}/mesas/${id}/estado`;
             const pedidosCancelarEndpoint = `${baseUrl}/pedidos`;
             let contextMenuOpen = null;
-            document.addEventListener('click', function(e) {
-                const stopAction = e.target.closest('[data-action="stop-propagation"]');
-                if (stopAction) {
-                    e.stopPropagation();
-                }
-                const card = e.target.closest('.mesa-clickeable');
-                if (card && !stopAction) {
-                    const mesaId = card.getAttribute('data-mesa-id');
-                    const pedidoId = card.getAttribute('data-pedido-id');
-                    abrirOEditarMesa(mesaId, pedidoId || null);
-                }
+            let navegando = false;
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) navegando = false;
             });
 
             function confirmFormSubmission(form, options = {}) {
@@ -484,6 +486,7 @@
                 form.addEventListener('submit', function(ev) {
                     ev.preventDefault();
                     ev.stopPropagation();
+                    const pedidoId = form.elements.pedido_id?.value;
                     Swal.fire({
                         title: title || @json(__('common.are_you_sure')),
                         text: text || @json(__('common.cannot_undo_action')),
@@ -492,7 +495,7 @@
                         confirmButtonText,
                         cancelButtonText
                     }).then(result => {
-                        if (result.isConfirmed) {
+                        if (result.isConfirmed && pedidoId === form.elements.pedido_id?.value) {
                             onConfirm ? onConfirm() : form.submit();
                         }
                     });
@@ -514,8 +517,9 @@
                     onConfirm: () => form.submit()
                 });
             });
-            window.abrirOEditarMesa = function(mesaId, pedidoId) {
-                if (!mesaId) return;
+            function abrirOEditarMesa(mesaId, pedidoId) {
+                if (!mesaId || navegando || !hayCajaAbiertaInicial) return;
+                navegando = true;
                 if (pedidoId && pedidoId !== 'null' && pedidoId !== '') {
                     window.location.href = pedidosEditRouteTemplate.replace(':id', pedidoId);
                     return;
@@ -537,16 +541,16 @@
                     const data = await response.json().catch(() => null);
                     if (data && data.success && data.pedido_id) {
                         window.location.href = pedidosEditRouteTemplate.replace(':id', data.pedido_id);
-                    } else if (data && data.error) {
-                        Swal.fire(@json(__('common.error')), data.error, 'error');
                     } else {
-                        location.reload();
+                        navegando = false;
+                        Swal.fire(@json(__('common.error')), data?.error || @json(__('caja.could_not_open_table')), 'error');
                     }
                 }).catch(err => {
+                    navegando = false;
                     console.error(err);
                     Swal.fire(@json(__('common.error')), @json(__('caja.could_not_open_table')), 'error');
                 });
-            };
+            }
             const estadoIconos = {
                 libre: '<i class="fas fa-chair" title="@lang('mesas.free')"></i>',
                 ocupada: '<i class="fas fa-users" title="@lang('mesas.occupied')"></i>',
@@ -559,7 +563,7 @@
 
             function aplicarSnapshotMesaSalon(mesa, flash = false) {
                 if (!mesa || !mesa.id) return;
-                const mesaCard = document.querySelector(`[data-mesa-id="${mesa.id}"]`);
+                const mesaCard = document.querySelector(`.mesa-card[data-mesa-id="${mesa.id}"]`);
                 if (!mesaCard) return;
 
                 const estadoBadge = mesaCard.querySelector('.mesa-estado-badge') || mesaCard.querySelector('.badge');
@@ -581,6 +585,11 @@
 
                 const pedidoInfo = mesaCard.querySelector('.pedido-info');
                 const pedido = mesa.pedido_activo;
+                const releaseForm = mesaCard.querySelector('.form-liberar');
+                if (releaseForm) {
+                    releaseForm.hidden = pedido?.estado !== 'borrador' || pedido.comandas_count > 0;
+                    releaseForm.elements.pedido_id.value = pedido?.id ?? '';
+                }
                 const tienePedido = pedido && parseFloat(pedido.total || 0) > 0;
 
                 if (tienePedido) {
@@ -660,6 +669,8 @@
                 if (!evento) return;
 
                 if (evento.tipo === 'caja_abierta' || evento.tipo === 'caja_cerrada') {
+                    if (navegando || (evento.tipo === 'caja_abierta') === hayCajaAbiertaInicial) return;
+                    navegando = true;
                     window.location.reload();
                     return;
                 }
@@ -680,9 +691,9 @@
             const INTERVAL_MS = 20000;
             setInterval(() => {
                 if (document.hidden) return;
-                const mesas = Array.from(document.querySelectorAll('[data-mesa-id]'));
+                const mesas = Array.from(document.querySelectorAll('.mesa-card[data-mesa-id]'));
                 if (mesas.length === 0) return;
-                for (let i = 0; i < BATCH_SIZE; i++) {
+                for (let i = 0; i < Math.min(BATCH_SIZE, mesas.length); i++) {
                     const idx = (actualizacionIndex + i) % mesas.length;
                     const mesaCard = mesas[idx];
                     const mesaId = mesaCard.getAttribute('data-mesa-id');
@@ -695,7 +706,7 @@
                 event.preventDefault();
                 event.stopPropagation();
 
-                const mesa = document.querySelector(`[data-mesa-id="${mesaId}"]`);
+                const mesa = document.querySelector(`.mesa-card[data-mesa-id="${mesaId}"]`);
                 if (!mesa) return;
 
                 // Cerrar menú anterior
@@ -706,6 +717,7 @@
                 const tienePedido = pedidoId && pedidoId !== '';
 
                 const menu = document.createElement('div');
+                menu.dataset.mesaId = mesaId;
                 menu.className = 'context-menu';
 
                 const items = [];
@@ -727,7 +739,7 @@
                     }
                 }
 
-                if (tienePedido && ['borrador', 'en_preparacion', 'lista', 'pagando'].includes(estado)) {
+                if (tienePedido && ['en_preparacion', 'lista', 'pagando'].includes(estado)) {
                     items.push(`<div class="context-menu-divider"></div>`);
                     items.push(`<button class="context-menu-item danger btn-cancel-order" data-pedido-id="${pedidoId}">
                         <i class="fas fa-trash"></i> @lang('pedidos.cancel_order')
@@ -743,33 +755,6 @@
                 menu.style.top = (rect.bottom + 5) + 'px';
                 menu.style.left = (rect.left - 150) + 'px';
 
-                menu.querySelectorAll('.btn-open-table').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        abrirOEditarMesa(mesaId, null);
-                        menu.remove();
-                    });
-                });
-
-                menu.querySelectorAll('.btn-view-order').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        window.location.href = pedidosEditRouteTemplate.replace(':id', pedidoId);
-                        menu.remove();
-                    });
-                });
-
-                menu.querySelectorAll('.btn-cobrar').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        window.location.href = pedidosEditRouteTemplate.replace(':id', pedidoId);
-                        menu.remove();
-                    });
-                });
-
-                menu.querySelectorAll('.btn-cancel-order').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        abrirModalCancelacion(pedidoId);
-                        menu.remove();
-                    });
-                });
             }
 
             function abrirModalCancelacion(pedidoId) {
@@ -800,38 +785,33 @@
 
             // Manejadores de eventos
             document.addEventListener('click', function(e) {
-                const stopAction = e.target.closest('[data-action="stop-propagation"]');
-
-                // Cerrar menú contextual si se hace click fuera
-                if (contextMenuOpen && !e.target.closest('.context-menu') && !e.target.closest('.btn-context-menu')) {
+                const menu = e.target.closest('.context-menu');
+                if (contextMenuOpen && !menu) {
                     contextMenuOpen.remove();
                     contextMenuOpen = null;
                 }
-
-                if (e.target.closest('.btn-context-menu')) {
-                    const mesaId = e.target.closest('[data-mesa-id]').getAttribute('data-mesa-id');
-                    abrirContextMenu(e, mesaId);
-                    return;
-                }
-
-                if (e.target.closest('.btn-open-table')) {
-                    const mesaId = e.target.closest('[data-mesa-id]').getAttribute('data-mesa-id');
-                    abrirOEditarMesa(mesaId, null);
-                    return;
-                }
-
-                if (e.target.closest('.btn-view-order')) {
-                    const pedidoId = e.target.closest('[data-mesa-id]').getAttribute('data-pedido-id');
-                    if (pedidoId) window.location.href = pedidosEditRouteTemplate.replace(':id', pedidoId);
-                    return;
-                }
+                if (e.target.closest('[data-action="stop-propagation"]') || navegando) return;
 
                 const card = e.target.closest('.mesa-clickeable');
-                if (card && !stopAction && !e.target.closest('.btn-context-menu')) {
-                    const mesaId = card.getAttribute('data-mesa-id');
-                    const pedidoId = card.getAttribute('data-pedido-id');
-                    abrirOEditarMesa(mesaId, pedidoId || null);
+                if (e.target.closest('.btn-context-menu')) {
+                    if (card) abrirContextMenu(e, card.dataset.mesaId);
+                    return;
                 }
+
+                if (menu) {
+                    const item = e.target.closest('.context-menu-item');
+                    if (!item) return;
+                    menu.remove();
+                    contextMenuOpen = null;
+                    if (item.classList.contains('btn-cancel-order')) {
+                        abrirModalCancelacion(item.dataset.pedidoId);
+                    } else {
+                        abrirOEditarMesa(menu.dataset.mesaId, item.dataset.pedidoId);
+                    }
+                    return;
+                }
+
+                if (card) abrirOEditarMesa(card.dataset.mesaId, card.dataset.pedidoId);
             });
 
             // Formulario de cancelación

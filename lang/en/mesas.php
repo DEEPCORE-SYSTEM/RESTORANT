@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'release_table' => 'Release table',
+    'order_changed' => 'The order changed or was sent. Refresh tables and review the order.',
     'people' => 'people',
     'delayed' => 'Delayed',
     'title' => 'Table Management',

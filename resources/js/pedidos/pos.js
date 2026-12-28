@@ -24,6 +24,14 @@ if (config) {
 
     const $ = window.$ || window.jQuery;
 
+    let reloadTimer = null;
+    let submitting = false;
+    window.addEventListener("pageshow", (event) => {
+        if (!event.persisted) return;
+        submitting = false;
+        reloadTimer = null;
+    });
+
     const Utils = {
         showToast(message, type = "info") {
             if (window.showToast) {
@@ -39,7 +47,8 @@ if (config) {
             return confirm(message);
         },
         reloadPage(delay = 300) {
-            setTimeout(() => window.location.reload(), delay);
+            if (submitting || reloadTimer !== null) return;
+            reloadTimer = setTimeout(() => window.location.reload(), delay);
         },
         handleApiError(error) {
             const message =
@@ -535,7 +544,7 @@ if (config) {
                     } catch (error) {
                         console.warn(`${lang.broadcastUnavailable}:`, error);
                     }
-                    window.location.reload();
+                    Utils.reloadPage(0);
                 }
             } catch (error) {
                 console.error(`${lang.statusCheckError}:`, error);
@@ -574,6 +583,9 @@ if (config) {
 
     const LocalRealtimeHint = {
         notify(accion) {
+            submitting = true;
+            clearTimeout(reloadTimer);
+            reloadTimer = null;
             if (typeof window.BroadcastChannel === "undefined") return;
             try {
                 const channel = new BroadcastChannel("mesas-update");
@@ -654,14 +666,13 @@ if (config) {
                             }
                         });
                     }
-
-                    if (pedido.estado && pedido.estado !== pedidoEstado) {
-                        Utils.reloadPage(400);
-                        return;
-                    }
                 }
 
-                if (["pedido_listo", "cuenta_solicitada", "pago_completado", "pedido_cancelado"].includes(evento.tipo)) {
+                const terminal = ["pago_completado", "pedido_cancelado"].includes(evento.tipo);
+                const cambioEstado = pedido?.estado
+                    ? pedido.estado !== pedidoEstado
+                    : ["pedido_listo", "cuenta_solicitada"].includes(evento.tipo);
+                if (terminal || cambioEstado) {
                     Utils.reloadPage(400);
                 }
             });

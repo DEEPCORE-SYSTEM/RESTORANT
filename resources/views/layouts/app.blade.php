@@ -362,7 +362,7 @@
                 @endforeach
             @endif
         </script>
-        @auth
+        @if (auth()->check() && Route::has(['realtime.stream', 'realtime.eventos']))
             <script>
                 window.CAJA_REALTIME_CONFIG = {
                     routes: {
@@ -398,7 +398,7 @@
                 };
             </script>
             @vite('resources/js/caja/realtime.js')
-        @endauth
+        @endif
         @stack('scripts')
 
         {{ $slot ?? '' }}

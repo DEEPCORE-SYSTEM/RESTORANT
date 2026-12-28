@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'release_table' => 'تحرير الطاولة',
+    'order_changed' => 'تغير الطلب. حدّث الطاولات.',
     'title' => 'إدارة الطاولات',
     'breadcrumb' => 'الطاولات',
     'new_table' => 'طاولة جديدة',

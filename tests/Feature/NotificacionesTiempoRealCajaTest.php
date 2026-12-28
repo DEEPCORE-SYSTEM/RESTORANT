@@ -106,6 +106,29 @@ class NotificacionesTiempoRealCajaTest extends TestCase
         return $user;
     }
 
+    public function test_liberar_mesa_solo_cancela_el_borrador_mostrado(): void
+    {
+        $this->actingAs($this->mesero)->postJson(route('mesas.abrir', $this->mesa))->assertOk();
+        $pedido = $this->mesa->pedidoActivo()->firstOrFail();
+        $url = route('mesas.liberar', $this->mesa);
+        $this->get(route('mesas.index'))->assertOk()
+            ->assertSee('action="'.$url.'"', false)
+            ->assertSee('name="pedido_id" value="'.$pedido->id.'"', false);
+
+        $this->post($url, ['pedido_id' => $pedido->id])->assertRedirect(route('mesas.index'))->assertSessionHasNoErrors();
+        $this->assertSame('libre', $this->mesa->fresh()->estado);
+        $this->assertSame('cancelado_sin_consumo', $pedido->fresh()->estado);
+
+        $this->postJson(route('mesas.abrir', $this->mesa))->assertOk();
+        $nuevo = $this->mesa->pedidoActivo()->firstOrFail();
+        $this->post($url, ['pedido_id' => $pedido->id])->assertSessionHasErrors('error');
+        $this->assertSame('borrador', $nuevo->fresh()->estado);
+        $nuevo->update(['estado' => 'en_preparacion']);
+        $this->post($url, ['pedido_id' => $nuevo->id])->assertSessionHasErrors('error');
+        $this->assertSame('en_preparacion', $nuevo->fresh()->estado);
+        $this->assertSame('ocupada', $this->mesa->fresh()->estado);
+    }
+
     public function test_mesero_envia_comanda_y_genera_notificacion_determinista_y_broadcast_para_caja(): void
     {
         Event::fake([NotificacionCajaBroadcasted::class]);

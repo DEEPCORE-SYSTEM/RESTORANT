@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'release_table' => 'Libérer la table',
+    'order_changed' => 'La commande a changé. Actualisez les tables.',
     'title' => 'Gestion des Tables',
     'breadcrumb' => 'Tables',
     'new_table' => 'Nouvelle Table',

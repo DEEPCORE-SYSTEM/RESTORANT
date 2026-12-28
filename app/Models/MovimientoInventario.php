@@ -21,7 +21,7 @@ class MovimientoInventario extends Model
     protected function casts(): array
     {
         return [
-            'cantidad' => 'decimal:2',
+            'cantidad' => 'float',
         ];
     }
 

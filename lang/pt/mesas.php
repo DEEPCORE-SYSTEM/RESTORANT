@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'release_table' => 'Liberar mesa',
+    'order_changed' => 'O pedido mudou. Atualize as mesas.',
     'title' => 'Gestão de Mesas',
     'breadcrumb' => 'Mesas',
     'new_table' => 'Nova Mesa',

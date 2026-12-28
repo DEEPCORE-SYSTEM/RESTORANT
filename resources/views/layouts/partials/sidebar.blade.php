@@ -139,6 +139,13 @@
                                 <p>@lang('menu.inventory')</p>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a href="{{ route('unidades.index') }}"
+                               class="nav-link {{ request()->routeIs('unidades.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-balance-scale"></i>
+                                <p>Unidades</p>
+                            </a>
+                        </li>
                     @endcan
 
                     @can('ver compras')

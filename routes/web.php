@@ -19,6 +19,7 @@ use App\Http\Controllers\PedidosController;
 use App\Http\Controllers\RealtimeController;
 use App\Http\Controllers\ProductosController;
 use App\Http\Controllers\ReportesController;
+use App\Http\Controllers\UnidadesMedidaController;
 use App\Http\Controllers\UsuariosController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\LocaleController;
@@ -225,6 +226,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{inventario}/edit', 'edit')->name('edit')->middleware('can:editar inventario');
         Route::put('/{inventario}', 'update')->name('update')->middleware('can:editar inventario');
         Route::delete('/{inventario}', 'destroy')->name('destroy')->middleware('can:eliminar inventario');
+    });
+
+    Route::prefix('unidades-medida')->name('unidades.')->middleware('can:ver inventario')->controller(UnidadesMedidaController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store')->middleware('can:editar inventario');
+        Route::put('/{unidad}', 'update')->name('update')->middleware('can:editar inventario');
+        Route::delete('/{unidad}', 'destroy')->name('destroy')->middleware('can:eliminar inventario');
     });
 
     Route::prefix('clientes')->name('clientes.')->middleware('permission:ver clientes|crear clientes|ver caja|procesar pagos')->controller(ClientesController::class)->group(function () {

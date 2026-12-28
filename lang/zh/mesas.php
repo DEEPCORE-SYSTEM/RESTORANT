@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'release_table' => '释放餐桌',
+    'order_changed' => '订单已更改，请刷新餐桌。',
     'title' => '桌子管理',
     'breadcrumb' => '桌子',
     'new_table' => '新桌子',

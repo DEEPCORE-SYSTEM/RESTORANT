@@ -6,66 +6,85 @@
 
 @section('content')
     <div class="card">
-        <div class="card-header">
-            <h3 class="card-title">@lang('caja.edit_inventory') - {{ $inventario->producto->nombre }}</h3>
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <h3 class="card-title mb-0">@lang('caja.edit_inventory') - {{ $inventario->producto->nombre }}</h3>
+            <a href="{{ route('unidades.index') }}" class="btn btn-outline-info btn-sm">
+                <i class="fas fa-balance-scale mr-1"></i>Gestionar Unidades
+            </a>
         </div>
         <form action="{{ route('inventario.update', $inventario) }}" method="POST">
             @csrf
             @method('PUT')
             <div class="card-body">
+                @php
+                    $unidadActual = $inventario->resolverUnidad();
+                    $unidadSeleccionadaId = old('unidad_medida_id', $inventario->unidad_medida_id ?? $unidadActual?->id);
+                    $stepInicial = $inventario->pasoInput();
+                    $etiquetaInicial = $inventario->unidad_etiqueta;
+                @endphp
+
+                <div class="form-group">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label for="unidad_medida_id" class="mb-0">@lang('caja.measurement_unit') *</label>
+                        <a href="{{ route('unidades.index') }}" class="small">
+                            <i class="fas fa-plus-circle mr-1"></i>Crear / editar unidades
+                        </a>
+                    </div>
+                    <select name="unidad_medida_id" id="unidad_medida_id"
+                        class="form-control @error('unidad_medida_id') is-invalid @enderror @error('unidad_medida') is-invalid @enderror" required>
+                        @foreach ($unidades as $unidad)
+                            <option value="{{ $unidad->id }}"
+                                data-codigo="{{ $unidad->codigo }}"
+                                data-abreviatura="{{ $unidad->abreviatura }}"
+                                data-permite-decimales="{{ $unidad->permite_decimales ? '1' : '0' }}"
+                                data-decimales="{{ $unidad->decimalesEfectivos() }}"
+                                data-step="{{ $unidad->pasoInput() }}"
+                                {{ (string) $unidadSeleccionadaId === (string) $unidad->id ? 'selected' : '' }}>
+                                {{ $unidad->nombre }} ({{ $unidad->abreviatura }}) — {{ $unidad->permite_decimales ? "Permite {$unidad->decimalesEfectivos()} dec." : 'Solo enteros' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <input type="hidden" name="unidad_medida" id="unidad_medida_codigo"
+                        value="{{ old('unidad_medida', $inventario->unidad_medida) }}">
+                    <small class="form-text text-muted" id="unidadFormatoHint"></small>
+                    @error('unidad_medida_id')
+                        <span class="invalid-feedback d-block">{{ $message }}</span>
+                    @enderror
+                </div>
+
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group">
                             <label for="stock_actual">@lang('inventario.current_stock') *</label>
-                            <input type="number" step="any" min="0" name="stock_actual" id="stock_actual"
-                                class="form-control @error('stock_actual') is-invalid @enderror"
-                                value="{{ old('stock_actual', $inventario->stock_actual) }}" required>
+                            <div class="input-group">
+                                <input type="number" step="{{ $stepInicial }}" min="0" name="stock_actual" id="stock_actual"
+                                    class="form-control js-unidad-qty @error('stock_actual') is-invalid @enderror"
+                                    value="{{ old('stock_actual', $inventario->stock_actual_formateado) }}" required>
+                                <div class="input-group-append">
+                                    <span class="input-group-text js-unidad-suffix">{{ $etiquetaInicial }}</span>
+                                </div>
+                            </div>
                             @error('stock_actual')
-                                <span class="invalid-feedback">{{ $message }}</span>
+                                <span class="invalid-feedback d-block">{{ $message }}</span>
                             @enderror
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group">
                             <label for="stock_minimo">@lang('inventario.min_stock') *</label>
-                            <input type="number" step="any" min="0" name="stock_minimo" id="stock_minimo"
-                                class="form-control @error('stock_minimo') is-invalid @enderror"
-                                value="{{ old('stock_minimo', $inventario->stock_minimo) }}" required>
+                            <div class="input-group">
+                                <input type="number" step="{{ $stepInicial }}" min="0" name="stock_minimo" id="stock_minimo"
+                                    class="form-control js-unidad-qty @error('stock_minimo') is-invalid @enderror"
+                                    value="{{ old('stock_minimo', $inventario->stock_minimo_formateado) }}" required>
+                                <div class="input-group-append">
+                                    <span class="input-group-text js-unidad-suffix">{{ $etiquetaInicial }}</span>
+                                </div>
+                            </div>
                             @error('stock_minimo')
-                                <span class="invalid-feedback">{{ $message }}</span>
+                                <span class="invalid-feedback d-block">{{ $message }}</span>
                             @enderror
                         </div>
                     </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="unidad_medida">@lang('caja.measurement_unit') *</label>
-                    <select name="unidad_medida" id="unidad_medida"
-                        class="form-control @error('unidad_medida') is-invalid @enderror" required>
-                        <option value="unidad"
-                            {{ old('unidad_medida', $inventario->unidad_medida) == 'unidad' ? 'selected' : '' }}>
-                            @lang('common.unit')
-                        </option>
-                        <option value="kg"
-                            {{ old('unidad_medida', $inventario->unidad_medida) == 'kg' ? 'selected' : '' }}>
-                            @lang('common.kilogram')
-                        </option>
-                        <option value="litro"
-                            {{ old('unidad_medida', $inventario->unidad_medida) == 'litro' ? 'selected' : '' }}>
-                            @lang('common.liter')
-                        </option>
-                        <option value="gramo"
-                            {{ old('unidad_medida', $inventario->unidad_medida) == 'gramo' ? 'selected' : '' }}>
-                            @lang('common.gram')
-                        </option>
-                        <option value="ml"
-                            {{ old('unidad_medida', $inventario->unidad_medida) == 'ml' ? 'selected' : '' }}>
-                            @lang('common.milliliter')
-                        </option>
-                    </select>
-                    @error('unidad_medida')
-                        <span class="invalid-feedback">{{ $message }}</span>
-                    @enderror
                 </div>
 
                 <hr>
@@ -92,8 +111,18 @@
                     <div class="col-md-3">
                         <div class="form-group">
                             <label for="cantidad_movimiento">@lang('common.quantity_label')</label>
-                            <input type="number" step="any" min="0" name="cantidad_movimiento"
-                                id="cantidad_movimiento" class="form-control" value="{{ old('cantidad_movimiento') }}">
+                            <div class="input-group">
+                                <input type="number" step="{{ $stepInicial }}" min="0" name="cantidad_movimiento"
+                                    id="cantidad_movimiento"
+                                    class="form-control js-unidad-qty @error('cantidad_movimiento') is-invalid @enderror"
+                                    value="{{ old('cantidad_movimiento') }}">
+                                <div class="input-group-append">
+                                    <span class="input-group-text js-unidad-suffix">{{ $etiquetaInicial }}</span>
+                                </div>
+                            </div>
+                            @error('cantidad_movimiento')
+                                <span class="invalid-feedback d-block">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
                     <div class="col-md-6">
@@ -151,7 +180,7 @@
                                         <span class="badge badge-warning">{{ strtoupper($movimiento->tipo) }}</span>
                                     @endif
                                 </td>
-                                <td>{{ $movimiento->cantidad }} {{ $inventario->unidad_medida }}</td>
+                                <td>{{ $inventario->formatearCantidad($movimiento->cantidad) }} {{ $inventario->unidad_etiqueta }}</td>
                                 <td>{{ $movimiento->motivo ?? '-' }}</td>
                                 <td>{{ $movimiento->user->name ?? '-' }}</td>
                             </tr>
@@ -162,3 +191,64 @@
         </div>
     @endif
 @endsection
+
+@push('scripts')
+    <script>
+        (function() {
+            const selectUnidad = document.getElementById('unidad_medida_id');
+            const codigoHidden = document.getElementById('unidad_medida_codigo');
+            const hintEl = document.getElementById('unidadFormatoHint');
+            const qtyInputs = Array.from(document.querySelectorAll('.js-unidad-qty'));
+            const suffixes = Array.from(document.querySelectorAll('.js-unidad-suffix'));
+
+            function aplicarReglasUnidad() {
+                if (!selectUnidad) return;
+                const opt = selectUnidad.options[selectUnidad.selectedIndex];
+                if (!opt) return;
+
+                const permiteDec = opt.dataset.permiteDecimales === '1';
+                const decimales = Number(opt.dataset.decimales || 0);
+                const step = opt.dataset.step || (permiteDec ? '0.01' : '1');
+                const abrev = opt.dataset.abreviatura || 'und';
+                const codigo = opt.dataset.codigo || 'unidad';
+
+                if (codigoHidden) codigoHidden.value = codigo;
+                suffixes.forEach(el => { el.textContent = abrev; });
+
+                qtyInputs.forEach(input => {
+                    input.step = step;
+                    input.setAttribute('inputmode', permiteDec ? 'decimal' : 'numeric');
+                    input.placeholder = permiteDec ? (0).toFixed(decimales || 2) : '0';
+
+                    if (!permiteDec && input.value !== '') {
+                        const num = parseFloat(input.value);
+                        if (!Number.isNaN(num)) {
+                            input.value = String(Math.round(num));
+                        }
+                    }
+                });
+
+                if (hintEl) {
+                    hintEl.innerHTML = permiteDec
+                        ? `<span class="badge badge-success">Permite decimales</span> Ingresa hasta <strong>${decimales}</strong> decimales (ej: ${(1.5).toFixed(decimales)} ${abrev}).`
+                        : `<span class="badge badge-secondary">Solo enteros</span> Esta unidad no acepta fracciones (ej: 1, 5, 20 ${abrev}).`;
+                }
+            }
+
+            qtyInputs.forEach(input => {
+                input.addEventListener('keydown', function(e) {
+                    const opt = selectUnidad?.options[selectUnidad.selectedIndex];
+                    const permiteDec = opt?.dataset.permiteDecimales === '1';
+                    if (!permiteDec && (e.key === '.' || e.key === ',')) {
+                        e.preventDefault();
+                    }
+                });
+            });
+
+            if (selectUnidad) {
+                selectUnidad.addEventListener('change', aplicarReglasUnidad);
+                aplicarReglasUnidad();
+            }
+        })();
+    </script>
+@endpush

@@ -49,12 +49,13 @@ class PedidosController extends Controller
                 $query->where('activo', true)
                     ->where('es_para_venta', true);
             },
-            'productos.inventario',
+            'productos.inventario.unidadMedida',
         ])->where('activa', true)->orderBy('orden')->get();
 
         foreach ($categorias as $categoria) {
             foreach ($categoria->productos as $producto) {
                 $stockDisponible = $producto->inventario->stock_actual ?? 0;
+                $stockFormateado = $producto->inventario ? $producto->inventario->stock_actual_formateado : '0';
                 $requiereControlStock = $producto->requiereControlDeStockEnVenta();
 
                 $producto->stock_disponible = $stockDisponible;
@@ -66,7 +67,7 @@ class PedidosController extends Controller
                         $producto->mensaje_stock = 'Sin stock';
                         $producto->badge_stock_class = 'danger';
                     } else {
-                        $producto->mensaje_stock = "Stock: {$stockDisponible}";
+                        $producto->mensaje_stock = "Stock: {$stockFormateado}";
                         $producto->badge_stock_class = 'info';
                     }
                 } else {

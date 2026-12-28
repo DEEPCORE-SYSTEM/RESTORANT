@@ -14,6 +14,9 @@
             <h3 class="card-title">@lang('inventario.list_title')</h3>
             @can('editar inventario')
                 <div class="card-tools">
+                    <a href="{{ route('unidades.index') }}" class="btn btn-outline-info btn-sm mr-1">
+                        <i class="fas fa-balance-scale mr-1"></i>Unidades
+                    </a>
                     <a href="{{ route('inventario.create') }}" class="btn btn-primary btn-sm">
                         <i class="fas fa-plus mr-1"></i>@lang('inventario.new_inventory')
                     </a>
@@ -131,19 +134,21 @@
                                             @if ($producto->inventario)
                                                 <span
                                                     class="badge {{ $producto->inventario->stock_actual < $producto->inventario->stock_minimo ? 'badge-danger' : 'badge-success' }}">
-                                                    {{ $producto->inventario->stock_actual ?? 0 }}
+                                                    {{ $producto->inventario->stock_actual_formateado }}
                                                 </span>
                                             @else
                                                 <span class="badge badge-secondary">0</span>
                                             @endif
                                         </td>
                                         <td>
-                                            {{ $producto->inventario->stock_minimo ?? 0 }}
+                                            {{ $producto->inventario ? $producto->inventario->stock_minimo_formateado : '0' }}
                                         </td>
                                         <td>
                                             @if ($producto->inventario)
-                                                <span
-                                                    class="badge badge-info">{{ $producto->inventario->unidad_medida }}</span>
+                                                <span class="badge badge-info"
+                                                    title="{{ $producto->inventario->permiteDecimales() ? 'Permite decimales' : 'Solo enteros' }}">
+                                                    {{ $producto->inventario->unidad_etiqueta }}
+                                                </span>
                                             @else
                                                 <span class="badge badge-secondary">-</span>
                                             @endif

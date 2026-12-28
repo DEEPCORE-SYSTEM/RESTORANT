@@ -20,7 +20,9 @@ class MesasController extends Controller
 
     public function index()
     {
-        $mesas = Mesa::with(['pedidoActivo.detalles', 'pedidoActivo.cliente'])->where('activa', true)->get();
+        $mesas = Mesa::with([
+            'pedidoActivo' => fn ($query) => $query->withCount('comandas')->with(['detalles', 'cliente']),
+        ])->where('activa', true)->get();
         
         foreach ($mesas as $mesa) {
             if (!$mesa->pedidoActivo && $mesa->estado !== 'libre') {
@@ -69,35 +71,27 @@ class MesasController extends Controller
     public function liberar(Request $request, Mesa $mesa)
     {
         if (!TurnoCaja::hayCajaAbierta()) {
-            return back()->withErrors(['error' => __('common.table_cannot_release')]);
+            return back()->withErrors(['error' => __('mesas.table_cannot_release')]);
         }
 
+        $pedidoId = $request->integer('pedido_id');
         $error = null;
 
-        DB::transaction(function () use ($mesa, &$error) {
+        DB::transaction(function () use ($mesa, $pedidoId, &$error) {
             // Orden canónico: mesa -> pedido.
             $lockedMesa = Mesa::whereKey($mesa->id)->lockForUpdate()->firstOrFail();
             $pedido = Pedido::where('mesa_id', $lockedMesa->id)->activos()->lockForUpdate()->first();
 
             if (! $pedido) {
-                $error = __('common.table_no_active_order');
+                $error = __('mesas.table_no_active_order');
 
                 return;
             }
 
-            if ($pedido->estado === 'pagado' || $pedido->estado === 'parcialmente_pagado') {
-                $error = __('pedidos.cannot_cancel_paid_order');
+            if ($pedido->id !== $pedidoId || $pedido->estado !== 'borrador' || $pedido->comandas()->exists()) {
+                $error = __('mesas.order_changed');
 
                 return;
-            }
-
-            if ($pedido->estado !== 'borrador') {
-                $usuario = Auth::user();
-                if (! $usuario || (! $usuario->isSupervisor() && ! $usuario->isAdministrador())) {
-                    $error = __('common.table_supervisor_required');
-
-                    return;
-                }
             }
 
             $pedido->update(['estado' => 'cancelado_sin_consumo']);
@@ -130,7 +124,7 @@ class MesasController extends Controller
             return back()->withErrors(['error' => $error]);
         }
 
-        return redirect()->route('mesas.index')->with('success', __('common.table_released'));
+        return redirect()->route('mesas.index')->with('success', __('mesas.table_released'));
     }
 
     public function transferir(Request $request, Mesa $mesa)

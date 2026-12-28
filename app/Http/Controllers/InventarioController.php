@@ -5,17 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Inventario;
 use App\Models\MovimientoInventario;
 use App\Models\Producto;
+use App\Models\UnidadMedida;
 use App\Services\AuditoriaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InventarioController extends Controller
 {
-    
     public function index(Request $request)
     {
-        $query = Producto::with(['categoria', 'inventario']);
+        $query = Producto::with(['categoria', 'inventario.unidadMedida']);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -33,7 +34,7 @@ class InventarioController extends Controller
             if ($request->estado_stock === 'bajo') {
                 $query->whereHas('inventario', function ($q) {
                     $q->whereColumn('stock_actual', '<', 'stock_minimo')
-                      ->where('stock_actual', '>', 0);
+                        ->where('stock_actual', '>', 0);
                 });
             } elseif ($request->estado_stock === 'sin_stock') {
                 $query->whereHas('inventario', function ($q) {
@@ -50,7 +51,7 @@ class InventarioController extends Controller
 
         $columnasOrden = ['id', 'nombre', 'precio', 'stock_actual', 'created_at'];
         $orden = $request->get('orden', 'nombre');
-        if (!in_array($orden, $columnasOrden, true)) {
+        if (! in_array($orden, $columnasOrden, true)) {
             $orden = 'nombre';
         }
         $direccion = strtolower((string) $request->get('direccion', 'asc')) === 'desc' ? 'desc' : 'asc';
@@ -67,40 +68,51 @@ class InventarioController extends Controller
         return view('inventario.index', compact('productos', 'categorias'));
     }
 
-    
     public function create(Request $request)
     {
         $producto_id = $request->get('producto_id');
         $producto = $producto_id ? Producto::findOrFail($producto_id) : null;
         $productos = Producto::whereDoesntHave('inventario')->orderBy('nombre')->get();
-        
-        return view('inventario.create', compact('productos', 'producto'));
+        $unidades = UnidadMedida::activas()->orderBy('nombre')->get();
+
+        return view('inventario.create', compact('productos', 'producto', 'unidades'));
     }
 
-    
     public function store(Request $request)
     {
         $request->validate([
             'producto_id' => 'required|exists:productos,id|unique:inventario,producto_id',
             'stock_actual' => 'required|numeric|min:0',
             'stock_minimo' => 'required|numeric|min:0',
-            'unidad_medida' => 'required|string|max:50',
+            'unidad_medida_id' => 'nullable|exists:unidades_medida,id',
+            'unidad_medida' => 'required_without:unidad_medida_id|nullable|string|max:50',
         ]);
 
-        DB::transaction(function () use ($request) {
+        $unidad = $this->resolverUnidadDesdeRequest($request);
+        $this->validarPrecisionSegunUnidad($unidad, [
+            'stock_actual' => $request->input('stock_actual'),
+            'stock_minimo' => $request->input('stock_minimo'),
+        ]);
+
+        $stockActual = $this->normalizarValorSegunUnidad((float) $request->stock_actual, $unidad);
+        $stockMinimo = $this->normalizarValorSegunUnidad((float) $request->stock_minimo, $unidad);
+        $codigoUnidad = $unidad?->codigo ?? (string) $request->unidad_medida;
+
+        DB::transaction(function () use ($request, $unidad, $stockActual, $stockMinimo, $codigoUnidad) {
             $inventario = Inventario::create([
                 'producto_id' => $request->producto_id,
-                'stock_actual' => $request->stock_actual,
-                'stock_minimo' => $request->stock_minimo,
-                'unidad_medida' => $request->unidad_medida,
+                'stock_actual' => $stockActual,
+                'stock_minimo' => $stockMinimo,
+                'unidad_medida' => $codigoUnidad,
+                'unidad_medida_id' => $unidad?->id,
             ]);
 
-            if ($request->stock_actual > 0) {
+            if ($stockActual > 0) {
                 MovimientoInventario::create([
                     'producto_id' => $inventario->producto_id,
                     'user_id' => Auth::id(),
                     'tipo' => 'entrada',
-                    'cantidad' => $request->stock_actual,
+                    'cantidad' => $stockActual,
                     'motivo' => 'inicial',
                     'observaciones' => 'Inventario inicial',
                 ]);
@@ -117,51 +129,80 @@ class InventarioController extends Controller
         return redirect()->route('inventario.index')->with('success', __('common.inventory_created'));
     }
 
-    
     public function edit(Inventario $inventario)
     {
-        $movimientos = MovimientoInventario::where('producto_id', $inventario->producto_id)
+        $inventario->load(['producto', 'unidadMedida']);
+
+        $movimientos = MovimientoInventario::with('user')
+            ->where('producto_id', $inventario->producto_id)
             ->orderBy('created_at', 'desc')
             ->limit(10)
             ->get();
-        
-        return view('inventario.edit', compact('inventario', 'movimientos'));
+
+        $unidades = UnidadMedida::query()
+            ->where(function ($q) use ($inventario) {
+                $q->where('activa', true);
+                if ($inventario->unidad_medida_id) {
+                    $q->orWhere('id', $inventario->unidad_medida_id);
+                }
+            })
+            ->orderBy('nombre')
+            ->get();
+
+        return view('inventario.edit', compact('inventario', 'movimientos', 'unidades'));
     }
 
-    
     public function update(Request $request, Inventario $inventario)
     {
         $request->validate([
             'stock_actual' => 'required|numeric|min:0',
             'stock_minimo' => 'required|numeric|min:0',
-            'unidad_medida' => 'required|string|max:50',
+            'unidad_medida_id' => 'nullable|exists:unidades_medida,id',
+            'unidad_medida' => 'required_without:unidad_medida_id|nullable|string|max:50',
             'tipo_movimiento' => 'nullable|in:entrada,salida,ajuste',
-            'cantidad_movimiento' => 'nullable|numeric|min:0.01',
+            'cantidad_movimiento' => 'nullable|numeric|min:0.001',
             'motivo_movimiento' => 'nullable|string|max:255',
             'observaciones_movimiento' => 'nullable|string|max:500',
         ]);
 
-        DB::transaction(function () use ($request, $inventario) {
+        $unidad = $this->resolverUnidadDesdeRequest($request);
+        $camposValidar = [
+            'stock_actual' => $request->input('stock_actual'),
+            'stock_minimo' => $request->input('stock_minimo'),
+        ];
+        if ($request->filled('cantidad_movimiento')) {
+            $camposValidar['cantidad_movimiento'] = $request->input('cantidad_movimiento');
+        }
+        $this->validarPrecisionSegunUnidad($unidad, $camposValidar);
+
+        $nuevoStock = $this->normalizarValorSegunUnidad((float) $request->stock_actual, $unidad);
+        $stockMinimo = $this->normalizarValorSegunUnidad((float) $request->stock_minimo, $unidad);
+        $cantidadMovimiento = $request->filled('cantidad_movimiento')
+            ? $this->normalizarValorSegunUnidad((float) $request->cantidad_movimiento, $unidad)
+            : null;
+        $codigoUnidad = $unidad?->codigo ?? (string) $request->unidad_medida;
+
+        DB::transaction(function () use ($request, $inventario, $unidad, $nuevoStock, $stockMinimo, $cantidadMovimiento, $codigoUnidad) {
             $inventarioBloqueado = Inventario::whereKey($inventario->id)->lockForUpdate()->firstOrFail();
             $stockAnterior = (float) $inventarioBloqueado->stock_actual;
-            $nuevoStock = (float) $request->stock_actual;
 
             $inventarioBloqueado->update([
                 'stock_actual' => $nuevoStock,
-                'stock_minimo' => $request->stock_minimo,
-                'unidad_medida' => $request->unidad_medida,
+                'stock_minimo' => $stockMinimo,
+                'unidad_medida' => $codigoUnidad,
+                'unidad_medida_id' => $unidad?->id,
             ]);
 
-            if ($request->tipo_movimiento && $request->cantidad_movimiento) {
+            if ($request->tipo_movimiento && $cantidadMovimiento) {
                 MovimientoInventario::create([
                     'producto_id' => $inventarioBloqueado->producto_id,
                     'user_id' => Auth::id(),
                     'tipo' => $request->tipo_movimiento,
-                    'cantidad' => $request->cantidad_movimiento,
+                    'cantidad' => $cantidadMovimiento,
                     'motivo' => $request->motivo_movimiento ?? 'ajuste',
                     'observaciones' => $request->observaciones_movimiento,
                 ]);
-            } elseif ($stockAnterior != $nuevoStock) {
+            } elseif (abs($stockAnterior - $nuevoStock) > 0.0001) {
                 $diferencia = $nuevoStock - $stockAnterior;
                 MovimientoInventario::create([
                     'producto_id' => $inventarioBloqueado->producto_id,
@@ -184,11 +225,10 @@ class InventarioController extends Controller
         return redirect()->route('inventario.index')->with('success', __('common.inventory_updated'));
     }
 
-    
     public function destroy(Inventario $inventario)
     {
         $productoNombre = $inventario->producto->nombre;
-        
+
         AuditoriaService::registrar(
             'eliminar_inventario',
             'inventario',
@@ -199,5 +239,52 @@ class InventarioController extends Controller
         $inventario->delete();
 
         return redirect()->route('inventario.index')->with('success', __('common.inventory_deleted'));
+    }
+
+    private function resolverUnidadDesdeRequest(Request $request): ?UnidadMedida
+    {
+        if ($request->filled('unidad_medida_id')) {
+            return UnidadMedida::find($request->integer('unidad_medida_id'));
+        }
+
+        return UnidadMedida::buscarPorClave($request->input('unidad_medida'));
+    }
+
+    /**
+     * @param array<string, mixed> $valores
+     */
+    private function validarPrecisionSegunUnidad(?UnidadMedida $unidad, array $valores): void
+    {
+        if (! $unidad || $unidad->permite_decimales) {
+            return;
+        }
+
+        $errores = [];
+        foreach ($valores as $campo => $valor) {
+            if ($valor === null || $valor === '') {
+                continue;
+            }
+            $num = (float) $valor;
+            if (abs($num - round($num)) > 0.00001) {
+                $errores[$campo] = "La unidad '{$unidad->nombre}' ({$unidad->abreviatura}) no permite decimales. Ingrese un número entero.";
+            }
+        }
+
+        if (! empty($errores)) {
+            throw ValidationException::withMessages($errores);
+        }
+    }
+
+    private function normalizarValorSegunUnidad(float $valor, ?UnidadMedida $unidad): float
+    {
+        if (! $unidad) {
+            return round($valor, 2);
+        }
+
+        if (! $unidad->permite_decimales) {
+            return (float) round($valor);
+        }
+
+        return round($valor, $unidad->decimalesEfectivos());
     }
 }

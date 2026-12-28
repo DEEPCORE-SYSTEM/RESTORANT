@@ -212,13 +212,13 @@ class DashboardService
     private function obtenerProductosStockBajo(): array
     {
         return Inventario::whereColumn('stock_actual', '<=', 'stock_minimo')
-            ->with('producto')
+            ->with(['producto', 'unidadMedida'])
             ->get()
             ->map(function ($inventario) {
                 return [
                     'name' => $inventario->producto->nombre ?? 'N/A',
                     'location_id' => '-',
-                    'qty_available' => $inventario->stock_actual . ' ' . ($inventario->unidad_medida ?? 'UNIDAD')
+                    'qty_available' => $inventario->stock_actual_formateado . ' ' . $inventario->unidad_etiqueta
                 ];
             })
             ->values()

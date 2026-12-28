@@ -40,11 +40,13 @@ class InventarioService
         }
 
         $now = now();
+        $unidadDefaultId = \App\Models\UnidadMedida::where('codigo', 'unidad')->value('id');
         DB::table('inventario')->insertOrIgnore([
             'producto_id' => $productoId,
             'stock_actual' => 0,
             'stock_minimo' => 0,
             'unidad_medida' => 'unidad',
+            'unidad_medida_id' => $unidadDefaultId,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
