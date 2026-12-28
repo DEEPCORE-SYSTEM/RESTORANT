@@ -276,11 +276,30 @@
 
 
                 const escapeHtml = (value) => $('<div>').text(value ?? '').html();
+                const metodosPagoTrad = {
+                    efectivo: @json(__('caja.cash')),
+                    tarjeta_credito: @json(__('pedidos.credit_card')),
+                    tarjeta_debito: @json(__('pedidos.debit_card')),
+                    transferencia: @json(__('caja.transfer')),
+                    yape: @json(__('caja.yape')),
+                    plin: @json(__('caja.plin')),
+                    bcp: @json(__('caja.bcp')),
+                    interbank: @json(__('caja.interbank')),
+                    otro: @json(__('common.other'))
+                };
+                const categoriasGastoTrad = {
+                    cocina: @json(__('common.kitchen')),
+                    limpieza: @json(__('common.cleaning')),
+                    servicios: @json(__('common.services')),
+                    mantenimiento: @json(__('common.maintenance')),
+                    otros: @json(__('common.others'))
+                };
 
                 let ventasHtml = '';
                 if (data.ventas_por_metodo && data.ventas_por_metodo.length > 0) {
                     data.ventas_por_metodo.forEach(function(venta) {
-                        const metodoLabel = String(venta.metodo_pago || '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                        const rawMetodo = String(venta.metodo_pago || '');
+                        const metodoLabel = metodosPagoTrad[rawMetodo] || rawMetodo.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                         ventasHtml += `
                         <tr>
                             <td>
@@ -304,8 +323,9 @@
                 let gastosHtml = '';
                 if (data.gastos && data.gastos.length > 0) {
                     data.gastos.forEach(function(gasto) {
-                        const categoriaTexto = gasto.categoria
-                            ? gasto.categoria.charAt(0).toUpperCase() + gasto.categoria.slice(1)
+                        const rawCat = String(gasto.categoria || '').toLowerCase();
+                        const categoriaTexto = rawCat
+                            ? (categoriasGastoTrad[rawCat] || gasto.categoria.charAt(0).toUpperCase() + gasto.categoria.slice(1))
                             : '';
                         gastosHtml += `
                         <tr>

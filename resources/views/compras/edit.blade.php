@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('usesSelect2', '1')
 
 @section('title')
     @lang('compras.edit_purchase') #{{ $compra->id }}

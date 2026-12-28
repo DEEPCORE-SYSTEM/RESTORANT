@@ -82,7 +82,7 @@ class PerfilController extends Controller
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Ocurrió un error al actualizar el perfil.']);
+                ->withErrors(['error' => __('perfil.update_error')]);
         }
     }
 }

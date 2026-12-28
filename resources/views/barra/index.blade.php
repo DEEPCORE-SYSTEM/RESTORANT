@@ -54,11 +54,11 @@
                                                 class="card-header bg-{{ $comanda->estado === 'pendiente' ? 'warning' : ($comanda->estado === 'en_preparacion' ? 'info' : 'success') }}">
                                                 <h3 class="card-title">
                                                     <i class="fas fa-glass-martini-alt mr-2"></i>
-                                                    Comanda Barra #{{ $comanda->numero_comanda }}
+                                                    @lang('caja.bar_command') #{{ $comanda->numero_comanda }}
                                                 </h3>
                                                 <div class="card-tools">
                                                     <span class="badge badge-light badge-lg">
-                                                        {{ ucfirst(str_replace('_', ' ', $comanda->estado)) }}
+                                                        @lang('caja.status_' . $comanda->estado)
                                                     </span>
                                                 </div>
                                             </div>
@@ -126,7 +126,7 @@
                                                                     </h6>
                                                                     <small class="text-muted">
                                                                         <i class="fas fa-hashtag mr-1"></i>
-                                                                        Cantidad: <strong>{{ $detalle->cantidad }}</strong>
+                                                                        @lang('common.quantity'): <strong>{{ $detalle->cantidad }}</strong>
                                                                     </small>
                                                                     @if ($detalle->detallePedido->observaciones)
                                                                         <br><small class="text-info">
@@ -137,7 +137,7 @@
                                                                 </div>
                                                                 <span
                                                                     class="badge badge-{{ $detalle->estado === 'listo' ? 'success' : ($detalle->estado === 'preparando' ? 'warning' : 'secondary') }} badge-lg">
-                                                                    {{ ucfirst($detalle->estado) }}
+                                                                    @lang('caja.status_' . $detalle->estado)
                                                                 </span>
                                                             </div>
 
@@ -249,7 +249,7 @@
                                                         @endforeach
                                                         @if ($comanda->detalles_count > 3)
                                                             <div class="text-muted">
-                                                                +{{ $comanda->detalles_count - 3 }} más
+                                                                +{{ $comanda->detalles_count - 3 }} @lang('caja.more_items')
                                                             </div>
                                                         @endif
                                                     </small>

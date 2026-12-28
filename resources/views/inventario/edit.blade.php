@@ -9,7 +9,7 @@
         <div class="card-header d-flex align-items-center justify-content-between">
             <h3 class="card-title mb-0">@lang('caja.edit_inventory') - {{ $inventario->producto->nombre }}</h3>
             <a href="{{ route('unidades.index') }}" class="btn btn-outline-info btn-sm">
-                <i class="fas fa-balance-scale mr-1"></i>Gestionar Unidades
+                <i class="fas fa-balance-scale mr-1"></i>@lang('unidades.manage_units')
             </a>
         </div>
         <form action="{{ route('inventario.update', $inventario) }}" method="POST">
@@ -27,7 +27,7 @@
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <label for="unidad_medida_id" class="mb-0">@lang('caja.measurement_unit') *</label>
                         <a href="{{ route('unidades.index') }}" class="small">
-                            <i class="fas fa-plus-circle mr-1"></i>Crear / editar unidades
+                            <i class="fas fa-plus-circle mr-1"></i>@lang('unidades.create_edit_units')
                         </a>
                     </div>
                     <select name="unidad_medida_id" id="unidad_medida_id"
@@ -40,7 +40,7 @@
                                 data-decimales="{{ $unidad->decimalesEfectivos() }}"
                                 data-step="{{ $unidad->pasoInput() }}"
                                 {{ (string) $unidadSeleccionadaId === (string) $unidad->id ? 'selected' : '' }}>
-                                {{ $unidad->nombre }} ({{ $unidad->abreviatura }}) — {{ $unidad->permite_decimales ? "Permite {$unidad->decimalesEfectivos()} dec." : 'Solo enteros' }}
+                                {{ $unidad->nombre }} ({{ $unidad->abreviatura }}) — {{ $unidad->permite_decimales ? __('unidades.allows_n_dec', ['n' => $unidad->decimalesEfectivos()]) : __('unidades.integers_only') }}
                             </option>
                         @endforeach
                     </select>
@@ -173,11 +173,11 @@
                                 <td>{{ $movimiento->created_at->format('d/m/Y H:i') }}</td>
                                 <td>
                                     @if ($movimiento->tipo == 'entrada')
-                                        <span class="badge badge-success">{{ strtoupper($movimiento->tipo) }}</span>
+                                        <span class="badge badge-success">@lang('caja.entry')</span>
                                     @elseif ($movimiento->tipo == 'salida')
-                                        <span class="badge badge-danger">{{ strtoupper($movimiento->tipo) }}</span>
+                                        <span class="badge badge-danger">@lang('caja.exit')</span>
                                     @else
-                                        <span class="badge badge-warning">{{ strtoupper($movimiento->tipo) }}</span>
+                                        <span class="badge badge-warning">@lang('caja.adjustment')</span>
                                     @endif
                                 </td>
                                 <td>{{ $inventario->formatearCantidad($movimiento->cantidad) }} {{ $inventario->unidad_etiqueta }}</td>
@@ -228,10 +228,17 @@
                     }
                 });
 
+                const langInv = {
+                    allowsDecimals: @json(__('unidades.allows_decimals')),
+                    integersOnly: @json(__('unidades.integers_only')),
+                    decimalsHint: @json(__('unidades.decimals_hint')),
+                    integersHint: @json(__('unidades.integers_hint'))
+                };
+
                 if (hintEl) {
                     hintEl.innerHTML = permiteDec
-                        ? `<span class="badge badge-success">Permite decimales</span> Ingresa hasta <strong>${decimales}</strong> decimales (ej: ${(1.5).toFixed(decimales)} ${abrev}).`
-                        : `<span class="badge badge-secondary">Solo enteros</span> Esta unidad no acepta fracciones (ej: 1, 5, 20 ${abrev}).`;
+                        ? `<span class="badge badge-success">${langInv.allowsDecimals}</span> ${langInv.decimalsHint.replace(':n', `<strong>${decimales}</strong>`).replace(':example', `${(1.5).toFixed(decimales)} ${abrev}`)}`
+                        : `<span class="badge badge-secondary">${langInv.integersOnly}</span> ${langInv.integersHint.replace(':unit', abrev)}`;
                 }
             }
 

@@ -78,12 +78,12 @@ class UnidadesMedidaController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Unidad de medida creada correctamente.',
+                'message' => __('unidades.created'),
                 'unidad' => $unidad,
             ], 201);
         }
 
-        return redirect()->route('unidades.index')->with('success', 'Unidad de medida creada correctamente.');
+        return redirect()->route('unidades.index')->with('success', __('unidades.created'));
     }
 
     public function update(Request $request, UnidadMedida $unidad)
@@ -150,18 +150,18 @@ class UnidadesMedidaController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Unidad de medida actualizada correctamente.',
+                'message' => __('unidades.updated'),
                 'unidad' => $unidad->fresh(),
             ]);
         }
 
-        return redirect()->route('unidades.index')->with('success', 'Unidad de medida actualizada correctamente.');
+        return redirect()->route('unidades.index')->with('success', __('unidades.updated'));
     }
 
     public function destroy(Request $request, UnidadMedida $unidad)
     {
         if ($unidad->inventarios()->exists()) {
-            $mensaje = 'No se puede eliminar esta unidad porque está asignada a uno o más productos en inventario.';
+            $mensaje = __('unidades.cannot_delete_in_use');
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => $mensaje], 422);
             }
@@ -181,10 +181,10 @@ class UnidadesMedidaController extends Controller
         );
 
         if ($request->expectsJson()) {
-            return response()->json(['success' => true, 'message' => 'Unidad de medida eliminada correctamente.']);
+            return response()->json(['success' => true, 'message' => __('unidades.deleted')]);
         }
 
-        return redirect()->route('unidades.index')->with('success', 'Unidad de medida eliminada correctamente.');
+        return redirect()->route('unidades.index')->with('success', __('unidades.deleted'));
     }
 
     private function normalizarCodigo(?string $valor): string

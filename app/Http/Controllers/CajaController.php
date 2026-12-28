@@ -282,7 +282,7 @@ class CajaController extends Controller
                 if ($turnoCaja) {
                     $turnoActual = TurnoCaja::whereKey($turnoCaja->id)->sharedLock()->first();
                     if (! $turnoActual || $turnoActual->estado !== 'abierta') {
-                        throw new \InvalidArgumentException('La caja no está abierta. No se puede registrar el pago.');
+                        throw new \InvalidArgumentException(__('caja.cash_not_open_cannot_pay'));
                     }
                     $turnoCaja = $turnoActual;
                 }
@@ -290,11 +290,11 @@ class CajaController extends Controller
                 $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
 
                 if ($pedido->estado === 'pagado') {
-                    throw new \InvalidArgumentException('Este pedido ya fue pagado completamente.');
+                    throw new \InvalidArgumentException(__('caja.order_already_paid_completely'));
                 }
 
                 if (str_starts_with((string) $pedido->estado, 'cancelado')) {
-                    throw new \InvalidArgumentException('No se puede cobrar un pedido cancelado.');
+                    throw new \InvalidArgumentException(__('caja.cannot_charge_cancelled_order'));
                 }
 
                 $pedido->load(['detalles.producto']);
@@ -400,7 +400,7 @@ class CajaController extends Controller
                 'request_data' => $request->all()
             ]);
 
-            return $this->jsonError('Error al calcular los totales.', 500);
+            return $this->jsonError(__('caja.error_calculating_totals'), 500);
         }
     }
 
@@ -465,8 +465,9 @@ class CajaController extends Controller
                 'created_at' => $p->created_at->toISOString(),
             ]);
 
+            $docTipo = __('caja.doc_type_' . $request->tipo_documento);
             return $this->jsonSuccess([
-                'message' => 'Cuenta separada procesada correctamente. ' . ucfirst($request->tipo_documento) . ' emitida.',
+                'message' => __('caja.separate_account_processed', ['document' => $docTipo]),
                 'ticket_html' => $resultado['ticket_html'],
                 'cuenta_index' => $request->cuenta_index,
                 'pedido_id' => $resultado['pedido']->id,

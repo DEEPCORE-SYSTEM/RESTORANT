@@ -46,13 +46,13 @@ class CorreccionPedidoService
             DB::afterCommit(fn () => PedidoActualizado::dispatch(
                 $pedidoFresh,
                 'correccion_agregar',
-                ['mesa_id' => $pedidoFresh->mesa_id, 'mensaje' => "Pedido pagado #{$pedidoFresh->id} corregido"],
+                ['mesa_id' => $pedidoFresh->mesa_id, 'mensaje' => __('pedidos.notif_paid_order_corrected', ['id' => $pedidoFresh->id])],
                 $emisorId
             ));
 
             return [
                 'pedido' => $pedidoFresh,
-                'mensaje' => 'Producto agregado correctamente. El pedido fue actualizado.'
+                'mensaje' => __('pedidos.product_added_order_updated')
             ];
         });
     }
@@ -89,7 +89,7 @@ class CorreccionPedidoService
             if ($devolverDinero && $montoADevolver > 0) {
                 $this->registrarDevolucionEnCaja(
                     $montoADevolver,
-                    "Devolución parcial pedido #{$pedido->id} - " . ($producto->nombre ?? 'Producto'),
+                    __('pedidos.partial_refund_desc', ['id' => $pedido->id, 'product' => $producto->nombre ?? __('common.product')]),
                     $motivo
                 );
             }
@@ -106,7 +106,7 @@ class CorreccionPedidoService
             DB::afterCommit(fn () => PedidoActualizado::dispatch(
                 $pedidoSnap,
                 'correccion_eliminar',
-                ['mesa_id' => $pedidoSnap->mesa_id, 'mensaje' => "Producto eliminado de pedido pagado #{$pedidoSnap->id}"],
+                ['mesa_id' => $pedidoSnap->mesa_id, 'mensaje' => __('pedidos.notif_product_removed_paid', ['id' => $pedidoSnap->id])],
                 $emisorId
             ));
         }, 3);
@@ -158,7 +158,7 @@ class CorreccionPedidoService
             if ($devolverDinero && $montoTotal > 0) {
                 $this->registrarDevolucionEnCaja(
                     $montoTotal,
-                    "Devolución por anulación de pedido #{$pedidoId}",
+                    __('pedidos.void_refund_desc', ['id' => $pedidoId]),
                     $motivo
                 );
             }
@@ -175,7 +175,7 @@ class CorreccionPedidoService
             DB::afterCommit(fn () => PedidoActualizado::dispatch(
                 $pedidoSnap,
                 'pedido_anulado',
-                ['mesa_id' => $pedidoSnap->mesa_id, 'mensaje' => "Pedido pagado #{$pedidoId} anulado"],
+                ['mesa_id' => $pedidoSnap->mesa_id, 'mensaje' => __('pedidos.notif_paid_order_voided', ['id' => $pedidoId])],
                 $emisorId
             ));
         }, 3);

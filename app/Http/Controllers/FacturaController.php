@@ -66,7 +66,7 @@ class FacturaController extends Controller
 
             if (!$greenterService->estaHabilitado()) {
                 return redirect()->back()
-                    ->with('error', 'La facturación electrónica no está habilitada. Configúrala en Configuración > Facturación Electrónica');
+                    ->with('error', __('facturas.electronic_not_enabled_config'));
             }
 
             // Reservar o recuperar la boleta bajo lock de Pedido (sin llamadas HTTP dentro de la transacción).
@@ -97,7 +97,7 @@ class FacturaController extends Controller
 
             if ($factura->estaAceptadaElectronica()) {
                 return redirect()->route('facturas.boleta', $pedido)
-                    ->with('info', 'La boleta electrónica ya fue emitida y aceptada previamente.');
+                    ->with('info', __('facturas.receipt_already_issued_accepted'));
             }
 
             $resultado = $greenterService->emitirBoletaElectronica($pedido->fresh(['cliente', 'detalles.producto', 'factura']));
@@ -115,11 +115,11 @@ class FacturaController extends Controller
 
             if ($resultado['exito']) {
                 return redirect()->route('facturas.boleta', $pedido)
-                    ->with('success', 'Boleta electrónica emitida correctamente')
+                    ->with('success', __('facturas.receipt_issued_success'))
                     ->with('resultado_electronico', $resultado);
             } else {
                 return redirect()->back()
-                    ->with('error', 'Error al emitir boleta electrónica: ' . ($resultado['mensaje_error'] ?? 'Error desconocido'))
+                    ->with('error', __('facturas.receipt_issue_error', ['error' => $resultado['mensaje_error'] ?? __('common.unknown_error')]))
                     ->with('resultado_electronico', $resultado);
             }
         } catch (\Exception $e) {
@@ -129,7 +129,7 @@ class FacturaController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('error', 'Error al emitir boleta electrónica: ' . $e->getMessage());
+                ->with('error', __('facturas.receipt_issue_error', ['error' => $e->getMessage()]));
         }
     }
 
@@ -607,7 +607,7 @@ class FacturaController extends Controller
             $greenterService = app(GreenterService::class);
             
             if (!$greenterService->estaHabilitado()) {
-                return back()->with('error', 'La facturación electrónica con Greenter no está habilitada o configurada correctamente.');
+                return back()->with('error', __('facturas.greenter_not_enabled'));
             }
 
             // Determinar si es boleta o factura basándose en el número
@@ -637,12 +637,18 @@ class FacturaController extends Controller
             ]);
 
             if ($resultado['exito']) {
-                $tipoDoc = $esBoleta ? 'Boleta' : 'Factura';
-                return back()->with('success', "{$tipoDoc} electrónica emitida exitosamente. Estado: " . $resultado['estado'])
+                $tipoDoc = $esBoleta ? __('caja.receipt') : __('caja.invoice');
+                return back()->with('success', __('facturas.electronic_issued_success', [
+                    'type' => $tipoDoc,
+                    'status' => __('facturas.status_' . ($resultado['estado'] ?? 'pendiente')),
+                ]))
                     ->with('resultado', $resultado);
             } else {
-                $tipoDoc = $esBoleta ? 'boleta' : 'factura';
-                return back()->with('error', "Error al emitir {$tipoDoc} electrónica: " . ($resultado['mensaje_error'] ?? 'Error desconocido'))
+                $tipoDoc = $esBoleta ? __('caja.receipt') : __('caja.invoice');
+                return back()->with('error', __('facturas.electronic_issue_error', [
+                    'type' => $tipoDoc,
+                    'error' => $resultado['mensaje_error'] ?? __('common.unknown_error'),
+                ]))
                     ->with('resultado', $resultado);
             }
         } catch (\Exception $e) {
@@ -652,7 +658,7 @@ class FacturaController extends Controller
                 'error' => $e->getMessage(),
             ]);
 
-            return back()->with('error', 'Error: ' . $e->getMessage());
+            return back()->with('error', __('common.error') . ': ' . $e->getMessage());
         }
     }
 

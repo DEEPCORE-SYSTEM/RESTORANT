@@ -6,9 +6,9 @@
                 <div class="modal-header bg-info">
                     <h5 class="modal-title text-white">
                         <i class="fas fa-list mr-2"></i>
-                        Dividir Cuenta por Ítems (Cuentas Separadas)
+                        @lang('caja.split_by_items_title')
                     </h5>
-                    <button type="button" class="close text-white" data-dismiss="modal">
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="@lang('common.close')">
                         <span>&times;</span>
                     </button>
                 </div>

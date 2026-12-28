@@ -19,7 +19,7 @@
         @endif
         <span>
             <span class="brand-text-main">{{ $appName }}</span>
-            <span class="brand-text-sub">Sistema POS</span>
+            <span class="brand-text-sub">@lang('menu.pos_system')</span>
         </span>
     </a>
 
@@ -143,7 +143,7 @@
                             <a href="{{ route('unidades.index') }}"
                                class="nav-link {{ request()->routeIs('unidades.*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-balance-scale"></i>
-                                <p>Unidades</p>
+                                <p>@lang('menu.units')</p>
                             </a>
                         </li>
                     @endcan
@@ -247,7 +247,7 @@
                                 <a href="{{ route('facturas.probar-electronica') }}"
                                    class="nav-link {{ request()->routeIs('facturas.probar-electronica') || request()->routeIs('facturas.procesar-prueba-electronica') ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
-                                    <p>Facturación Electrónica</p>
+                                    <p>@lang('configuracion.electronic_invoicing')</p>
                                 </a>
                             </li>
                         </ul>

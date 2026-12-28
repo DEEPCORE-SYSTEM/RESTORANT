@@ -3,7 +3,35 @@
     @lang('menu.pos'){{ $pedido->mesa ? ' - ' . __('common.table') . ' ' . $pedido->mesa->numero : ' - ' . __('common.takeout') }}
 @endsection
 @section('content')
-    <div class="container-fluid">
+    <div class="container-fluid pos-workspace">
+        <div class="pos-mobile-head d-md-none">
+            <div class="d-flex align-items-center">
+                <a href="{{ route('mesas.index') }}" class="pos-mobile-back" aria-label="@lang('common.back_to_tables')">
+                    <i class="fas fa-arrow-left"></i>
+                    {{ $pedido->mesa ? __('common.table').' '.$pedido->mesa->numero : __('common.takeout') }}
+                </a>
+                <span class="badge badge-{{ $pedido->badge_class }} ml-auto">{{ $pedido->estado_formateado }}</span>
+                <div class="dropdown">
+                    <button type="button" class="pos-more" data-toggle="dropdown" aria-expanded="false" aria-label="@lang('caja.order') #{{ $pedido->id }}">
+                        <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-right p-3">
+                        <strong>@lang('caja.order') #{{ $pedido->id }}</strong>
+                        <div>{{ $pedido->mesero->name }}</div>
+                        <time>{{ $pedido->created_at->format('d/m/Y H:i') }}</time>
+                    </div>
+                </div>
+            </div>
+            @if ($pedido->estado !== 'pagado')
+                <div class="pos-lookup">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input id="posLookup" type="search" class="form-control" autocomplete="off"
+                        placeholder="@lang('caja.search_product_placeholder')" aria-label="@lang('common.search_product')"
+                        aria-controls="posMatches" aria-expanded="false">
+                    <div id="posMatches" hidden></div>
+                </div>
+            @endif
+        </div>
         <div class="row mb-3 pos-header-row">
             <div class="col-12">
                 <div class="card card-primary shadow-sm pos-header-card">
@@ -98,9 +126,11 @@
                             @endforeach
                         </div>
 
+                        @php $productIndex = 0; @endphp
                         <div id="productGrid" class="row">
                             @forelse ($categorias as $categoria)
                                 @foreach ($categoria->productos as $producto)
+                                    @php $productIndex++; @endphp
                                     @include(
                                         'pedidos.partials.product-card',
                                         compact('producto', 'categoria'))
@@ -124,128 +154,14 @@
                             <i class="fas fa-shopping-cart mr-2"></i>
                             @lang('caja.order') #{{ $pedido->id }}
                         </h3>
-                        <button type="button" class="btn btn-sm btn-link text-white d-md-none p-0 pos-close-cart-btn" id="posCloseMobileCart" aria-label="@lang('common.close')">
-                            <i class="fas fa-times fa-lg"></i>
-                        </button>
                     </div>
 
-                    <div id="cartPanel" class="card-body p-0 pos-cart-panel">
-                        @if ($pedido->tiene_detalles ?? $pedido->detalles->count() > 0)
-                            <div class="table-responsive">
-                                <table class="table table-sm table-hover mb-0">
-                                    <thead class="thead-light">
-                                        <tr>
-                                            <th>@lang('common.product')</th>
-                                            <th class="text-center pos-col-qty">@lang('caja.quantity_short')</th>
-                                            <th class="text-right pos-col-total">@lang('common.total')</th>
-                                            @if ($pedido->estado !== 'pagado')
-                                                <th class="text-center pos-col-actions">
-                                                    <i class="fas fa-cog"></i>
-                                                </th>
-                                            @endif
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($pedido->detalles as $detalle)
-                                            @include(
-                                                'pedidos.partials.detalle-item',
-                                                compact('detalle', 'pedido'))
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            @include('pedidos.partials.cart-summary', compact('pedido'))
-                        @else
-                            <div class="empty-cart text-center py-5">
-                                <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
-                                <h5 class="text-muted">@lang('pedidos.empty_cart')</h5>
-                                <p class="text-muted">@lang('pedidos.add_products_from_menu')</p>
-                            </div>
-                        @endif
-                    </div>
-
-                    <div class="card-footer bg-white">
-                        @if ($pedido->estado === 'pagado')
-                            <button type="button" class="btn btn-secondary btn-block btn-lg" disabled>
-                                <i class="fas fa-check-circle mr-2"></i>
-                                @lang('pedidos.order_paid')
-                            </button>
-                        @else
-                            @can('ver mesas')
-                                @if ($hayProductosSinEnviar && ($cocinaActiva || $barraActiva))
-                                    <form action="{{ route('pedidos.enviar-cocina', $pedido) }}" method="POST"
-                                        id="formEnviarCocina" class="mb-2">
-                                        @csrf
-                                        <button type="submit" class="btn btn-success btn-block btn-lg">
-                                            <i class="fas fa-paper-plane mr-2"></i>
-                                            @lang('pedidos.send_to_kitchen')
-                                            @if (
-                                                ($pedido->total_detalles ?? ($pedido->detalles_count ?? $pedido->detalles->count())) !==
-                                                    ($totalProductosSinEnviar ?? $productosSinEnviar->count()))
-                                                <span class="badge badge-light ml-2">@lang('pedidos.new')</span>
-                                            @endif
-                                        </button>
-                                    </form>
-                                @elseif ($sinCocinaNiBarra)
-                                    <form action="{{ route('pedidos.enviar-cocina', $pedido) }}" method="POST"
-                                        id="formEnviarCocina" class="mb-2">
-                                        @csrf
-                                        <button type="submit" class="btn btn-success btn-block btn-lg">
-                                            <i class="fas fa-check-circle mr-2"></i>
-                                            @lang('caja.mark_as_ready')
-                                        </button>
-                                    </form>
-                                @endif
-                            @endcan
-
-                            @can('ver mesas')
-                                @if (in_array($pedido->estado, ['lista', 'en_preparacion']))
-                                    <form action="{{ route('pedidos.solicitar-cuenta', $pedido) }}" method="POST"
-                                        class="{{ $hayProductosSinEnviar ? 'mb-2' : '' }}">
-                                        @csrf
-                                        <button type="submit" class="btn btn-warning btn-block btn-lg">
-                                            <i class="fas fa-money-bill-wave mr-2"></i>
-                                            @lang('pedidos.request_bill')
-                                        </button>
-                                    </form>
-                                @endif
-
-                                @can('procesar pagos')
-                                    @if ($pedido->estado !== 'pagado' && !in_array($pedido->estado, ['borrador', 'en_preparacion', 'lista']))
-                                        <a href="{{ route('caja.pago', $pedido) }}" class="btn btn-primary btn-block btn-lg">
-                                            <i class="fas fa-cash-register mr-2"></i>
-                                            @lang('caja.process_payment')
-                                        </a>
-                                    @endif
-                                @endcan
-                            @endcan
-                        @endif
-                    </div>
+                    @include('pedidos.partials.cart')
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Floating Cart Bottom Bar for Mobile --}}
-    <div id="posMobileCartBar" class="pos-mobile-cart-bar">
-        <div class="pos-mobile-cart-bar-info">
-            <span class="pos-cart-badge-icon">
-                <i class="fas fa-shopping-cart"></i>
-                <span class="badge badge-light badge-pill pos-cart-count">
-                    {{ $pedido->detalles->sum('cantidad') }}
-                </span>
-            </span>
-            <div class="pos-mobile-cart-text">
-                <span class="pos-mobile-cart-label">@lang('caja.order') #{{ $pedido->id }}</span>
-                <span class="pos-mobile-cart-total">{{ __('common.currency_symbol') }}{{ number_format($pedido->total, 2) }}</span>
-            </div>
-        </div>
-        <button type="button" class="btn btn-light btn-sm pos-mobile-cart-toggle" id="btnToggleMobileCart">
-            <span>@lang('common.view') @lang('caja.order')</span>
-            <i class="fas fa-chevron-up ml-1"></i>
-        </button>
-    </div>
     @can('aplicar descuentos')
         <div class="modal fade" id="modalDescuentoLinea" tabindex="-1" role="dialog"
             aria-labelledby="modalDescuentoLineaLabel" aria-hidden="true">
@@ -395,7 +311,8 @@
                 detailUpdatedSuccessfully: '{{ __('caja.detail_updated_successfully') }}',
                 operationError: '{{ __('caja.operation_error') }}',
                 broadcastUnavailable: '{{ __('caja.broadcast_channel_not_available') }}',
-                statusCheckError: '{{ __('caja.error_verifying_status') }}'
+                statusCheckError: '{{ __('caja.error_verifying_status') }}',
+                cashClosed: @json(__('caja.cash_closed_notice'))
             }
         };
     </script>

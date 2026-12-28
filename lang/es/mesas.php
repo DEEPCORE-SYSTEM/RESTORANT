@@ -3,7 +3,7 @@
 return [
     'release_table' => 'Liberar mesa',
     'order_changed' => 'El pedido cambió o ya fue enviado. Actualiza las mesas y revisa el pedido.',
-    'title' => 'Gestión de Mesas',
+    'title' => 'Mesas',
     'breadcrumb' => 'Mesas',
     'new_table' => 'Nueva Mesa',
     'edit_table' => 'Editar Mesa',
@@ -48,4 +48,12 @@ return [
     'client' => 'Cliente',
     'start' => 'Inicio',
     'people_count' => 'N° personas',
+    'already_have_active_order' => 'Ya tiene un pedido activo en esta mesa',
+    'another_waiter' => 'otro mesero',
+    'cannot_open_cash_closed' => 'No se puede abrir una mesa. Debe abrir la caja primero.',
+    'notif_order_transferred' => 'Pedido #:order transferido de Mesa :from a Mesa :to',
+    'notif_table_opened' => 'Mesa :number abierta',
+    'notif_table_released' => 'Mesa :number liberada sin consumo',
+    'occupied_by_cannot_open' => 'La mesa está ocupada por :waiter. No puede abrir esta mesa.',
+    'table_opened_success' => 'Mesa abierta correctamente',
 ];

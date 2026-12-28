@@ -18,7 +18,7 @@ class CheckRole
         $user = auth()->user();
 
         if (!$user->hasAnyRole($roles)) {
-            abort(403, 'No tiene permisos para acceder a esta sección');
+            abort(403, __('common.no_permission_section'));
         }
 
         return $next($request);

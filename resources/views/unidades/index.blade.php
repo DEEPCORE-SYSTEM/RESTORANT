@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Unidades de Medida')
+@section('title', __('unidades.title'))
 
 @section('content')
     <div class="card">
         <div class="card-header d-flex align-items-center justify-content-between">
             <h3 class="card-title mb-0">
-                <i class="fas fa-balance-scale mr-2"></i>Unidades de Medida
+                <i class="fas fa-balance-scale mr-2"></i>@lang('unidades.title')
             </h3>
             <div class="card-tools">
                 <a href="{{ route('inventario.index') }}" class="btn btn-outline-secondary btn-sm mr-1">
@@ -14,7 +14,7 @@
                 </a>
                 @can('editar inventario')
                     <button type="button" class="btn btn-primary btn-sm" id="btnNuevaUnidad">
-                        <i class="fas fa-plus mr-1"></i>Nueva Unidad
+                        <i class="fas fa-plus mr-1"></i>@lang('unidades.new_unit')
                     </button>
                 @endcan
             </div>
@@ -25,20 +25,20 @@
                 <div class="row">
                     <div class="col-md-4 mb-2">
                         <input type="text" name="search" class="form-control"
-                            placeholder="Buscar por nombre, abreviatura o código..." value="{{ request('search') }}">
+                            placeholder="@lang('unidades.search_placeholder')" value="{{ request('search') }}">
                     </div>
                     <div class="col-md-3 mb-2">
                         <select name="permite_decimales" class="form-control" onchange="this.form.submit()">
-                            <option value="">Todos los formatos</option>
-                            <option value="0" {{ request('permite_decimales') === '0' ? 'selected' : '' }}>Solo enteros (sin decimales)</option>
-                            <option value="1" {{ request('permite_decimales') === '1' ? 'selected' : '' }}>Permite decimales</option>
+                            <option value="">@lang('unidades.all_formats')</option>
+                            <option value="0" {{ request('permite_decimales') === '0' ? 'selected' : '' }}>@lang('unidades.integers_only_no_decimals')</option>
+                            <option value="1" {{ request('permite_decimales') === '1' ? 'selected' : '' }}>@lang('unidades.allows_decimals')</option>
                         </select>
                     </div>
                     <div class="col-md-3 mb-2">
                         <select name="estado" class="form-control" onchange="this.form.submit()">
                             <option value="">@lang('caja.all_states')</option>
-                            <option value="activa" {{ request('estado') === 'activa' ? 'selected' : '' }}>Activas</option>
-                            <option value="inactiva" {{ request('estado') === 'inactiva' ? 'selected' : '' }}>Inactivas</option>
+                            <option value="activa" {{ request('estado') === 'activa' ? 'selected' : '' }}>@lang('unidades.active_plural')</option>
+                            <option value="inactiva" {{ request('estado') === 'inactiva' ? 'selected' : '' }}>@lang('unidades.inactive_plural')</option>
                         </select>
                     </div>
                     <div class="col-md-2 mb-2 d-flex">
@@ -56,12 +56,12 @@
                 <table class="table table-hover text-nowrap">
                     <thead>
                         <tr>
-                            <th>Nombre</th>
-                            <th>Abreviatura</th>
-                            <th>Código</th>
-                            <th>Decimales</th>
-                            <th>Vista previa</th>
-                            <th>En inventario</th>
+                            <th>@lang('common.name')</th>
+                            <th>@lang('unidades.abbreviation')</th>
+                            <th>@lang('unidades.code')</th>
+                            <th>@lang('unidades.decimals')</th>
+                            <th>@lang('unidades.preview')</th>
+                            <th>@lang('unidades.in_inventory')</th>
                             <th>@lang('common.status')</th>
                             @can('editar inventario')
                                 <th>@lang('productos.actions')</th>
@@ -77,11 +77,11 @@
                                 <td>
                                     @if ($unidad->permite_decimales)
                                         <span class="badge badge-success">
-                                            <i class="fas fa-check mr-1"></i>Sí ({{ $unidad->decimalesEfectivos() }} dec.)
+                                            <i class="fas fa-check mr-1"></i>@lang('common.yes') ({{ $unidad->decimalesEfectivos() }} @lang('unidades.dec_short'))
                                         </span>
                                     @else
                                         <span class="badge badge-secondary">
-                                            <i class="fas fa-ban mr-1"></i>No (solo enteros)
+                                            <i class="fas fa-ban mr-1"></i>@lang('common.no') (@lang('unidades.integers_only_lower'))
                                         </span>
                                     @endif
                                 </td>
@@ -95,9 +95,9 @@
                                 </td>
                                 <td>
                                     @if ($unidad->activa)
-                                        <span class="badge badge-success">Activa</span>
+                                        <span class="badge badge-success">@lang('unidades.active_singular')</span>
                                     @else
-                                        <span class="badge badge-secondary">Inactiva</span>
+                                        <span class="badge badge-secondary">@lang('unidades.inactive_singular')</span>
                                     @endif
                                 </td>
                                 @can('editar inventario')
@@ -111,7 +111,7 @@
                                             data-decimales="{{ $unidad->decimalesEfectivos() ?: 2 }}"
                                             data-activa="{{ $unidad->activa ? '1' : '0' }}"
                                             data-update-url="{{ route('unidades.update', $unidad) }}"
-                                            title="Editar">
+                                            title="@lang('common.edit')">
                                             <i class="fas fa-edit"></i>
                                         </button>
 
@@ -119,10 +119,10 @@
                                             @if ($unidad->inventarios_count === 0)
                                                 <form action="{{ route('unidades.destroy', $unidad) }}" method="POST"
                                                     class="d-inline"
-                                                    onsubmit="return confirm('¿Eliminar la unidad {{ $unidad->nombre }}?');">
+                                                    onsubmit="return confirm({{ json_encode(__('unidades.delete_confirm', ['name' => $unidad->nombre])) }});">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="btn btn-danger btn-sm" title="Eliminar">
+                                                    <button type="submit" class="btn btn-danger btn-sm" title="@lang('common.delete')">
                                                         <i class="fas fa-trash"></i>
                                                     </button>
                                                 </form>
@@ -134,7 +134,7 @@
                         @empty
                             <tr>
                                 <td colspan="8" class="text-center text-muted py-4">
-                                    No hay unidades de medida registradas.
+                                    @lang('unidades.no_units')
                                 </td>
                             </tr>
                         @endforelse
@@ -156,32 +156,32 @@
                         <input type="hidden" name="_method" id="unidadFormMethod" value="POST">
                         <div class="modal-header bg-primary text-white">
                             <h5 class="modal-title" id="modalUnidadTitle">
-                                <i class="fas fa-balance-scale mr-2"></i>Nueva Unidad de Medida
+                                <i class="fas fa-balance-scale mr-2"></i>@lang('unidades.new_unit_modal')
                             </h5>
-                            <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+                            <button type="button" class="close text-white" data-dismiss="modal" aria-label="@lang('common.close')">
                                 <span aria-hidden="true">&times;</span>
                             </button>
                         </div>
                         <div class="modal-body">
                             <div class="form-group">
-                                <label for="unidad_nombre">Nombre *</label>
+                                <label for="unidad_nombre">@lang('common.name') *</label>
                                 <input type="text" class="form-control" id="unidad_nombre" name="nombre"
-                                    placeholder="Ej: Unidad, Kilogramo, Litro, Metro, Caja" required maxlength="80">
+                                    placeholder="@lang('unidades.name_placeholder')" required maxlength="80">
                             </div>
 
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group">
-                                        <label for="unidad_abreviatura">Abreviatura *</label>
+                                        <label for="unidad_abreviatura">@lang('unidades.abbreviation') *</label>
                                         <input type="text" class="form-control" id="unidad_abreviatura" name="abreviatura"
-                                            placeholder="Ej: und, kg, L, m, cja" required maxlength="20">
+                                            placeholder="@lang('unidades.abbreviation_placeholder')" required maxlength="20">
                                     </div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-group">
-                                        <label for="unidad_codigo">Código interno</label>
+                                        <label for="unidad_codigo">@lang('unidades.internal_code')</label>
                                         <input type="text" class="form-control" id="unidad_codigo" name="codigo"
-                                            placeholder="Automático si se deja vacío" maxlength="30">
+                                            placeholder="@lang('unidades.code_placeholder')" maxlength="30">
                                     </div>
                                 </div>
                             </div>
@@ -192,24 +192,24 @@
                                     <input type="checkbox" class="custom-control-input" id="unidad_permite_decimales"
                                         name="permite_decimales" value="1">
                                     <label class="custom-control-label font-weight-bold" for="unidad_permite_decimales">
-                                        Permitir decimales (fracciones)
+                                        @lang('unidades.allow_decimals_label')
                                     </label>
                                 </div>
                                 <small class="form-text text-muted" id="unidadDecimalesHelp">
-                                    Desactivado para unidades enteras (ej: 1, 2, 15 und). Actívalo para kg, litros, metros, etc.
+                                    @lang('unidades.allow_decimals_help')
                                 </small>
 
                                 <div id="grupoCantidadDecimales" class="mt-3" style="display: none;">
-                                    <label for="unidad_decimales">Cantidad de decimales</label>
+                                    <label for="unidad_decimales">@lang('unidades.decimal_count')</label>
                                     <select name="decimales" id="unidad_decimales" class="form-control form-control-sm">
-                                        <option value="1">1 decimal (ej: 1.5)</option>
-                                        <option value="2" selected>2 decimales (ej: 1.50)</option>
-                                        <option value="3">3 decimales (ej: 1.250)</option>
+                                        <option value="1">@lang('unidades.decimal_1')</option>
+                                        <option value="2" selected>@lang('unidades.decimal_2')</option>
+                                        <option value="3">@lang('unidades.decimal_3')</option>
                                     </select>
                                 </div>
 
                                 <div class="mt-2 pt-2 border-top small">
-                                    <span class="text-muted">Vista previa en inventario:</span>
+                                    <span class="text-muted">@lang('unidades.inventory_preview'):</span>
                                     <strong class="text-primary ml-1" id="unidadPreviewValor">15 und</strong>
                                 </div>
                             </div>
@@ -219,7 +219,7 @@
                                 <div class="custom-control custom-switch">
                                     <input type="checkbox" class="custom-control-input" id="unidad_activa"
                                         name="activa" value="1" checked>
-                                    <label class="custom-control-label" for="unidad_activa">Unidad activa</label>
+                                    <label class="custom-control-label" for="unidad_activa">@lang('unidades.active_unit')</label>
                                 </div>
                             </div>
                         </div>
@@ -252,6 +252,13 @@
             const activaCheck = document.getElementById('unidad_activa');
             const previewEl = document.getElementById('unidadPreviewValor');
 
+            const langUnidades = {
+                integersOnlyLower: @json(__('unidades.integers_only_lower')),
+                decimalsLower: @json(__('unidades.decimals_lower')),
+                newUnitModal: @json(__('unidades.new_unit_modal')),
+                editUnitModal: @json(__('unidades.edit_unit_modal'))
+            };
+
             function actualizarPreview() {
                 if (!permiteCheck || !grupoDecimales || !previewEl) return;
                 const permite = permiteCheck.checked;
@@ -259,11 +266,11 @@
 
                 const abrev = (abrevInput?.value || 'und').trim() || 'und';
                 if (!permite) {
-                    previewEl.textContent = `15 ${abrev} (solo enteros)`;
+                    previewEl.textContent = `15 ${abrev} (${langUnidades.integersOnlyLower})`;
                 } else {
                     const dec = Number(decimalesSelect?.value || 2);
                     const ejemplo = (1.5).toFixed(dec);
-                    previewEl.textContent = `${ejemplo} ${abrev} (${dec} decimales)`;
+                    previewEl.textContent = `${ejemplo} ${abrev} (${dec} ${langUnidades.decimalsLower})`;
                 }
             }
 
@@ -276,7 +283,7 @@
                 btnNueva.addEventListener('click', function() {
                     form.action = storeUrl;
                     methodInput.value = 'POST';
-                    titleEl.innerHTML = '<i class="fas fa-balance-scale mr-2"></i>Nueva Unidad de Medida';
+                    titleEl.innerHTML = '<i class="fas fa-balance-scale mr-2"></i>' + langUnidades.newUnitModal;
                     nombreInput.value = '';
                     abrevInput.value = '';
                     codigoInput.value = '';
@@ -292,7 +299,7 @@
                 btn.addEventListener('click', function() {
                     form.action = btn.dataset.updateUrl;
                     methodInput.value = 'PUT';
-                    titleEl.innerHTML = '<i class="fas fa-edit mr-2"></i>Editar Unidad de Medida';
+                    titleEl.innerHTML = '<i class="fas fa-edit mr-2"></i>' + langUnidades.editUnitModal;
                     nombreInput.value = btn.dataset.nombre || '';
                     abrevInput.value = btn.dataset.abreviatura || '';
                     codigoInput.value = btn.dataset.codigo || '';

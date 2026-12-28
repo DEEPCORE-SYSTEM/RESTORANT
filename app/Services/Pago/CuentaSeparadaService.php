@@ -34,7 +34,7 @@ class CuentaSeparadaService
             if ($turnoCaja) {
                 $turnoActual = TurnoCaja::whereKey($turnoCaja->id)->sharedLock()->first();
                 if (! $turnoActual || $turnoActual->estado !== 'abierta') {
-                    throw new \InvalidArgumentException('La caja no está abierta. No se puede registrar el pago.');
+                    throw new \InvalidArgumentException(__('caja.cash_not_open_cannot_pay'));
                 }
                 $turnoCaja = $turnoActual;
             }
@@ -42,11 +42,11 @@ class CuentaSeparadaService
             $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
 
             if ($pedido->estado === 'pagado') {
-                throw new \InvalidArgumentException('Este pedido ya fue pagado completamente.');
+                throw new \InvalidArgumentException(__('caja.order_already_paid_completely'));
             }
 
             if (str_starts_with((string) $pedido->estado, 'cancelado')) {
-                throw new \InvalidArgumentException('No se puede cobrar un pedido cancelado.');
+                throw new \InvalidArgumentException(__('caja.cannot_charge_cancelled_order'));
             }
 
             $pedido->load(['detalles.producto', 'pagos.detalles']);
@@ -175,7 +175,7 @@ class CuentaSeparadaService
         
         foreach ($detalleIds as $detalleId) {
             if (!in_array($detalleId, $detallesPedido)) {
-                throw new \InvalidArgumentException('Uno o más productos no pertenecen a este pedido');
+                throw new \InvalidArgumentException(__('caja.products_not_in_order'));
             }
         }
     }
@@ -187,7 +187,7 @@ class CuentaSeparadaService
         $diferencia = abs($totalPagos - $montoCuenta);
 
         if ($diferencia > self::TOLERANCIA_DIFERENCIA_PAGO && $totalPagos < $montoCuenta) {
-            throw new \InvalidArgumentException('El total de los pagos no coincide con el monto de la cuenta');
+            throw new \InvalidArgumentException(__('caja.payments_total_mismatch_account'));
         }
     }
 }

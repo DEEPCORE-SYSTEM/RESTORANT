@@ -88,7 +88,7 @@
                                 <tr>
                                     <td colspan="5" class="text-center text-muted">
                                         <i class="fas fa-inbox mr-2"></i>
-                                        No hay productos vendidos en el rango de fechas seleccionado
+                                        @lang('reportes.no_products_sold_in_range')
                                     </td>
                                 </tr>
                             @endforelse

@@ -84,12 +84,12 @@ class Factura extends Model
     public function getEstadoElectronicoFormateadoAttribute(): string
     {
         return match($this->estado_electronico) {
-            'pendiente' => 'Pendiente',
-            'enviada' => 'Enviada',
-            'aceptada' => 'Aceptada',
-            'rechazada' => 'Rechazada',
-            'error' => 'Error',
-            default => 'No aplica',
+            'pendiente' => __('facturas.status_pendiente'),
+            'enviada' => __('facturas.status_enviada'),
+            'aceptada' => __('facturas.status_aceptada'),
+            'rechazada' => __('facturas.status_rechazada'),
+            'error' => __('facturas.status_error'),
+            default => __('facturas.status_not_applicable'),
         };
     }
 }

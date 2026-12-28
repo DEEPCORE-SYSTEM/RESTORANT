@@ -3,7 +3,7 @@
     <div class="row">
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="descuento_maximo">Descuento máximo permitido (%)</label>
+                <label for="descuento_maximo">@lang('configuracion.descuento_maximo')</label>
                 <input type="number" step="0.01" min="0" max="100"
                     class="form-control" id="descuento_maximo"
                     name="configuraciones[descuento_maximo]"
@@ -12,8 +12,7 @@
         </div>
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="limite_autorizacion_descuento">Límite de descuento sin autorización
-                    (%)</label>
+                <label for="limite_autorizacion_descuento">@lang('configuracion.limite_autorizacion_descuento')</label>
                 <input type="number" step="0.01" min="0" max="100"
                     class="form-control" id="limite_autorizacion_descuento"
                     name="configuraciones[limite_autorizacion_descuento]"
@@ -30,8 +29,7 @@
                         name="configuraciones[requiere_autorizacion_descuento]" value="true"
                         {{ \App\Models\Configuracion::obtener('requiere_autorizacion_descuento', true) ? 'checked' : '' }}>
                     <label class="custom-control-label"
-                        for="requiere_autorizacion_descuento">Requiere autorización para
-                        descuentos</label>
+                        for="requiere_autorizacion_descuento">@lang('configuracion.requiere_autorizacion_descuento')</label>
                 </div>
             </div>
         </div>

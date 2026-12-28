@@ -10,8 +10,7 @@
                         id="greenter_habilitado" name="configuraciones[greenter_habilitado]"
                         value="true"
                         {{ \App\Models\Configuracion::obtener('greenter_habilitado', false) ? 'checked' : '' }}>
-                    <label class="custom-control-label" for="greenter_habilitado">Habilitar
-                        facturación electrónica con Greenter</label>
+                    <label class="custom-control-label" for="greenter_habilitado">@lang('configuracion.enable_greenter')</label>
                 </div>
             </div>
         </div>
@@ -24,14 +23,13 @@
                         id="greenter_modo_pruebas"
                         name="configuraciones[greenter_modo_pruebas]" value="true"
                         {{ \App\Models\Configuracion::obtener('greenter_modo_pruebas', true) ? 'checked' : '' }}>
-                    <label class="custom-control-label" for="greenter_modo_pruebas">Modo de
-                        pruebas de Greenter (BETA)</label>
+                    <label class="custom-control-label" for="greenter_modo_pruebas">@lang('configuracion.greenter_test_mode')</label>
                 </div>
             </div>
         </div>
         <div class="col-md-12 mb-3">
             <div class="form-group">
-                <label for="greenter_ruta_certificado">Certificado Digital</label>
+                <label for="greenter_ruta_certificado">@lang('configuracion.digital_certificate')</label>
                 @php
                     $certificadoActual = \App\Models\Configuracion::obtener(
                         'greenter_ruta_certificado',
@@ -43,7 +41,7 @@
                 @if ($certificadoExiste)
                     <div class="alert alert-info mb-2">
                         <i class="fas fa-check-circle mr-1"></i>
-                        Certificado configurado: <code>{{ $certificadoActual }}</code>
+                        @lang('configuracion.configured_certificate'): <code>{{ $certificadoActual }}</code>
                     </div>
                 @endif
                 <div class="custom-file mb-2">
@@ -51,34 +49,32 @@
                         name="certificado_archivo" accept=".pem,.p12,.pfx"
                         onchange="updateCertificadoLabel(this)">
                     <label class="custom-file-label" for="certificado_archivo">
-                        {{ $certificadoExiste ? 'Cambiar certificado' : 'Subir certificado (.pem, .p12, .pfx)' }}
+                        {{ $certificadoExiste ? __('configuracion.change_certificate') : __('configuracion.upload_certificate') }}
                     </label>
                 </div>
-                <small class="form-text text-muted d-block mb-2">O ingresa la ruta absoluta del
-                    certificado</small>
+                <small class="form-text text-muted d-block mb-2">@lang('configuracion.or_enter_certificate_path')</small>
                 <input type="text" class="form-control" id="greenter_ruta_certificado"
                     name="configuraciones[greenter_ruta_certificado]"
-                    value="{{ $certificadoActual }}" placeholder="/ruta/al/certificado.pem">
+                    value="{{ $certificadoActual }}" placeholder="@lang('configuracion.certificate_path_placeholder')">
                 <small class="form-text text-muted">
-                    <i class="fas fa-info-circle"></i> Formatos soportados: .pem, .p12, .pfx
+                    <i class="fas fa-info-circle"></i> @lang('configuracion.supported_formats')
                 </small>
             </div>
         </div>
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="greenter_certificado_password">Contraseña del certificado PKCS#12
-                    (si aplica)</label>
+                <label for="greenter_certificado_password">@lang('configuracion.certificate_password')</label>
                 <input type="password" class="form-control"
                     id="greenter_certificado_password"
                     name="configuraciones[greenter_certificado_password]"
                     value=""
                     autocomplete="new-password"
-                    placeholder="{{ \App\Models\Configuracion::tieneValor('greenter_certificado_password') ? '•••••••• (configurada — dejar vacío para mantener)' : '' }}">
+                    placeholder="{{ \App\Models\Configuracion::tieneValor('greenter_certificado_password') ? __('configuracion.secret_configured_placeholder') : '' }}">
             </div>
         </div>
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="greenter_ruc">RUC de la empresa</label>
+                <label for="greenter_ruc">@lang('configuracion.company_ruc')</label>
                 <input type="text" class="form-control" id="greenter_ruc"
                     name="configuraciones[greenter_ruc]"
                     value="{{ \App\Models\Configuracion::obtener('greenter_ruc', '') }}">
@@ -86,7 +82,7 @@
         </div>
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="greenter_usuario_sol">Usuario Clave SOL</label>
+                <label for="greenter_usuario_sol">@lang('configuracion.sol_user')</label>
                 <input type="text" class="form-control" id="greenter_usuario_sol"
                     name="configuraciones[greenter_usuario_sol]"
                     value="{{ \App\Models\Configuracion::obtener('greenter_usuario_sol', '') }}">
@@ -94,17 +90,17 @@
         </div>
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="greenter_clave_sol">Contraseña Clave SOL</label>
+                <label for="greenter_clave_sol">@lang('configuracion.sol_password')</label>
                 <input type="password" class="form-control" id="greenter_clave_sol"
                     name="configuraciones[greenter_clave_sol]"
                     value=""
                     autocomplete="new-password"
-                    placeholder="{{ \App\Models\Configuracion::tieneValor('greenter_clave_sol') ? '•••••••• (configurada — dejar vacío para mantener)' : '' }}">
+                    placeholder="{{ \App\Models\Configuracion::tieneValor('greenter_clave_sol') ? __('configuracion.secret_configured_placeholder') : '' }}">
             </div>
         </div>
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="greenter_nombre_comercial">Nombre comercial de la empresa</label>
+                <label for="greenter_nombre_comercial">@lang('configuracion.company_commercial_name')</label>
                 <input type="text" class="form-control" id="greenter_nombre_comercial"
                     name="configuraciones[greenter_nombre_comercial]"
                     value="{{ \App\Models\Configuracion::obtener('greenter_nombre_comercial', '') }}">
@@ -112,8 +108,7 @@
         </div>
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="greenter_codigo_local">Código de establecimiento asignado por
-                    SUNAT</label>
+                <label for="greenter_codigo_local">@lang('configuracion.sunat_local_code')</label>
                 <input type="text" class="form-control" id="greenter_codigo_local"
                     name="configuraciones[greenter_codigo_local]"
                     value="{{ \App\Models\Configuracion::obtener('greenter_codigo_local', '0000') }}">
@@ -121,7 +116,7 @@
         </div>
         <div class="col-md-4 mb-3">
             <div class="form-group">
-                <label for="greenter_ubigeo">Código de ubigeo</label>
+                <label for="greenter_ubigeo">@lang('configuracion.ubigeo_code')</label>
                 <input type="text" class="form-control" id="greenter_ubigeo"
                     name="configuraciones[greenter_ubigeo]"
                     value="{{ \App\Models\Configuracion::obtener('greenter_ubigeo', '150101') }}">
@@ -129,7 +124,7 @@
         </div>
         <div class="col-md-4 mb-3">
             <div class="form-group">
-                <label for="greenter_departamento">Departamento</label>
+                <label for="greenter_departamento">@lang('clientes.department')</label>
                 <input type="text" class="form-control" id="greenter_departamento"
                     name="configuraciones[greenter_departamento]"
                     value="{{ \App\Models\Configuracion::obtener('greenter_departamento', 'LIMA') }}">
@@ -137,7 +132,7 @@
         </div>
         <div class="col-md-4 mb-3">
             <div class="form-group">
-                <label for="greenter_provincia">Provincia</label>
+                <label for="greenter_provincia">@lang('clientes.province')</label>
                 <input type="text" class="form-control" id="greenter_provincia"
                     name="configuraciones[greenter_provincia]"
                     value="{{ \App\Models\Configuracion::obtener('greenter_provincia', 'LIMA') }}">
@@ -145,7 +140,7 @@
         </div>
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="greenter_distrito">Distrito</label>
+                <label for="greenter_distrito">@lang('clientes.district')</label>
                 <input type="text" class="form-control" id="greenter_distrito"
                     name="configuraciones[greenter_distrito]"
                     value="{{ \App\Models\Configuracion::obtener('greenter_distrito', 'LIMA') }}">
@@ -153,7 +148,7 @@
         </div>
         <div class="col-md-6 mb-3">
             <div class="form-group">
-                <label for="greenter_urbanizacion">Urbanización</label>
+                <label for="greenter_urbanizacion">@lang('configuracion.urbanization')</label>
                 <input type="text" class="form-control" id="greenter_urbanizacion"
                     name="configuraciones[greenter_urbanizacion]"
                     value="{{ \App\Models\Configuracion::obtener('greenter_urbanizacion', '-') }}">

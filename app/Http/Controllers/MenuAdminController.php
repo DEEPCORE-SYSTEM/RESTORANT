@@ -28,7 +28,7 @@ class MenuAdminController extends Controller
         $response = Http::timeout(10)->get($url);
 
         if (! $response->successful()) {
-            return back()->with('error', 'No se pudo generar el código QR del menú general.');
+            return back()->with('error', __('menu.qr_general_error'));
         }
 
         return response($response->body(), 200, [
@@ -46,7 +46,7 @@ class MenuAdminController extends Controller
         $response = Http::timeout(10)->get($url);
 
         if (! $response->successful()) {
-            return back()->with('error', 'No se pudo generar el código QR para la mesa seleccionada.');
+            return back()->with('error', __('menu.qr_table_error'));
         }
 
         $numeroSeguro = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $mesa->numero) ?: (string) $mesa->id;

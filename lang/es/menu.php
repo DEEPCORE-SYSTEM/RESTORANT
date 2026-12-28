@@ -43,5 +43,8 @@ return [
     'operations' => 'Operaciones',
     'catalog' => 'Catálogo',
     'management' => 'Gestión',
+    'pos_system' => 'Sistema POS',
+    'qr_general_error' => 'No se pudo generar el código QR del menú general.',
+    'qr_table_error' => 'No se pudo generar el código QR para la mesa seleccionada.',
+    'units' => 'Unidades',
 ];
-

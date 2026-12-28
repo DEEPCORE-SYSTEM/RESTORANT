@@ -104,7 +104,7 @@ class ClientesController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 $respuesta = [
                     'success' => false,
-                    'message' => 'Error de validación',
+                    'message' => __('common.validation_error'),
                     'errors' => $e->errors()
                 ];
 
@@ -198,19 +198,19 @@ class ClientesController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'No se encontraron datos para el documento ingresado',
+                'message' => __('clientes.no_data_found_for_document'),
             ], 200); // Cambiar a 200 para que no sea error HTTP
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Datos de documento inválidos.',
+                'message' => __('clientes.invalid_document_data'),
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Error al consultar documento', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
-                'message' => 'No se pudo realizar la consulta en este momento.',
+                'message' => __('clientes.query_unavailable_now'),
             ], 500);
         }
     }

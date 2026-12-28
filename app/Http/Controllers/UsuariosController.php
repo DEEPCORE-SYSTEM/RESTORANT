@@ -58,7 +58,7 @@ class UsuariosController extends Controller
         $rol = Role::findOrFail($validated['role_id']);
 
         if (!$this->puedeAsignarRol($rol)) {
-            abort(403, 'No tienes permisos para asignar este rol.');
+            abort(403, __('usuarios.no_permission_assign_role'));
         }
 
         DB::beginTransaction();
@@ -101,7 +101,7 @@ class UsuariosController extends Controller
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Ocurrió un error al crear el usuario.']);
+                ->withErrors(['error' => __('usuarios.create_error')]);
         }
     }
 
@@ -109,7 +109,7 @@ class UsuariosController extends Controller
     public function edit(User $usuario): View
     {
         if (!$this->puedeGestionarUsuario($usuario)) {
-            abort(403, 'No tienes permisos para editar este usuario.');
+            abort(403, __('usuarios.no_permission_edit'));
         }
 
         $usuario->load('roles');
@@ -123,14 +123,14 @@ class UsuariosController extends Controller
     public function update(UpdateUserRequest $request, User $usuario): RedirectResponse
     {
         if (!$this->puedeGestionarUsuario($usuario)) {
-            abort(403, 'No tienes permisos para modificar este usuario.');
+            abort(403, __('usuarios.no_permission_modify'));
         }
 
         $validated = $request->validated();
         $rol = Role::findOrFail($validated['role_id']);
 
         if (!$this->puedeAsignarRol($rol)) {
-            abort(403, 'No tienes permisos para asignar este rol.');
+            abort(403, __('usuarios.no_permission_assign_role'));
         }
 
         DB::beginTransaction();
@@ -172,7 +172,7 @@ class UsuariosController extends Controller
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Ocurrió un error al actualizar el usuario.']);
+                ->withErrors(['error' => __('usuarios.update_error')]);
         }
     }
 
@@ -180,11 +180,11 @@ class UsuariosController extends Controller
     public function destroy(User $usuario): RedirectResponse
     {
         if (Auth::id() === $usuario->id) {
-            return back()->withErrors(['error' => 'No puedes eliminar tu propio usuario']);
+            return back()->withErrors(['error' => __('usuarios.cannot_delete_self')]);
         }
 
         if (!$this->puedeGestionarUsuario($usuario)) {
-            abort(403, 'No tienes permisos para eliminar este usuario.');
+            abort(403, __('usuarios.no_permission_delete'));
         }
 
         DB::beginTransaction();
@@ -212,7 +212,7 @@ class UsuariosController extends Controller
             Log::error('Error al eliminar usuario', ['usuario_id' => $usuario->id, 'error' => $e->getMessage()]);
 
             return back()
-                ->withErrors(['error' => 'Ocurrió un error al eliminar el usuario.']);
+                ->withErrors(['error' => __('usuarios.delete_error')]);
         }
     }
 

@@ -29,4 +29,9 @@ return [
     'viewing_expenses_without_shift' => 'Showing expenses without an associated cash shift.',
     'without_shift' => 'No shift',
     'save_button' => 'Save expense',
+    'no_permission_view' => 'You do not have permission to view this expense.',
+    'notif_created_title' => 'Expense recorded',
+    'notif_deleted_msg' => 'Expense deleted: :desc',
+    'notif_deleted_title' => 'Expense deleted',
+    'notif_updated_title' => 'Expense updated',
 ];

@@ -34,6 +34,7 @@ if (config) {
 
     const Utils = {
         showToast(message, type = "info") {
+            if (mobile.matches && type === "success") return;
             if (window.showToast) {
                 window.showToast(message, type);
             } else {
@@ -59,8 +60,12 @@ if (config) {
             this.showToast(message, "error");
         },
         async apiCall(url, data = null, method = "POST") {
+            const refreshCart = mobile.matches && method !== "GET";
+            if (refreshCart && cart.inert) throw new Error(lang.operationError);
+            if (refreshCart) cart.inert = true;
             try {
                 const configAxios = {
+                    headers: refreshCart ? { "X-POS-Cart": "html" } : {},
                     method,
                     url,
                 };
@@ -83,6 +88,8 @@ if (config) {
             } catch (error) {
                 this.handleApiError(error);
                 throw error;
+            } finally {
+                if (refreshCart) cart.inert = false;
             }
         },
         buildRoute(template, id) {
@@ -116,21 +123,12 @@ if (config) {
                 );
             }
 
-            window.addEventListener("resize", () => {
-                clearTimeout(this.resizeTimeout);
-                this.resizeTimeout = setTimeout(() => this.applyFilters(), 250);
-            });
-
             this.applyFilters();
-        },
-        isMobile() {
-            return window.innerWidth < 768;
         },
         applyFilters() {
             const searchTerm = (this.searchInput?.value || "")
                 .toLowerCase()
                 .trim();
-            const isMobile = this.isMobile();
             const items = Array.from(
                 document.querySelectorAll(".product-item")
             );
@@ -145,53 +143,7 @@ if (config) {
                     (item.dataset.name || "")
                         .toLowerCase()
                         .includes(searchTerm);
-                const shouldShow =
-                    matchesCategory &&
-                    (matchesSearch || (isMobile && !searchTerm));
-
-                item.style.display = shouldShow ? "" : "none";
-            });
-
-            if (isMobile) {
-                this.renderMobileMessages(searchTerm, items);
-            } else {
-                this.hideMobileMessages();
-            }
-        },
-        renderMobileMessages(searchTerm, items) {
-            const productGrid = document.getElementById("productGrid");
-            if (!productGrid) return;
-
-            const hasResults = items.some(
-                (item) => item.style.display !== "none"
-            );
-
-            let messageEl = document.getElementById("mobile-search-message");
-            let noResultsEl = document.getElementById("mobile-no-results");
-
-            if (messageEl) messageEl.style.display = "none";
-
-            if (searchTerm && !hasResults) {
-                if (!noResultsEl) {
-                    noResultsEl = document.createElement("div");
-                    noResultsEl.id = "mobile-no-results";
-                    noResultsEl.className = "col-12 text-center py-5";
-                    productGrid.appendChild(noResultsEl);
-                }
-                noResultsEl.innerHTML = `
-                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
-                    <p class="text-muted">${lang.noProductsFound}</p>
-                `;
-                noResultsEl.style.display = "";
-            } else if (noResultsEl) {
-                noResultsEl.style.display = "none";
-            }
-        },
-        hideMobileMessages() {
-            const ids = ["mobile-search-message", "mobile-no-results"];
-            ids.forEach((id) => {
-                const el = document.getElementById(id);
-                if (el) el.style.display = "none";
+                item.style.display = matchesCategory && matchesSearch ? "" : "none";
             });
         },
     };
@@ -237,8 +189,11 @@ if (config) {
                     result.message || lang.productAddedSuccessfully,
                     "success"
                 );
-                Utils.reloadPage();
+                updateCart(result);
+                return true;
             } catch (error) {
+                return false;
+            } finally {
                 card.classList.remove("processing");
                 card.style.cssText = "";
             }
@@ -274,7 +229,7 @@ if (config) {
                     result.message || lang.productAddedSuccessfully,
                     "success"
                 );
-                Utils.reloadPage(500);
+                updateCart(result, 500);
             } catch (error) {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = originalHTML;
@@ -306,7 +261,8 @@ if (config) {
                     const panel = btn.closest(".item-edit-panel");
                     if (panel) {
                         panel.style.display = "none";
-                        Utils.reloadPage();
+                        const field = panel.querySelector("textarea");
+                        field.value = field.defaultValue;
                     }
                 });
             });
@@ -345,7 +301,7 @@ if (config) {
                     result.message || lang.detailUpdatedSuccessfully,
                     "success"
                 );
-                Utils.reloadPage();
+                updateCart(result);
             } catch (error) {
                 saveBtn.disabled = cancelBtn.disabled = false;
             }
@@ -357,10 +313,9 @@ if (config) {
         form: document.getElementById("formDescuentoLinea"),
         init() {
             if (!this.modal || !this.form) return;
-            document.querySelectorAll(".js-discount-btn").forEach((btn) => {
-                btn.addEventListener("click", () =>
-                    this.showModal(btn.dataset.detalleId)
-                );
+            cart.addEventListener("click", event => {
+                const button = event.target.closest(".js-discount-btn");
+                if (button) this.showModal(button.dataset.detalleId);
             });
             const descInput = document.getElementById("modalDescuentoMonto");
             if (descInput) {
@@ -425,8 +380,10 @@ if (config) {
                     result.message || lang.discountAppliedSuccessfully,
                     "success"
                 );
-                Utils.reloadPage();
+                updateCart(result);
             } catch (error) {
+                // apiCall already reported the error.
+            } finally {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = originalHTML;
             }
@@ -455,7 +412,7 @@ if (config) {
                     result.message || lang.productDeletedSuccessfully,
                     "success"
                 );
-                Utils.reloadPage();
+                updateCart(result);
             } catch (error) {
                 // handled
             }
@@ -469,11 +426,7 @@ if (config) {
                 input.addEventListener("change", () =>
                     this.updateQuantity(input)
                 );
-                input.addEventListener("blur", () => {
-                    if (input.value !== input.dataset.originalValue) {
-                        input.dispatchEvent(new Event("change"));
-                    }
-                });
+
             });
 
             document.querySelectorAll(".pos-stepper-btn").forEach((btn) => {
@@ -485,7 +438,8 @@ if (config) {
                     if (!input || input.disabled) return;
                     const isPlus = btn.classList.contains("pos-stepper-plus");
                     let val = parseFloat(input.value) || 0;
-                    val = isPlus ? val + 1 : Math.max(0, val - 1);
+                    if (!isPlus && val <= 1) return;
+                    val = isPlus ? val + 1 : val - 1;
                     input.value = val;
                     input.dispatchEvent(new Event("change"));
                 });
@@ -506,7 +460,7 @@ if (config) {
                     result.message || lang.quantityUpdated,
                     "success"
                 );
-                Utils.reloadPage(500);
+                updateCart(result, 500);
             } catch (error) {
                 input.value = input.dataset.originalValue;
             } finally {
@@ -558,28 +512,113 @@ if (config) {
         },
     };
 
-    const MobileCartDrawer = {
-        init() {
-            const mobileBar = document.getElementById("posMobileCartBar");
-            const cartCol = document.getElementById("posCartCol");
-            const closeBtn = document.getElementById("posCloseMobileCart");
+    const mobile = window.matchMedia("(max-width: 767px)");
+    const lookup = document.getElementById("posLookup");
+    const matches = document.getElementById("posMatches");
+    const cart = document.getElementById("posCartCol");
 
-            if (mobileBar && cartCol) {
-                mobileBar.addEventListener("click", () => {
-                    cartCol.classList.add("pos-cart-mobile-active");
-                    document.body.classList.add("pos-drawer-open");
-                });
-            }
+    function closeMatches() {
+        if (!lookup) return;
+        matches.hidden = true;
+        lookup.setAttribute("aria-expanded", "false");
+    }
 
-            if (closeBtn && cartCol) {
-                closeBtn.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    cartCol.classList.remove("pos-cart-mobile-active");
-                    document.body.classList.remove("pos-drawer-open");
+    function initLookup() {
+        if (!lookup) return;
+        const viewport = window.visualViewport;
+        if (viewport) {
+            const resize = () => {
+                matches.style.setProperty("--available-height", viewport.height + "px");
+            };
+            viewport.addEventListener("resize", resize);
+            resize();
+        }
+        const normalize = text => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+        const products = ProductManager.cards.map(card => ({
+            card, name: normalize(card.dataset.productoNombre),
+        }));
+
+        function search() {
+            const query = normalize(lookup.value.trim());
+            if (!query || !mobile.matches) return closeMatches();
+            const rows = document.createDocumentFragment();
+            for (const { card, name } of products) {
+                if (!name.includes(query)) continue;
+                const row = document.createElement("button");
+                row.type = "button";
+                row.disabled = card.dataset.sinStock === "1";
+                const thumb = card.querySelector(".product-image").cloneNode(true);
+                thumb.className = "pos-thumb";
+                const label = document.createElement("span");
+                label.textContent = card.dataset.productoNombre;
+                const price = document.createElement("strong");
+                price.textContent = row.disabled
+                    ? card.querySelector(".badge-danger").textContent.trim()
+                    : config.currencySymbol + Number(card.dataset.productoPrecio).toFixed(2);
+                row.append(thumb, label, price);
+                const image = thumb.querySelector("img");
+                if (image) {
+                    image.alt = "";
+                    image.loading = "lazy";
+                }
+                row.addEventListener("click", async () => {
+                    if (cart.inert) return;
+                    closeMatches();
+                    const previous = lookup.value;
+                    lookup.value = "";
+                    lookup.blur();
+                    const added = await ProductManager.addProductDirect(card);
+                    if (!added && !lookup.value) lookup.value = previous;
                 });
+                rows.append(row);
             }
-        },
-    };
+            if (!rows.childElementCount) {
+                const empty = document.createElement("div");
+                empty.className = "p-3 text-muted";
+                empty.textContent = lang.noProductsFound;
+                rows.append(empty);
+            }
+            matches.replaceChildren(rows);
+            matches.hidden = false;
+            matches.scrollTop = 0;
+            lookup.setAttribute("aria-expanded", "true");
+        }
+        lookup.addEventListener("input", search);
+        lookup.addEventListener("focus", search);
+        lookup.closest(".pos-lookup").addEventListener("keydown", e => {
+            if (e.key === "Escape") {
+                lookup.focus();
+                closeMatches();
+            }
+            if (e.target === lookup && e.key === "ArrowDown" && !matches.hidden) matches.querySelector("button:enabled")?.focus();
+        });
+        document.addEventListener("pointerdown", e => {
+            if (!e.target.closest(".pos-lookup")) closeMatches();
+        });
+        lookup.closest(".pos-lookup").addEventListener("focusout", e => {
+            if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) closeMatches();
+        });
+        mobile.addEventListener("change", closeMatches);
+    }
+
+    function updateCart(result, delay) {
+        if (!result.pedido?.cart_html) return Utils.reloadPage(delay);
+        const panel = document.getElementById("cartPanel");
+        const scroll = panel.scrollTop;
+        cart.querySelector(".card-footer").remove();
+        panel.outerHTML = result.pedido.cart_html;
+        document.getElementById("cartPanel").scrollTop = scroll;
+        document.querySelector(".pos-total-text").textContent = config.currencySymbol + result.pedido.total;
+        ItemEditor.init();
+        ProductRemover.init();
+        QuantityManager.init();
+        LocalRealtimeHint.init();
+        const item = cart.querySelector('tr[data-detalle-id="' + result.detalle?.id + '"]');
+        if (item) {
+            item.scrollIntoView({ block: "nearest" });
+            item.classList.add("pos-added");
+        }
+    }
 
     const LocalRealtimeHint = {
         notify(accion) {
@@ -629,7 +668,7 @@ if (config) {
                 if (!evento) return;
 
                 if (evento.tipo === "caja_cerrada") {
-                    Utils.showToast("La caja ha sido cerrada.", "warning");
+                    Utils.showToast(lang.cashClosed || "La caja ha sido cerrada.", "warning");
                     Utils.reloadPage(900);
                     return;
                 }
@@ -687,7 +726,7 @@ if (config) {
         ProductRemover.init();
         QuantityManager.init();
         StatusPoller.init();
-        MobileCartDrawer.init();
+        initLookup();
         LocalRealtimeHint.init();
         RealtimePosSync.init();
     };

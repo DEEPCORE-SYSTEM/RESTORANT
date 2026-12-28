@@ -59,7 +59,7 @@
                                 <div class="form-group">
                                     <label>&nbsp;</label>
                                     <button type="button" id="btn_consultar" class="btn btn-info btn-block"
-                                        title="Consultar en SUNAT/RENIEC">
+                                        title="@lang('clientes.query_sunat_reniec')">
                                         <i class="fas fa-search"></i>
                                     </button>
                                 </div>
@@ -107,8 +107,7 @@
                                             <strong>{{ $message }}</strong>
                                         </span>
                                     @enderror
-                                    <small class="form-text text-muted">@lang('caja.this_field_will_be_saved')
-                                        proporciona</small>
+                                    <small class="form-text text-muted">@lang('caja.this_field_will_be_saved')</small>
                                 </div>
                             </div>
                         </div>
@@ -156,50 +155,49 @@
                         {{-- Campos adicionales de SUNAT --}}
                         <div id="campos_sunat" style="display: none;">
                             <h5 class="mt-3 mb-3" style="border-bottom: 2px solid #007bff; padding-bottom: 5px;">
-                                <i class="fas fa-building"></i> Información de SUNAT
+                                <i class="fas fa-building"></i> @lang('clientes.sunat_info')
                             </h5>
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group">
-                                        <label for="estado">Estado</label>
+                                        <label for="estado">@lang('common.status')</label>
                                         <input type="text" name="estado" id="estado" class="form-control"
                                             value="{{ old('estado') }}" readonly style="background-color: #e9ecef;">
-                                        <small class="form-text text-muted">Estado del contribuyente según SUNAT</small>
+                                        <small class="form-text text-muted">@lang('clientes.taxpayer_status_sunat')</small>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-group">
-                                        <label for="condicion">Condición</label>
+                                        <label for="condicion">@lang('clientes.condition')</label>
                                         <input type="text" name="condicion" id="condicion" class="form-control"
                                             value="{{ old('condicion') }}" readonly style="background-color: #e9ecef;">
-                                        <small class="form-text text-muted">Condición del contribuyente (HABIDO/NO
-                                            HABIDO)</small>
+                                        <small class="form-text text-muted">@lang('clientes.taxpayer_condition_sunat')</small>
                                     </div>
                                 </div>
                                 <div class="col-md-4">
                                     <div class="form-group">
-                                        <label for="ubigeo">Ubigeo</label>
+                                        <label for="ubigeo">@lang('clientes.ubigeo')</label>
                                         <input type="text" name="ubigeo" id="ubigeo" class="form-control"
                                             value="{{ old('ubigeo') }}" readonly style="background-color: #e9ecef;">
                                     </div>
                                 </div>
                                 <div class="col-md-4">
                                     <div class="form-group">
-                                        <label for="distrito">Distrito</label>
+                                        <label for="distrito">@lang('clientes.district')</label>
                                         <input type="text" name="distrito" id="distrito" class="form-control"
                                             value="{{ old('distrito') }}" readonly style="background-color: #e9ecef;">
                                     </div>
                                 </div>
                                 <div class="col-md-4">
                                     <div class="form-group">
-                                        <label for="provincia">Provincia</label>
+                                        <label for="provincia">@lang('clientes.province')</label>
                                         <input type="text" name="provincia" id="provincia" class="form-control"
                                             value="{{ old('provincia') }}" readonly style="background-color: #e9ecef;">
                                     </div>
                                 </div>
                                 <div class="col-md-12">
                                     <div class="form-group">
-                                        <label for="departamento">Departamento</label>
+                                        <label for="departamento">@lang('clientes.department')</label>
                                         <input type="text" name="departamento" id="departamento" class="form-control"
                                             value="{{ old('departamento') }}" readonly
                                             style="background-color: #e9ecef;">
@@ -396,7 +394,7 @@
                                 }
 
                                 // Mostrar mensaje de éxito
-                                mostrarMensaje('Datos consultados correctamente desde SUNAT',
+                                mostrarMensaje(@json(__('clientes.data_queried_sunat')),
                                 'success');
                             } else if (tipoDoc === 'dni') {
                                 // DNI: Llenar datos de persona
@@ -412,16 +410,16 @@
                                 }
 
                                 // Mostrar mensaje de éxito
-                                mostrarMensaje('Datos consultados correctamente desde RENIEC',
+                                mostrarMensaje(@json(__('clientes.data_queried_reniec')),
                                     'success');
                             }
                         } else {
-                            mostrarMensaje('No se encontraron datos para el documento ingresado',
+                            mostrarMensaje(@json(__('clientes.no_data_found_for_document')),
                                 'warning');
                         }
                     },
                     error: function(xhr) {
-                        const mensaje = xhr.responseJSON?.message || 'Error al consultar el documento';
+                        const mensaje = xhr.responseJSON?.message || @json(__('clientes.error_querying_document'));
                         mostrarMensaje(mensaje, 'danger');
                     },
                     complete: function() {

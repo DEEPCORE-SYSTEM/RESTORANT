@@ -100,9 +100,9 @@ class AuthController extends Controller
             'email' => ['required', 'email:rfc,dns', 'unique:users,email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/'],
         ], [
-            'name.regex' => 'El nombre solo puede contener letras y espacios.',
-            'email.email' => 'El email debe ser una dirección de correo válida.',
-            'password.regex' => 'La contraseña debe contener al menos una mayúscula, una minúscula y un número.',
+            'name.regex' => __('validation.name_letters_spaces'),
+            'email.email' => __('validation.email_valid_address'),
+            'password.regex' => __('validation.password_complexity'),
         ]);
 
         DB::transaction(function () use ($validated) {

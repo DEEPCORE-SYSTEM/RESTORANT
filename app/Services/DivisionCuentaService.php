@@ -16,7 +16,7 @@ class DivisionCuentaService
         $detallesPedido = $pedido->detalles->pluck('id')->toArray();
         foreach ($detalleIds as $detalleId) {
             if (!in_array($detalleId, $detallesPedido)) {
-                throw new \InvalidArgumentException('Uno o más productos no pertenecen a este pedido');
+                throw new \InvalidArgumentException(__('caja.products_not_in_order'));
             }
         }
         
@@ -132,15 +132,15 @@ class DivisionCuentaService
         
         foreach ($divisiones as $index => $division) {
             if (!isset($division['detalle_ids']) || !is_array($division['detalle_ids']) || empty($division['detalle_ids'])) {
-                $errors[] = "La división #" . ($index + 1) . " no tiene productos seleccionados";
+                $errors[] = __('caja.division_no_products', ['number' => $index + 1]);
                 continue;
             }
             
             foreach ($division['detalle_ids'] as $detalleId) {
                 if (in_array($detalleId, $detallesUsados)) {
                     $detalle = $pedido->detalles->firstWhere('id', $detalleId);
-                    $nombreProducto = $detalle ? $detalle->producto->nombre : "Producto #{$detalleId}";
-                    $errors[] = "El producto '{$nombreProducto}' está en múltiples divisiones";
+                    $nombreProducto = $detalle ? $detalle->producto->nombre : __('common.product') . " #{$detalleId}";
+                    $errors[] = __('caja.product_in_multiple_divisions', ['product' => $nombreProducto]);
                 } else {
                     $detallesUsados[] = $detalleId;
                 }
@@ -151,7 +151,7 @@ class DivisionCuentaService
                     $resultado = self::calcularMontoDivision($division['detalle_ids'], $pedido);
                     $totalDividido += $resultado['monto'];
                 } catch (\Exception $e) {
-                    $errors[] = "Error en división #" . ($index + 1) . ": " . $e->getMessage();
+                    $errors[] = __('caja.error_in_division', ['number' => $index + 1, 'error' => $e->getMessage()]);
                 }
             }
         }
@@ -167,16 +167,20 @@ class DivisionCuentaService
                 ->toArray();
             
             if (!empty($detallesFaltantesNombres)) {
-                $errors[] = "Debe incluir todos los ítems del pedido. Productos faltantes: " . implode(', ', $detallesFaltantesNombres);
+                $errors[] = __('caja.must_include_all_items_missing', ['items' => implode(', ', $detallesFaltantesNombres)]);
             } else {
-                $errors[] = "Debe incluir todos los ítems del pedido";
+                $errors[] = __('caja.must_include_all_items');
             }
         }
         
         $totalPedido = $pedido->total;
         $diferencia = abs($totalDividido - $totalPedido);
         if ($diferencia > 0.01) {
-            $errors[] = "La suma de las divisiones ($" . number_format($totalDividido, 2) . ") debe ser igual al total del pedido ($" . number_format($totalPedido, 2) . "). Diferencia: $" . number_format($diferencia, 2);
+            $errors[] = __('caja.divisions_sum_mismatch', [
+                'divided' => number_format($totalDividido, 2),
+                'total' => number_format($totalPedido, 2),
+                'diff' => number_format($diferencia, 2),
+            ]);
         }
 
         return [
@@ -196,19 +200,19 @@ class DivisionCuentaService
             return [
                 'cambio' => round($cambio, 2),
                 'estado' => 'excedente',
-                'mensaje' => "Cambio: $" . number_format($cambio, 2),
+                'mensaje' => __('caja.change_amount', ['amount' => number_format($cambio, 2)]),
             ];
         } elseif ($cambio < -0.01) {
             return [
                 'cambio' => round(abs($cambio), 2),
                 'estado' => 'faltante',
-                'mensaje' => "Falta: $" . number_format(abs($cambio), 2),
+                'mensaje' => __('caja.missing_amount', ['amount' => number_format(abs($cambio), 2)]),
             ];
         } else {
             return [
                 'cambio' => 0,
                 'estado' => 'completo',
-                'mensaje' => "Completo",
+                'mensaje' => __('caja.complete_amount'),
             ];
         }
     }

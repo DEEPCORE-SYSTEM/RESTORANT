@@ -15,7 +15,7 @@
             @can('editar inventario')
                 <div class="card-tools">
                     <a href="{{ route('unidades.index') }}" class="btn btn-outline-info btn-sm mr-1">
-                        <i class="fas fa-balance-scale mr-1"></i>Unidades
+                        <i class="fas fa-balance-scale mr-1"></i>@lang('menu.units')
                     </a>
                     <a href="{{ route('inventario.create') }}" class="btn btn-primary btn-sm">
                         <i class="fas fa-plus mr-1"></i>@lang('inventario.new_inventory')
@@ -146,7 +146,7 @@
                                         <td>
                                             @if ($producto->inventario)
                                                 <span class="badge badge-info"
-                                                    title="{{ $producto->inventario->permiteDecimales() ? 'Permite decimales' : 'Solo enteros' }}">
+                                                    title="{{ $producto->inventario->permiteDecimales() ? __('unidades.allows_decimals') : __('unidades.integers_only') }}">
                                                     {{ $producto->inventario->unidad_etiqueta }}
                                                 </span>
                                             @else

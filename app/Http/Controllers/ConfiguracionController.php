@@ -107,7 +107,7 @@ class ConfiguracionController extends Controller
                     || !in_array($ext, ['pem', 'p12', 'pfx'], true)
                 ) {
                     return back()->withErrors([
-                        'configuraciones.greenter_ruta_certificado' => 'La ruta del certificado debe estar dentro de storage/app/certificados y tener extensión .pem, .p12 o .pfx.',
+                        'configuraciones.greenter_ruta_certificado' => __('configuracion.certificate_path_invalid'),
                     ]);
                 }
                 $valor = $rutaReal;

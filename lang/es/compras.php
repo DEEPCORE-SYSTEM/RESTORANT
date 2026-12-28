@@ -64,5 +64,14 @@ return [
     'products' => 'Productos',
     'amount' => 'Monto',
     'observations' => 'Observaciones',
+    'add_product' => 'Agregar Producto',
+    'document_number' => 'Número de Documento',
+    'must_include_one_product' => 'Debe incluir al menos un producto',
+    'payment_exceeds_balance' => 'El monto del pago excede el saldo pendiente de la compra.',
+    'payment_must_be_positive' => 'El monto del pago debe ser mayor a 0.',
+    'product' => 'Producto',
+    'product_id_required' => 'El producto es requerido',
+    'product_no_stock_control' => 'No se pueden hacer compras del producto \':name\' porque no requiere control de stock. Solo se pueden comprar productos que necesitan stock.',
+    'quantity_must_be_positive' => 'La cantidad debe ser mayor a 0',
+    'unit_price_non_negative' => 'El precio unitario debe ser mayor o igual a 0',
 ];
-

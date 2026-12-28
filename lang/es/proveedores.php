@@ -33,5 +33,5 @@ return [
     'contact' => 'Contacto',
     'contact_placeholder' => 'Nombre de la persona de contacto',
     'observations' => 'Observaciones',
+    'cannot_delete_with_purchases' => 'No se puede eliminar un proveedor con compras registradas.',
 ];
-

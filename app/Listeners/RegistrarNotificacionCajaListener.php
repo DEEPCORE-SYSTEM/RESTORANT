@@ -39,17 +39,16 @@ class RegistrarNotificacionCajaListener
         );
 
         $origen = $this->formatearOrigenPedido($pedido);
-        $meseroNombre = $pedido->usuario?->name ?? 'Mesero';
+        $meseroNombre = $pedido->usuario?->name ?? __('caja.waiter');
         $primeraComandaId = $event->comandasCreadas[0]['id'] ?? null;
 
-        $titulo = "Nueva comanda · {$origen}";
-        $mensaje = sprintf(
-            '%s envió Pedido #%d (%s) · Total S/. %s',
-            $meseroNombre,
-            $pedido->id,
-            $event->mensajeComandas,
-            number_format((float) $pedido->total, 2)
-        );
+        $titulo = __('caja.notif_new_command_title', ['origin' => $origen]);
+        $mensaje = __('caja.notif_new_command_msg', [
+            'waiter' => $meseroNombre,
+            'id' => $pedido->id,
+            'commands' => $event->mensajeComandas,
+            'total' => number_format((float) $pedido->total, 2),
+        ]);
 
         $this->notificacionService->registrarIdempotente($event->eventKey, [
             'tipo' => NotificacionCaja::TIPO_COMANDA_GENERADA,
@@ -82,15 +81,14 @@ class RegistrarNotificacionCajaListener
         }
 
         $origen = $this->formatearOrigenPedido($pedido);
-        $meseroNombre = $pedido->usuario?->name ?? 'Mesero';
+        $meseroNombre = $pedido->usuario?->name ?? __('caja.waiter');
 
-        $titulo = "Cuenta solicitada · {$origen}";
-        $mensaje = sprintf(
-            '%s solicitó cuenta para Pedido #%d · S/. %s listo para cobrar',
-            $meseroNombre,
-            $pedido->id,
-            number_format((float) $pedido->total, 2)
-        );
+        $titulo = __('caja.notif_bill_requested_title', ['origin' => $origen]);
+        $mensaje = __('caja.notif_bill_requested_msg', [
+            'waiter' => $meseroNombre,
+            'id' => $pedido->id,
+            'total' => number_format((float) $pedido->total, 2),
+        ]);
 
         $this->notificacionService->registrarIdempotente($event->eventKey, [
             'tipo' => NotificacionCaja::TIPO_CUENTA_SOLICITADA,
@@ -125,15 +123,14 @@ class RegistrarNotificacionCajaListener
         );
 
         $origen = $this->formatearOrigenPedido($pedido);
-        $meseroNombre = $pedido->usuario?->name ?? 'Mesero';
+        $meseroNombre = $pedido->usuario?->name ?? __('caja.waiter');
 
-        $titulo = "Pedido listo · {$origen}";
-        $mensaje = sprintf(
-            'Todas las comandas del Pedido #%d (%s) están listas · S/. %s',
-            $pedido->id,
-            $meseroNombre,
-            number_format((float) $pedido->total, 2)
-        );
+        $titulo = __('caja.notif_order_ready_title', ['origin' => $origen]);
+        $mensaje = __('caja.notif_order_ready_msg', [
+            'id' => $pedido->id,
+            'waiter' => $meseroNombre,
+            'total' => number_format((float) $pedido->total, 2),
+        ]);
 
         $this->notificacionService->registrarIdempotente($event->eventKey, [
             'tipo' => NotificacionCaja::TIPO_PEDIDO_LISTO,
@@ -172,16 +169,17 @@ class RegistrarNotificacionCajaListener
             ? NotificacionCaja::TIPO_PEDIDO_CANCELADO
             : NotificacionCaja::TIPO_PEDIDO_ACTUALIZADO;
 
-        $origen = $mesa ? "Mesa {$mesa->numero}" : 'Para llevar';
+        $origen = $mesa
+            ? __('common.table') . " {$mesa->numero}"
+            : __('common.takeout');
         $titulo = $esCancelacion
-            ? "Pedido cancelado · {$origen}"
-            : "Actualización · {$origen}";
+            ? __('caja.notif_order_cancelled_title', ['origin' => $origen])
+            : __('caja.notif_order_updated_title', ['origin' => $origen]);
 
-        $mensaje = $datoAdicional['mensaje'] ?? sprintf(
-            'Pedido #%d actualizado (%s)',
-            $event->pedido->id,
-            str_replace('_', ' ', $event->accion)
-        );
+        $mensaje = $datoAdicional['mensaje'] ?? __('caja.notif_order_updated_msg', [
+            'id' => $event->pedido->id,
+            'action' => str_replace('_', ' ', $event->accion),
+        ]);
 
         $mesasAfectadas = [];
         if ($mesa) {
@@ -228,12 +226,11 @@ class RegistrarNotificacionCajaListener
             'pedido_id' => $pedido->id,
             'mesa_id' => $pedido->mesa_id,
             'emisor_id' => Auth::id(),
-            'titulo' => "Pago completado · {$origen}",
-            'mensaje' => sprintf(
-                'Pedido #%d cobrado por S/. %s',
-                $pedido->id,
-                number_format((float) $pedido->total, 2)
-            ),
+            'titulo' => __('caja.notif_payment_completed_title', ['origin' => $origen]),
+            'mensaje' => __('caja.notif_payment_completed_msg', [
+                'id' => $pedido->id,
+                'total' => number_format((float) $pedido->total, 2),
+            ]),
             'mostrar_alerta' => false,
             'payload' => [
                 'accion' => 'pago_completado',
@@ -263,12 +260,11 @@ class RegistrarNotificacionCajaListener
             'pedido_id' => $pedido->id,
             'mesa_id' => $pedido->mesa_id,
             'emisor_id' => Auth::id(),
-            'titulo' => "Pago parcial · {$origen}",
-            'mensaje' => sprintf(
-                'Pago parcial registrado en Pedido #%d · Total S/. %s',
-                $pedido->id,
-                number_format((float) $pedido->total, 2)
-            ),
+            'titulo' => __('caja.notif_partial_payment_title', ['origin' => $origen]),
+            'mensaje' => __('caja.notif_partial_payment_msg', [
+                'id' => $pedido->id,
+                'total' => number_format((float) $pedido->total, 2),
+            ]),
             'mostrar_alerta' => false,
             'payload' => [
                 'accion' => 'pago_parcial',
@@ -287,8 +283,9 @@ class RegistrarNotificacionCajaListener
             return;
         }
 
-        $productoNombre = $detalleComanda->detallePedido?->producto?->nombre ?? 'Producto';
+        $productoNombre = $detalleComanda->detallePedido?->producto?->nombre ?? __('common.product');
         $origen = $this->formatearOrigenPedido($pedido);
+        $areaNombre = $event->tipoComanda === 'barra' ? __('menu.bar') : __('menu.kitchen');
 
         $this->notificacionService->registrarIdempotente(
             "detalle_preparando:dc:{$detalleComanda->id}",
@@ -300,8 +297,11 @@ class RegistrarNotificacionCajaListener
                 'mesa_id' => $pedido->mesa_id,
                 'comanda_id' => $detalleComanda->comanda_id,
                 'emisor_id' => Auth::id(),
-                'titulo' => "En preparación · {$origen}",
-                'mensaje' => "{$productoNombre} en preparación ({$event->tipoComanda})",
+                'titulo' => __('caja.notif_item_preparing_title', ['origin' => $origen]),
+                'mensaje' => __('caja.notif_item_preparing_msg', [
+                    'product' => $productoNombre,
+                    'area' => $areaNombre,
+                ]),
                 'mostrar_alerta' => false,
                 'payload' => [
                     'accion' => 'detalle_comanda_preparando',
@@ -324,8 +324,9 @@ class RegistrarNotificacionCajaListener
             return;
         }
 
-        $productoNombre = $detalleComanda->detallePedido?->producto?->nombre ?? 'Producto';
+        $productoNombre = $detalleComanda->detallePedido?->producto?->nombre ?? __('common.product');
         $origen = $this->formatearOrigenPedido($pedido);
+        $areaNombre = $event->tipoComanda === 'barra' ? __('menu.bar') : __('menu.kitchen');
 
         $this->notificacionService->registrarIdempotente(
             "detalle_listo:dc:{$detalleComanda->id}",
@@ -337,8 +338,11 @@ class RegistrarNotificacionCajaListener
                 'mesa_id' => $pedido->mesa_id,
                 'comanda_id' => $detalleComanda->comanda_id,
                 'emisor_id' => Auth::id(),
-                'titulo' => "Producto listo · {$origen}",
-                'mensaje' => "{$productoNombre} listo en {$event->tipoComanda}",
+                'titulo' => __('caja.notif_item_ready_title', ['origin' => $origen]),
+                'mensaje' => __('caja.notif_item_ready_msg', [
+                    'product' => $productoNombre,
+                    'area' => $areaNombre,
+                ]),
                 'mostrar_alerta' => false,
                 'payload' => [
                     'accion' => 'detalle_comanda_listo',
@@ -362,6 +366,7 @@ class RegistrarNotificacionCajaListener
         }
 
         $origen = $this->formatearOrigenPedido($pedido);
+        $areaNombre = $comanda->tipo === 'barra' ? __('menu.bar') : __('menu.kitchen');
 
         $this->notificacionService->registrarIdempotente(
             "comanda_completa:comanda:{$comanda->id}",
@@ -373,8 +378,14 @@ class RegistrarNotificacionCajaListener
                 'mesa_id' => $pedido->mesa_id,
                 'comanda_id' => $comanda->id,
                 'emisor_id' => Auth::id(),
-                'titulo' => "Comanda #{$comanda->numero_comanda} completa · {$origen}",
-                'mensaje' => "Comanda {$comanda->tipo} #{$comanda->numero_comanda} completada",
+                'titulo' => __('caja.notif_command_completed_title', [
+                    'number' => $comanda->numero_comanda,
+                    'origin' => $origen,
+                ]),
+                'mensaje' => __('caja.notif_command_completed_msg', [
+                    'area' => $areaNombre,
+                    'number' => $comanda->numero_comanda,
+                ]),
                 'mostrar_alerta' => false,
                 'payload' => [
                     'accion' => 'comanda_completa',
@@ -400,8 +411,11 @@ class RegistrarNotificacionCajaListener
                 'prioridad' => 'normal',
                 'turno_caja_id' => $turno->id,
                 'emisor_id' => $turno->cajero_id ?? Auth::id(),
-                'titulo' => 'Caja abierta',
-                'mensaje' => sprintf('Turno #%d abierto con S/. %s', $turno->id, number_format((float) $turno->monto_apertura, 2)),
+                'titulo' => __('caja.notif_cash_opened_title'),
+                'mensaje' => __('caja.notif_cash_opened_msg', [
+                    'id' => $turno->id,
+                    'amount' => number_format((float) $turno->monto_apertura, 2),
+                ]),
                 'mostrar_alerta' => false,
                 'payload' => [
                     'accion' => 'caja_abierta',
@@ -424,8 +438,8 @@ class RegistrarNotificacionCajaListener
                 'prioridad' => 'normal',
                 'turno_caja_id' => $turno->id,
                 'emisor_id' => $turno->cajero_id ?? Auth::id(),
-                'titulo' => 'Caja cerrada',
-                'mensaje' => sprintf('Turno #%d cerrado', $turno->id),
+                'titulo' => __('caja.notif_cash_closed_title'),
+                'mensaje' => __('caja.notif_cash_closed_msg', ['id' => $turno->id]),
                 'mostrar_alerta' => false,
                 'payload' => [
                     'accion' => 'caja_cerrada',
@@ -439,7 +453,7 @@ class RegistrarNotificacionCajaListener
     private function formatearOrigenPedido(Pedido $pedido): string
     {
         return $pedido->mesa
-            ? "Mesa {$pedido->mesa->numero}"
-            : 'Para llevar';
+            ? __('common.table') . " {$pedido->mesa->numero}"
+            : __('common.takeout');
     }
 }

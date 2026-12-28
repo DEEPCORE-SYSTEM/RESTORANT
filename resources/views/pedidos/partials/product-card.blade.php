@@ -13,7 +13,7 @@
         <div class="product-image {{ $producto->imagen ? 'has-image' : '' }}">
             @if ($producto->imagen)
                 <img src="{{ str_starts_with($producto->imagen, 'data:') ? $producto->imagen : asset($producto->imagen) }}"
-                    alt="{{ $nombre }}" loading="lazy" fetchpriority="low"
+                    alt="{{ $nombre }}" loading="{{ $productIndex <= 8 ? 'eager' : 'lazy' }}"
                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                 <i class="fas fa-utensils product-img-icon" style="display: none;"></i>
             @else

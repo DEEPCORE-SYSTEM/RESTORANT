@@ -31,5 +31,5 @@ return [
     'no_orders_available' => 'No orders available',
     'last_6days_sales' => 'Last 6 days',
     'orders' => 'orders',
+    'load_error' => 'Could not load dashboard data.',
 ];
-

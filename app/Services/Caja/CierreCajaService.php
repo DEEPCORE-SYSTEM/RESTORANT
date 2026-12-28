@@ -22,7 +22,7 @@ class CierreCajaService
             $locked = TurnoCaja::whereKey($turnoCaja->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->estado !== 'abierta') {
-                throw new \RuntimeException('La caja ya se encuentra cerrada.');
+                throw new \RuntimeException(__('caja.cash_already_closed'));
             }
 
             $montoEsperado = $locked->calcularEfectivoEsperado();

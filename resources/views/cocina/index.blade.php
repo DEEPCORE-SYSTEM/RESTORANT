@@ -392,7 +392,7 @@
                                                         @endforeach
                                                         @if ($comanda->detalles_count > 3)
                                                             <div class="text-muted">
-                                                                +{{ $comanda->detalles_count - 3 }} más
+                                                                +{{ $comanda->detalles_count - 3 }} @lang('caja.more_items')
                                                             </div>
                                                         @endif
                                                     </small>

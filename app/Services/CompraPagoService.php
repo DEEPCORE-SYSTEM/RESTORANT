@@ -42,12 +42,12 @@ class CompraPagoService
     public function validarMontoPago(Compra $compra, float $monto): void
     {
         if ($monto <= 0) {
-            throw new \InvalidArgumentException('El monto del pago debe ser mayor a 0.');
+            throw new \InvalidArgumentException(__('compras.payment_must_be_positive'));
         }
 
         $saldo = (float) $compra->monto_adeudado;
         if ($monto > $saldo + 0.01) {
-            throw new \InvalidArgumentException('El monto del pago excede el saldo pendiente de la compra.');
+            throw new \InvalidArgumentException(__('compras.payment_exceeds_balance'));
         }
     }
     public function obtenerSaldoPendiente(Compra $compra): float

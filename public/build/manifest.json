@@ -4,7 +4,7 @@
     "name": "axios"
   },
   "resources/css/app.css": {
-    "file": "assets/app-da9kWAYp.css",
+    "file": "assets/app-BUlpqgXA.css",
     "name": "app",
     "names": [
       "app.css"
@@ -22,7 +22,7 @@
     ]
   },
   "resources/js/caja/realtime.js": {
-    "file": "assets/realtime-GcIUYnMJ.js",
+    "file": "assets/realtime-Bi3lfe6d.js",
     "name": "realtime",
     "src": "resources/js/caja/realtime.js",
     "isEntry": true,
@@ -31,7 +31,7 @@
     ]
   },
   "resources/js/pedidos/pos.js": {
-    "file": "assets/pos-C-JfN1Ci.js",
+    "file": "assets/pos-2BL2bjmG.js",
     "name": "pos",
     "src": "resources/js/pedidos/pos.js",
     "isEntry": true,

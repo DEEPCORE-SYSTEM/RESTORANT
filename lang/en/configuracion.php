@@ -1,32 +1,23 @@
 <?php
 
 return [
-    // Impuestos
     'porcentaje_impuesto' => 'VAT Percentage (%)',
     'incluir_impuesto_precio' => 'Include tax in displayed price',
     'nombre_impuesto' => 'Tax name',
-    
-    // Descuentos
     'descuento_maximo' => 'Maximum discount allowed (%)',
     'requiere_autorizacion_descuento' => 'Requires authorization for discounts',
     'limite_autorizacion_descuento' => 'Discount limit without authorization (%)',
-    
-    // Empresa
     'nombre_empresa' => 'Company name',
     'ruc' => 'RUC',
     'direccion' => 'Address',
     'telefono' => 'Phone',
     'email' => 'Contact email',
     'logo' => 'Logo URL',
-    
-    // Moneda
     'simbolo_moneda' => 'Currency symbol',
     'nombre_moneda' => 'Currency name',
     'formato_moneda' => 'Currency format',
     'formato_moneda_prefix' => 'Prefix (S/ 100)',
     'formato_moneda_suffix' => 'Suffix (100 S/)',
-    
-    // Sistema
     'tiempo_inactividad_cancelacion' => 'Minutes of inactivity to cancel order without consumption',
     'tiempo_refresh_cocina' => 'Automatic refresh time in kitchen (seconds)',
     'tiempo_refresh_barra' => 'Automatic refresh time in bar (seconds)',
@@ -35,25 +26,42 @@ return [
     'formato_hora' => 'Time format',
     'formato_hora_24' => '24 hours (14:30)',
     'formato_hora_12' => '12 hours (02:30 PM)',
-    
-    // Inventario
     'alerta_stock_bajo' => 'Minimum quantity for low stock alert',
     'control_stock_obligatorio' => 'Mandatory stock control',
     'permitir_venta_sin_stock' => 'Allow sale without stock',
-    
-    // Impresión
     'impresora_ticket' => 'Ticket printer name',
     'tamaño_ticket' => 'Ticket size',
     'mostrar_logo_ticket' => 'Show logo on tickets',
     'mostrar_codigo_qr' => 'Show QR code on tickets',
-    
-    // Notificaciones
     'notificar_nuevo_pedido' => 'Notify new orders',
     'notificar_pedido_listo' => 'Notify when order is ready',
     'sonido_notificacion' => 'Play sound in notifications',
-    
-    // Operación
     'cocina_habilitada' => 'Enable kitchen module',
     'barra_habilitada' => 'Enable bar module',
+    'certificate_password' => 'PKCS#12 certificate password (if applicable)',
+    'certificate_path_invalid' => 'The certificate path must be inside storage/app/certificados and have a .pem, .p12, or .pfx extension.',
+    'certificate_path_placeholder' => '/path/to/certificate.pem',
+    'change_certificate' => 'Change certificate',
+    'company_commercial_name' => 'Company trade name',
+    'company_ruc' => 'Company RUC',
+    'configured_certificate' => 'Configured certificate',
+    'current_logo' => 'Current logo',
+    'digital_certificate' => 'Digital Certificate',
+    'electronic_invoicing' => 'Electronic Invoicing',
+    'enable_greenter' => 'Enable electronic invoicing with Greenter',
+    'greenter_test_mode' => 'Greenter test mode (BETA)',
+    'logo_label' => 'Logo',
+    'or_enter_certificate_path' => 'Or enter the absolute certificate path',
+    'or_enter_url' => 'Or enter a URL',
+    'secret_configured_placeholder' => '•••••••• (configured — leave blank to keep)',
+    'sol_password' => 'SOL Password',
+    'sol_user' => 'SOL Username',
+    'sunat_local_code' => 'Establishment code assigned by SUNAT',
+    'supported_formats' => 'Supported formats: .pem, .p12, .pfx',
+    'ticket_58mm' => '58mm (Small Ticket)',
+    'ticket_80mm' => '80mm (Standard Ticket)',
+    'ticket_a4' => 'A4 (Standard Paper)',
+    'ubigeo_code' => 'Ubigeo code',
+    'upload_certificate' => 'Upload certificate (.pem, .p12, .pfx)',
+    'urbanization' => 'Urbanization',
 ];
-

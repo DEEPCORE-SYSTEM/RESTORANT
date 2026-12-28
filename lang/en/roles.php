@@ -19,6 +19,12 @@ return [
     'role_name' => 'Role Name',
     'role_name_help' => 'The role name must be unique (use lowercase and no spaces)',
     'view' => 'View',
+    'cannot_assign_unowned_permissions' => 'You cannot assign permissions that you do not hold.',
+    'cannot_delete_admin' => 'The administrator role cannot be deleted.',
+    'cannot_rename_admin' => 'The administrator role cannot be renamed.',
+    'no_permission_create' => 'You do not have permission to create this role.',
+    'no_permission_delete' => 'You do not have permission to delete this role.',
+    'no_permission_edit' => 'You do not have permission to edit this role.',
+    'no_permission_modify' => 'You do not have permission to modify this role.',
+    'no_permission_role_name' => 'You do not have permission to use this role name.',
 ];
-
-

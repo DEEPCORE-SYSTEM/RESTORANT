@@ -115,8 +115,8 @@ class PedidoService
 
         if ($pedidoOtroUsuario) {
             $pedidoOtroUsuario->loadMissing('usuario');
-            $usuarioNombre = $pedidoOtroUsuario->usuario->name ?? 'otro usuario';
-            throw new Exception("La mesa está ocupada por {$usuarioNombre}. No puede crear un pedido en esta mesa.");
+            $usuarioNombre = $pedidoOtroUsuario->usuario->name ?? __('pedidos.another_user');
+            throw new Exception(__('pedidos.table_occupied_cannot_create', ['user' => $usuarioNombre]));
         }
     }
 
@@ -133,8 +133,8 @@ class PedidoService
 
         if ($pedidoActivoMesa && $pedidoActivoMesa->user_id !== $userId) {
             $pedidoActivoMesa->loadMissing('usuario');
-            $usuarioNombre = $pedidoActivoMesa->usuario->name ?? 'otro usuario';
-            throw new Exception("La mesa está ocupada por {$usuarioNombre}. No puede agregar productos a esta mesa.");
+            $usuarioNombre = $pedidoActivoMesa->usuario->name ?? __('pedidos.another_user');
+            throw new Exception(__('pedidos.table_occupied_cannot_add', ['user' => $usuarioNombre]));
         }
     }
 
@@ -146,7 +146,7 @@ class PedidoService
         if (! TurnoCaja::hayCajaAbierta()) {
             return [
                 'valido' => false,
-                'mensaje' => 'No se puede realizar esta operación. Debe abrir la caja primero.',
+                'mensaje' => __('pedidos.cannot_operate_cash_closed'),
             ];
         }
 
@@ -161,7 +161,7 @@ class PedidoService
         if ($pedido->estado === 'pagado') {
             return [
                 'valido' => false,
-                'mensaje' => 'No se puede modificar un pedido que ya fue pagado',
+                'mensaje' => __('pedidos.cannot_modify_paid_order'),
             ];
         }
 
@@ -176,7 +176,7 @@ class PedidoService
         if ($detalle->detallesComanda()->exists() && ! $permitirDesdeCaja) {
             return [
                 'valido' => false,
-                'mensaje' => 'No se puede modificar un producto que ya fue enviado a cocina/barra',
+                'mensaje' => __('pedidos.cannot_modify_sent_product'),
             ];
         }
 
@@ -194,7 +194,7 @@ class PedidoService
         if ($pedido->mesa_id && $pedido->user_id !== Auth::id() && ! $esSupervisorOAdmin) {
             return [
                 'valido' => false,
-                'mensaje' => 'No tiene permisos para modificar este pedido. Este pedido pertenece a otro usuario.',
+                'mensaje' => __('pedidos.no_permission_modify_other_user'),
             ];
         }
 
@@ -287,7 +287,10 @@ class PedidoService
         if ($stockDisponible < $cantidadTotalSolicitada) {
             return [
                 'valido' => false,
-                'mensaje' => "Stock insuficiente. Stock disponible: {$stockDisponible}, solicitado: {$cantidadTotalSolicitada}",
+                'mensaje' => __('pedidos.insufficient_stock_requested', [
+                    'available' => $stockDisponible,
+                    'requested' => $cantidadTotalSolicitada,
+                ]),
             ];
         }
 
@@ -343,7 +346,7 @@ class PedidoService
             $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
 
             if ($pedido->estado === 'pagado' || str_starts_with((string) $pedido->estado, 'cancelado')) {
-                throw new Exception('No se pueden agregar productos a un pedido pagado o cancelado.');
+                throw new Exception(__('pedidos.cannot_add_to_paid_or_cancelled'));
             }
 
             // Validar stock antes de proceder
@@ -355,27 +358,10 @@ class PedidoService
             $detalleExistente = DetallePedido::where('pedido_id', $pedido->id)
                 ->where('producto_id', $producto->id)
                 ->where('observaciones', $observaciones ?? null)
+                ->whereDoesntHave('detallesComanda')
                 ->lockForUpdate()
                 ->first();
 
-            // Si existe y ya fue enviado a cocina, crear uno nuevo
-            if ($detalleExistente && $detalleExistente->detallesComanda()->exists()) {
-                $detalle = DetallePedido::create([
-                    'pedido_id' => $pedido->id,
-                    'producto_id' => $producto->id,
-                    'cantidad' => $cantidad,
-                    'precio_unitario' => $producto->precio,
-                    'subtotal' => $producto->precio * $cantidad,
-                    'observaciones' => $observaciones,
-                    'estado' => 'pendiente',
-                ]);
-
-                $pedido->calcularTotal();
-
-                return $detalle->fresh();
-            }
-
-            // Si existe y NO fue enviado, actualizar cantidad
             if ($detalleExistente) {
                 $nuevaCantidad = $detalleExistente->cantidad + $cantidad;
                 $detalleExistente->update([
@@ -510,7 +496,7 @@ class PedidoService
                 $stockDisponible = (float) ($inventario?->stock_actual ?? 0);
 
                 if ($stockDisponible < $cantidad) {
-                    throw new Exception("Stock insuficiente. Disponible: {$stockDisponible}");
+                    throw new Exception(__('pedidos.insufficient_stock_available', ['available' => $stockDisponible]));
                 }
             }
 
@@ -585,7 +571,7 @@ class PedidoService
             // Determinar tipo de venta y obtener/crear pedido
             if ($data['tipo_venta'] === 'mesa') {
                 if (! isset($data['mesa_id'])) {
-                    throw new \InvalidArgumentException('Debe seleccionar una mesa');
+                    throw new \InvalidArgumentException(__('pedidos.must_select_table'));
                 }
 
                 // Primero intentar obtener o crear el pedido
@@ -615,7 +601,7 @@ class PedidoService
 
             return [
                 'pedido' => $pedido->fresh(['detalles']),
-                'mensaje' => 'Producto agregado correctamente',
+                'mensaje' => __('productos.product_added'),
             ];
         });
     }

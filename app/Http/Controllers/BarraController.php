@@ -53,7 +53,7 @@ class BarraController extends Controller
     public function show(Comanda $comanda): View|RedirectResponse
     {
         if (!$this->comandaService->validarTipoComandaComanda($comanda)) {
-            abort(404, 'Comanda no encontrada');
+            abort(404, __('caja.command_not_found'));
         }
 
         if (!view()->exists('barra.show')) {

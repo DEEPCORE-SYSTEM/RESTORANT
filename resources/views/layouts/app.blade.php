@@ -10,11 +10,15 @@
                 @yield('title')@else@lang('common.app_name')
             @endif | @lang('common.app_name')
         </title>
+        <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('vendor/inter/files/inter-latin-400-normal.woff2') }}">
+        <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('vendor/fontawesome/webfonts/fa-solid-900.woff2') }}">
         <link rel="stylesheet" href="{{ asset('vendor/inter/inter.css') }}">
         <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
         <link rel="stylesheet" href="{{ asset('vendor/adminlte3/adminlte.min.css') }}">
-        <link rel="stylesheet" href="{{ asset('vendor/select2/select2.min.css') }}">
-        <link rel="stylesheet" href="{{ asset('vendor/select2/select2-bootstrap4.min.css') }}">
+        @hasSection('usesSelect2')
+            <link rel="stylesheet" href="{{ asset('vendor/select2/select2.min.css') }}">
+            <link rel="stylesheet" href="{{ asset('vendor/select2/select2-bootstrap4.min.css') }}">
+        @endif
 
         <meta name="csrf-token" content="{{ csrf_token() }}">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -42,10 +46,14 @@
 
         </div>
 
+        @stack('modals')
+
         <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
         <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
         <script src="{{ asset('vendor/adminlte3/adminlte.min.js') }}"></script>
-        <script src="{{ asset('vendor/select2/select2.min.js') }}"></script>
+        @hasSection('usesSelect2')
+            <script src="{{ asset('vendor/select2/select2.min.js') }}"></script>
+        @endif
 
         <style>
             input[type=number]::-webkit-inner-spin-button,
@@ -204,10 +212,10 @@
                         <h5 class="mb-3" id="confirmModalMessage"></h5>
                         <div class="d-flex gap-2 justify-content-center">
                             <button type="button" class="btn btn-secondary" id="confirmModalCancel">
-                                <i class="fas fa-times mr-1"></i> Cancelar
+                                <i class="fas fa-times mr-1"></i> @lang('common.cancel')
                             </button>
                             <button type="button" class="btn btn-primary" id="confirmModalOk">
-                                <i class="fas fa-check mr-1"></i> Confirmar
+                                <i class="fas fa-check mr-1"></i> @lang('common.confirm')
                             </button>
                         </div>
                     </div>
@@ -275,10 +283,10 @@
                         </div>
                         <div class="d-flex gap-2 justify-content-end">
                             <button type="button" class="btn btn-secondary" id="inputModalCancel">
-                                <i class="fas fa-times mr-1"></i> Cancelar
+                                <i class="fas fa-times mr-1"></i> @lang('common.cancel')
                             </button>
                             <button type="button" class="btn btn-primary" id="inputModalOk">
-                                <i class="fas fa-check mr-1"></i> Aceptar
+                                <i class="fas fa-check mr-1"></i> @lang('common.accept')
                             </button>
                         </div>
                     </div>
@@ -393,7 +401,8 @@
                         connecting: @json(__('caja.realtime_connecting')),
                         charge: @json(__('caja.charge_now')),
                         viewOrder: @json(__('mesas.view_order')),
-                        markRead: @json(__('caja.mark_read'))
+                        markRead: @json(__('caja.mark_read')),
+                        moreItems: @json(__('caja.more_items'))
                     }
                 };
             </script>

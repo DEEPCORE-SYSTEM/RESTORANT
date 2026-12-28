@@ -18,11 +18,11 @@ class EnsureCajaCerrada
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'error' => 'Ya hay una caja abierta'
+                    'error' => __('caja.cash_already_open')
                 ], 400);
             }
 
-            return back()->withErrors(['error' => 'Ya hay una caja abierta']);
+            return back()->withErrors(['error' => __('caja.cash_already_open')]);
         }
 
         return $next($request);

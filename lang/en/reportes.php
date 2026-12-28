@@ -24,6 +24,5 @@ return [
     'total_revenue' => 'Total Revenue',
     'average_price' => 'Average Price',
     'tax' => 'Tax',
+    'no_products_sold_in_range' => 'No products sold in the selected date range',
 ];
-
-

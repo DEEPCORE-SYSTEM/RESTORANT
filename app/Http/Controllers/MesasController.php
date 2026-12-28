@@ -114,7 +114,7 @@ class MesasController extends Controller
                 'mesa_liberada',
                 [
                     'mesa_id' => $mesaId,
-                    'mensaje' => "Mesa {$mesaNumero} liberada sin consumo",
+                    'mensaje' => __('mesas.notif_table_released', ['number' => $mesaNumero]),
                 ],
                 $emisorId
             ));
@@ -196,7 +196,11 @@ class MesasController extends Controller
                 [
                     'mesa_id' => $mesaDestinoIdSnap,
                     'mesa_origen_id' => $mesaOrigenId,
-                    'mensaje' => "Pedido #{$pedidoSnapshot->id} transferido de Mesa {$origenNumero} a Mesa {$destinoNumero}",
+                    'mensaje' => __('mesas.notif_order_transferred', [
+                        'order' => $pedidoSnapshot->id,
+                        'from' => $origenNumero,
+                        'to' => $destinoNumero,
+                    ]),
                 ],
                 $emisorId
             ));
@@ -332,7 +336,7 @@ class MesasController extends Controller
                 'id' => $mesa->id,
                 'numero' => $mesa->numero,
                 'estado' => $mesa->estado,
-                'estado_formateado' => ucfirst(str_replace('_', ' ', $mesa->estado)),
+                'estado_formateado' => $mesa->estado_formateado,
                 'badge_class' => $badgeClass,
                 'pedido_activo' => null,
             ]

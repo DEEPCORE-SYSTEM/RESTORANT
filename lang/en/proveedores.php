@@ -33,5 +33,5 @@ return [
     'contact' => 'Contact',
     'contact_placeholder' => 'Contact person name',
     'observations' => 'Observations',
+    'cannot_delete_with_purchases' => 'Cannot delete a supplier with recorded purchases.',
 ];
-

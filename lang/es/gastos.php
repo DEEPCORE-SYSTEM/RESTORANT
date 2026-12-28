@@ -29,4 +29,9 @@ return [
     'viewing_expenses_without_shift' => 'Mostrando gastos sin turno de caja asociado.',
     'without_shift' => 'Sin turno',
     'save_button' => 'Registrar gasto',
+    'no_permission_view' => 'No tienes permisos para ver este gasto.',
+    'notif_created_title' => 'Gasto registrado',
+    'notif_deleted_msg' => 'Gasto eliminado: :desc',
+    'notif_deleted_title' => 'Gasto eliminado',
+    'notif_updated_title' => 'Gasto actualizado',
 ];

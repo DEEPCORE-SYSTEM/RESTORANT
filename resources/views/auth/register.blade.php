@@ -6,6 +6,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>@lang('auth.register') | @lang('common.app_name')</title>
 
+        <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('vendor/inter/files/inter-latin-400-normal.woff2') }}">
+        <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('vendor/fontawesome/webfonts/fa-solid-900.woff2') }}">
         <link rel="stylesheet" href="{{ asset('vendor/inter/inter.css') }}">
         <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
         <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -353,7 +355,7 @@
 
         <div class="background-overlay">
             <img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80"
-                alt="" loading="lazy" fetchpriority="low" style="display: block;">
+                alt="" loading="eager" style="display: block;">
         </div>
         <div class="header-container">
             <div class="brand-badge">

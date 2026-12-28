@@ -50,7 +50,16 @@ class Mesa extends Model
 
     public function getEstadoFormateadoAttribute()
     {
-        return ucfirst(str_replace('_', ' ', $this->estado));
+        return match ($this->estado) {
+            'libre' => __('mesas.free'),
+            'ocupada' => __('mesas.occupied'),
+            'en_preparacion' => __('mesas.in_preparation'),
+            'lista' => __('mesas.ready'),
+            'pagando' => __('mesas.paying'),
+            'limpieza' => __('mesas.cleaning'),
+            'reservada' => __('mesas.reserved'),
+            default => ucfirst(str_replace('_', ' ', (string) $this->estado)),
+        };
     }
 
     public function puedeLiberarse()

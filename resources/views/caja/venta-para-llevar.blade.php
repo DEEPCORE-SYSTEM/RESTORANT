@@ -27,7 +27,7 @@
                                     <input type="radio" name="tipo_venta" value="para_llevar" checked autocomplete="off">
                                     <i class="fas fa-shopping-bag mr-1"></i> @lang('common.takeout')
                                 </label>
-                                <label class="btn btn-outline-primary" id="btn-tipo-venta-mesa" style="display: none;">
+                                <label class="btn btn-outline-primary" id="btn-tipo-venta-mesa">
                                     <input type="radio" name="tipo_venta" value="mesa" autocomplete="off">
                                     <i class="fas fa-table mr-1"></i> @lang('common.table')
                                 </label>
@@ -72,7 +72,7 @@
                 </div>
                 <div class="card-body p-3">
                     <div class="mb-3 pb-3 border-bottom">
-                        <div class="d-flex flex-wrap align-items-center">
+                        <div class="vtl-categories-wrap">
                             <button class="btn btn-sm category-filter active" data-category="all"
                                 onclick="filterCategory('all')">
                                 <i class="fas fa-th mr-1"></i>@lang('common.all')
@@ -86,11 +86,13 @@
                         </div>
                     </div>
 
-                    <div id="productGrid" class="row mx-n1 vtl-product-grid">
+                    @php $productIndex = 0; @endphp
+                    <div id="productGrid" class="row mx-n2 vtl-product-grid">
                         {{-- Optimización: Asegúrate de usar Eager Loading en el controlador: Category::with('productos') --}}
                         @foreach ($categorias as $categoria)
                             @foreach ($categoria->productos as $producto)
-                                <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6 px-1 mb-2 product-item"
+                                @php $productIndex++; @endphp
+                                <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6 px-2 mb-3 product-item"
                                     data-category="{{ $categoria->id }}" data-name="{{ strtolower($producto->nombre) }}">
 
                                     <div class="card product-card card-compact"
@@ -98,9 +100,8 @@
 
                                         <div class="product-image">
                                             @if ($producto->imagen)
-                                                <img data-src="{{ str_starts_with($producto->imagen, 'data:') ? $producto->imagen : asset($producto->imagen) }}"
-                                                    src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-                                                    alt="{{ $producto->nombre }}" class="lazy-load-image"
+                                                <img src="{{ str_starts_with($producto->imagen, 'data:') ? $producto->imagen : asset($producto->imagen) }}"
+                                                    alt="{{ $producto->nombre }}" loading="{{ $productIndex <= 8 ? 'eager' : 'lazy' }}"
                                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <i class="fas fa-utensils" style="display: none;"></i>
                                             @else
@@ -110,19 +111,18 @@
 
                                         <div class="card-body d-flex flex-column justify-content-between p-3">
                                             <div>
-                                                <h6 class="font-weight-bold mb-2 text-dark vtl-product-name"
+                                                <h6 class="font-weight-bold mb-1 text-dark vtl-product-name"
                                                     title="{{ $producto->nombre }}">
                                                     {{ $producto->nombre }}
                                                 </h6>
                                                 @if ($producto->descripcion)
                                                     <p class="text-muted mb-2 vtl-product-desc">
-                                                        {{ Str::limit($producto->descripcion, 40) }}
+                                                        {{ Str::limit($producto->descripcion, 45) }}
                                                     </p>
                                                 @endif
                                             </div>
 
-                                            <div
-                                                class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                                            <div class="vtl-card-footer-meta mt-2 pt-2 border-top">
                                                 <span class="badge badge-success font-weight-bold vtl-price-badge">
                                                     S/.{{ number_format($producto->precio, 2) }}
                                                 </span>
@@ -193,14 +193,14 @@
                                                         @lang('common.product_label')
                                                     </th>
                                                     <th class="text-center text-dark" width="70">
-                                                        Cant.
+                                                        @lang('caja.quantity_short')
                                                     </th>
                                                     <th class="text-right text-dark" width="90">
-                                                        Total
+                                                        @lang('common.total')
                                                     </th>
                                                     @if ($pedido->estado === 'borrador')
                                                         <th width="60" class="text-center">
-                                                            Acciones
+                                                            @lang('common.actions')
                                                         </th>
                                                     @endif
                                                 </tr>
@@ -232,17 +232,17 @@
                                                                 <div class="item-edit-panel mt-2 p-3 bg-light rounded d-none shadow-sm"
                                                                     data-item-edit="{{ $detalle->id }}">
                                                                     <label
-                                                                        class="small font-weight-bold text-dark mb-2">Observaciones:</label>
+                                                                        class="small font-weight-bold text-dark mb-2">@lang('caja.observations_label'):</label>
                                                                     <textarea class="form-control form-control-sm mb-2 observaciones-edit" rows="2"
                                                                         placeholder="@lang('caja.observations_placeholder')">{{ $detalle->observaciones }}</textarea>
                                                                     <div class="d-flex gap-2">
                                                                         <button type="button"
                                                                             class="btn btn-success btn-sm btn-guardar-item flex-fill">
-                                                                            <i class="fas fa-check mr-1"></i>Guardar
+                                                                            <i class="fas fa-check mr-1"></i>@lang('common.save')
                                                                         </button>
                                                                         <button type="button"
                                                                             class="btn btn-secondary btn-sm btn-cancelar-item flex-fill">
-                                                                            <i class="fas fa-times mr-1"></i>Cancelar
+                                                                            <i class="fas fa-times mr-1"></i>@lang('common.cancel')
                                                                         </button>
                                                                     </div>
                                                                 </div>
@@ -418,9 +418,9 @@
                 <div class="modal-content border-0">
                     <div class="modal-header bg-warning py-3">
                         <h5 class="modal-title text-white font-weight-bold mb-0">
-                            <i class="fas fa-tag mr-2"></i>Aplicar Descuento
+                            <i class="fas fa-tag mr-2"></i>@lang('common.apply_discount')
                         </h5>
-                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="@lang('common.close')">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
@@ -446,17 +446,17 @@
                                 </div>
                                 <small class="text-muted d-block mt-1">
                                     <i class="fas fa-info-circle mr-1"></i>
-                                    Máximo: S/.<span id="maxDescuentoParaLlevar" class="font-weight-bold">0.00</span>
+                                    @lang('pedidos.maximum'): S/.<span id="maxDescuentoParaLlevar" class="font-weight-bold">0.00</span>
                                 </small>
                             </div>
                             <div class="form-group mb-4">
                                 <label class="small font-weight-bold text-dark mb-2 d-block">@lang('pedidos.reason_optional')</label>
                                 <input type="text" name="motivo" id="modalMotivoDescuentoParaLlevar"
-                                    class="form-control" placeholder="Motivo del descuento (opcional)">
+                                    class="form-control" placeholder="@lang('pedidos.reason_optional')">
                             </div>
                             <div class="alert alert-info border-0 shadow-sm mb-0 text-center py-3">
                                 <div class="mb-1">
-                                    <strong class="text-dark">Total con descuento:</strong>
+                                    <strong class="text-dark">@lang('pedidos.subtotal_with_discount'):</strong>
                                 </div>
                                 <div class="h4 mb-0 font-weight-bold text-primary">
                                     S/.<span id="subtotalConDescuentoParaLlevar">0.00</span>
@@ -468,7 +468,7 @@
                                 <i class="fas fa-times mr-1"></i>@lang('caja.cancel')
                             </button>
                             <button type="submit" class="btn btn-warning font-weight-bold">
-                                <i class="fas fa-check mr-1"></i>Aplicar
+                                <i class="fas fa-check mr-1"></i>@lang('common.apply')
                             </button>
                         </div>
                     </form>
@@ -582,12 +582,10 @@
                         cartPanel.innerHTML = originalContent;
                     }
                     // Ya no necesitamos llamar a inicializarEventosPedidos() gracias a la delegación
-                    cargarImagenesDiferidas();
                 })
                 .catch(error => {
                     console.error(AppConfig.lang.errorPanel, error);
                     cartPanel.innerHTML = originalContent;
-                    cargarImagenesDiferidas();
                     Utils.showToast(AppConfig.lang.errorUpdate, 'error');
                 });
         }
@@ -727,9 +725,6 @@
                 });
             });
 
-            // Carga inicial de imágenes
-            setTimeout(cargarImagenesDiferidas, 200);
-
             // Inicializar jQuery events si existe
             waitForJQuery(initJQueryEvents);
         });
@@ -831,92 +826,7 @@
             });
         }
 
-        // 6. Manejo de Imágenes (Lazy Load)
-        let imagenesCargadas = 0;
-        let totalImagenes = 0;
-        let botonMesaMostrado = false;
-
-        function mostrarBotonMesa() {
-            if (!botonMesaMostrado) {
-                const btnMesa = document.getElementById('btn-tipo-venta-mesa');
-                if (btnMesa) {
-                    btnMesa.style.display = '';
-                    botonMesaMostrado = true;
-                }
-            }
-        }
-
-        function cargarImagen(img) {
-            if (!img || !img.dataset.src || img.src.includes(img.dataset.src)) return;
-
-            const tempImg = new Image();
-            const src = img.dataset.src;
-
-            tempImg.onload = () => {
-                if (img.dataset.src === src) { // Verificar si sigue siendo relevante
-                    img.src = src;
-                    img.style.opacity = '1';
-                    img.classList.remove('lazy-load-image');
-                    imagenesCargadas++;
-                    
-                    // Mostrar botón de mesa cuando se hayan cargado al menos el 50% de las imágenes
-                    // o después de 2 segundos
-                    if (!botonMesaMostrado && (imagenesCargadas >= Math.max(1, totalImagenes * 0.3) || imagenesCargadas >= 5)) {
-                        mostrarBotonMesa();
-                    }
-                }
-            };
-            tempImg.onerror = () => {
-                img.style.display = 'none';
-                const icon = img.nextElementSibling;
-                if (icon?.tagName === 'I') icon.style.display = 'block';
-                imagenesCargadas++;
-                
-                // Mostrar botón incluso si hay errores de carga
-                if (!botonMesaMostrado && imagenesCargadas >= Math.max(1, totalImagenes * 0.3)) {
-                    mostrarBotonMesa();
-                }
-            };
-            tempImg.src = src;
-        }
-
-        function cargarImagenesDiferidas() {
-            const imagenes = document.querySelectorAll('img.lazy-load-image[data-src]');
-            totalImagenes = imagenes.length;
-            
-            if (imagenes.length === 0) {
-                // Si no hay imágenes, mostrar el botón inmediatamente
-                mostrarBotonMesa();
-                return;
-            }
-
-            // Mostrar el botón después de 2 segundos como máximo, incluso si no se han cargado todas las imágenes
-            setTimeout(function() {
-                if (!botonMesaMostrado) {
-                    mostrarBotonMesa();
-                }
-            }, 2000);
-
-            if ('IntersectionObserver' in window) {
-                const observer = new IntersectionObserver((entries, obs) => {
-                    entries.forEach(entry => {
-                        if (entry.isIntersecting) {
-                            cargarImagen(entry.target);
-                            obs.unobserve(entry.target);
-                        }
-                    });
-                }, {
-                    rootMargin: '50px'
-                });
-
-                imagenes.forEach(img => observer.observe(img));
-            } else {
-                // Fallback
-                imagenes.forEach(img => cargarImagen(img));
-            }
-        }
-
-        // 7. Funciones Públicas (llamadas desde el HTML onclick)
+        // 6. Funciones Públicas (llamadas desde el HTML onclick)
         window.agregarProductoParaLlevar = function(productoId, productoNombre, precio, event) {
             if (event) event.stopPropagation();
 

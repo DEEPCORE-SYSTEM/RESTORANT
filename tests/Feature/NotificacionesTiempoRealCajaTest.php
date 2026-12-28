@@ -106,12 +106,44 @@ class NotificacionesTiempoRealCajaTest extends TestCase
         return $user;
     }
 
+    public function test_carrito_movil_actualiza_el_pedido_sin_recargar_el_catalogo(): void
+    {
+        $this->actingAs($this->mesero)->postJson(route('mesas.abrir', $this->mesa))->assertOk();
+        $pedido = $this->mesa->pedidoActivo()->firstOrFail();
+        $this->get(route('pedidos.edit', $pedido))->assertOk()
+            ->assertSee('id="posLookup"', false)->assertSee('id="posMatches"', false);
+
+        foreach ([1, 2] as $cantidad) {
+            $respuesta = $this->postJson(route('pedidos.agregar-producto', $pedido), [
+                'producto_id' => $this->productoCocina->id,
+                'cantidad' => 1,
+            ], ['X-POS-Cart' => 'html'])->assertOk()->assertJsonPath('pedido.total', number_format(45 * $cantidad, 2));
+            $html = $respuesta->json('pedido.cart_html');
+            $this->assertStringContainsString('id="formEnviarCocina"', $html);
+            $this->assertStringNotContainsString('id="productGrid"', $html);
+            $this->assertSame(1, substr_count($html, 'class="cart-item"'));
+            $this->assertSame((float) $cantidad, (float) $pedido->detalles()->sole()->cantidad);
+        }
+
+        $this->postJson(route('pedidos.enviar-cocina', $pedido))->assertOk();
+        foreach ([1, 2] as $cantidad) {
+            $this->postJson(route('pedidos.agregar-producto', $pedido), [
+                'producto_id' => $this->productoCocina->id,
+                'cantidad' => 1,
+            ], ['X-POS-Cart' => 'html'])->assertOk();
+        }
+        $this->assertSame(2, $pedido->detalles()->count());
+        $this->assertEquals(2, $pedido->detalles()->has('detallesComanda')->sole()->cantidad);
+        $this->assertEquals(2, $pedido->detalles()->doesntHave('detallesComanda')->sole()->cantidad);
+    }
+
     public function test_liberar_mesa_solo_cancela_el_borrador_mostrado(): void
     {
         $this->actingAs($this->mesero)->postJson(route('mesas.abrir', $this->mesa))->assertOk();
         $pedido = $this->mesa->pedidoActivo()->firstOrFail();
         $url = route('mesas.liberar', $this->mesa);
         $this->get(route('mesas.index'))->assertOk()
+            ->assertSeeInOrder(['<!DOCTYPE html>', '<body', 'id="modalCancelarPedido"'], false)
             ->assertSee('action="'.$url.'"', false)
             ->assertSee('name="pedido_id" value="'.$pedido->id.'"', false);
 

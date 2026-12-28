@@ -24,5 +24,5 @@ return [
     'total_revenue' => 'Total Ingresos',
     'average_price' => 'Precio Promedio',
     'tax' => 'Impuesto',
+    'no_products_sold_in_range' => 'No hay productos vendidos en el rango de fechas seleccionado',
 ];
-

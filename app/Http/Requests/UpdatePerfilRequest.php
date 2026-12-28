@@ -63,12 +63,12 @@ class UpdatePerfilRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.regex' => 'El nombre solo puede contener letras y espacios.',
-            'email.email' => 'El email debe ser una dirección de correo válida.',
-            'current_password.required' => 'Debes ingresar tu contraseña actual para cambiar el correo o la contraseña.',
-            'current_password.current_password' => 'La contraseña actual no es correcta.',
-            'password.regex' => 'La contraseña debe contener al menos una mayúscula, una minúscula y un número.',
-            'foto.dimensions' => 'La imagen no debe exceder 2000x2000 píxeles.',
+            'name.regex' => __('validation.name_letters_spaces'),
+            'email.email' => __('validation.email_valid_address'),
+            'current_password.required' => __('validation.current_password_required'),
+            'current_password.current_password' => __('validation.current_password_incorrect'),
+            'password.regex' => __('validation.password_complexity'),
+            'foto.dimensions' => __('validation.image_max_dimensions'),
         ];
     }
 }

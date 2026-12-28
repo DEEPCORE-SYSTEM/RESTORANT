@@ -38,14 +38,14 @@ class ValidacionPedidoService
             if ($cocinaHabilitada || $barraHabilitada) {
                 return [
                     'valido' => false,
-                    'error' => 'Debe enviar el pedido a cocina/barra antes de procesar el pago.'
+                    'error' => __('caja.must_send_before_payment')
                 ];
             }
             
             if ($pedido->detalles->count() === 0 || $pedido->total <= 0) {
                 return [
                     'valido' => false,
-                    'error' => 'Este pedido no tiene productos para procesar pago.'
+                    'error' => __('caja.order_no_products_for_payment')
                 ];
             }
             
@@ -55,7 +55,7 @@ class ValidacionPedidoService
         } elseif (!in_array($pedido->estado, ['pendiente_pago', 'parcialmente_pagado'])) {
             return [
                 'valido' => false,
-                'error' => 'Este pedido no está listo para procesar pago. El mesero debe solicitar la cuenta primero.'
+                'error' => __('caja.order_not_ready_waiter_bill')
             ];
         }
 
@@ -78,21 +78,21 @@ class ValidacionPedidoService
         if (($cocinaHabilitada || $barraHabilitada) && !$pedido->enviado_a_cocina_at) {
             return [
                 'valido' => false,
-                'error' => 'Debe enviar el pedido a cocina/barra antes de procesar el pago.'
+                'error' => __('caja.must_send_before_payment')
             ];
         }
         
         if ($pedido->estado === 'pagado') {
             return [
                 'valido' => false,
-                'error' => 'Este pedido ya fue pagado.'
+                'error' => __('caja.order_already_paid')
             ];
         }
         
         if ($pedido->detalles->count() === 0 || $pedido->total <= 0) {
             return [
                 'valido' => false,
-                'error' => 'Este pedido no tiene productos para procesar pago.'
+                'error' => __('caja.order_no_products_for_payment')
             ];
         }
         
@@ -116,7 +116,7 @@ class ValidacionPedidoService
                 $mensajeError = $pedido->obtenerMensajeProductosPendientes();
                 return [
                     'valido' => false,
-                    'error' => $mensajeError ?? 'No se puede procesar el pago. Hay productos pendientes en cocina/barra.'
+                    'error' => $mensajeError ?? __('caja.pending_products_kitchen_bar')
                 ];
             }
         }
@@ -133,17 +133,20 @@ class ValidacionPedidoService
             ->get();
         
         if ($pedidosPendientes->count() > 0) {
-            $mensaje = "No se puede cerrar la caja. Hay {$pedidosPendientes->count()} pedido(s) pendiente(s) o sin procesar pago:<br><br>";
+            $mensaje = __('caja.cannot_close_cash_pending_orders', ['count' => $pedidosPendientes->count()]) . '<br><br>';
             
             foreach ($pedidosPendientes as $pedido) {
-                if ($pedido->mesa) {
-                    $mensaje .= "• Pedido #{$pedido->id} - Mesa {$pedido->mesa->numero} - Estado: " . ucfirst(str_replace('_', ' ', $pedido->estado)) . "<br>";
-                } else {
-                    $mensaje .= "• Pedido #{$pedido->id} - Para llevar - Estado: " . ucfirst(str_replace('_', ' ', $pedido->estado)) . "<br>";
-                }
+                $origen = $pedido->mesa
+                    ? __('common.table') . ' ' . $pedido->mesa->numero
+                    : __('common.takeout');
+                $mensaje .= '• ' . __('caja.pending_order_line', [
+                    'id' => $pedido->id,
+                    'origin' => $origen,
+                    'status' => $pedido->estado_formateado,
+                ]) . '<br>';
             }
             
-            $mensaje .= "<br>Por favor, complete todos los pedidos antes de cerrar la caja.";
+            $mensaje .= '<br>' . __('caja.complete_all_orders_before_close');
 
             return [
                 'valido' => false,
@@ -162,12 +165,12 @@ class ValidacionPedidoService
         foreach ($detalleIds as $detalleId) {
             if (isset($estadoDetalles[$detalleId]) && $estadoDetalles[$detalleId]['completamente_pagado']) {
                 $detalle = $pedido->detalles->firstWhere('id', $detalleId);
-                $detallesCompletamentePagados[] = $detalle ? $detalle->producto->nombre : "Detalle #{$detalleId}";
+                $detallesCompletamentePagados[] = $detalle ? $detalle->producto->nombre : __('caja.detail_number', ['id' => $detalleId]);
             }
         }
         
         if (!empty($detallesCompletamentePagados)) {
-            return 'Los siguientes productos ya están completamente pagados: ' . implode(', ', $detallesCompletamentePagados);
+            return __('caja.products_already_fully_paid', ['products' => implode(', ', $detallesCompletamentePagados)]);
         }
 
         return null;

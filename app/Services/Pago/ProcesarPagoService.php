@@ -31,7 +31,7 @@ class ProcesarPagoService
             if ($turnoCaja) {
                 $turnoActual = TurnoCaja::whereKey($turnoCaja->id)->sharedLock()->first();
                 if (! $turnoActual || $turnoActual->estado !== 'abierta') {
-                    throw new \InvalidArgumentException('La caja no está abierta. No se puede registrar el pago.');
+                    throw new \InvalidArgumentException(__('caja.cash_not_open_cannot_pay'));
                 }
                 $turnoCaja = $turnoActual;
             }
@@ -39,11 +39,11 @@ class ProcesarPagoService
             $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
 
             if ($pedido->estado === 'pagado') {
-                throw new \InvalidArgumentException('Este pedido ya fue pagado completamente.');
+                throw new \InvalidArgumentException(__('caja.order_already_paid_completely'));
             }
 
             if (str_starts_with((string) $pedido->estado, 'cancelado')) {
-                throw new \InvalidArgumentException('No se puede cobrar un pedido cancelado.');
+                throw new \InvalidArgumentException(__('caja.cannot_charge_cancelled_order'));
             }
 
             $pedido->load(['mesa', 'pagos', 'detalles']);
@@ -89,8 +89,8 @@ class ProcesarPagoService
                 'ticket_html' => $ticketHtml,
                 'pedido' => $pedido,
                 'mensaje' => count($pagosAgregados) > 1
-                    ? count($pagosAgregados) . ' pagos registrados correctamente'
-                    : 'Pago registrado correctamente',
+                    ? __('caja.multiple_payments_registered', ['count' => count($pagosAgregados)])
+                    : __('caja.payment_registered_success'),
             ];
         }, 3);
     }
@@ -140,13 +140,13 @@ class ProcesarPagoService
             $totalPagos = array_sum(array_column($requestData['pagos'], 'monto'));
             
             if ($totalPagos > $montoPendiente) {
-                throw new \InvalidArgumentException('El total de los pagos excede el total pendiente');
+                throw new \InvalidArgumentException(__('caja.payments_exceed_pending'));
             }
 
             return $this->pagoService->procesarPagosMultiples($pedido, $requestData['pagos'], $turnoCaja);
         } else {
             if ($requestData['monto'] > $montoPendiente) {
-                throw new \InvalidArgumentException('El monto excede el total pendiente');
+                throw new \InvalidArgumentException(__('caja.amount_exceeds_pending'));
             }
 
             return [$this->pagoService->procesarPagoSimple(
@@ -164,7 +164,7 @@ class ProcesarPagoService
         $montoPagadoFinal = $pedido->pagos->sum('monto');
 
         if ($montoPagadoFinal > $pedido->total) {
-            throw new \InvalidArgumentException('El total de los pagos excede el total del pedido');
+            throw new \InvalidArgumentException(__('caja.payments_exceed_order_total'));
         }
     }
 }

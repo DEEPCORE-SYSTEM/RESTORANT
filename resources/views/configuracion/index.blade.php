@@ -75,7 +75,7 @@
                             <li class="nav-item">
                                 <a class="nav-link" id="tab-facturacion" data-toggle="tab" href="#panel-facturacion"
                                     role="tab">
-                                    <i class="fas fa-file-invoice mr-1"></i> Facturación Electrónica
+                                    <i class="fas fa-file-invoice mr-1"></i> @lang('configuracion.electronic_invoicing')
                                 </a>
                             </li>
                         </ul>

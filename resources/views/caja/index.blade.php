@@ -198,14 +198,14 @@
                                                                             <span class="caja-mesa-desglose-nombre" title="{{ $det->producto?->nombre }}">
                                                                                 <span class="caja-item-dot estado-{{ $estadoDet }}"></span>
                                                                                 <strong>{{ rtrim(rtrim(number_format((float) $det->cantidad, 2, '.', ''), '0'), '.') }}x</strong>
-                                                                                {{ $det->producto?->nombre ?? 'Producto' }}
+                                                                                {{ $det->producto?->nombre ?? __('common.product') }}
                                                                             </span>
                                                                             <span class="caja-mesa-desglose-precio">S/.{{ number_format($netoDet, 2) }}</span>
                                                                         </li>
                                                                     @endforeach
                                                                     @if ($mesa->pedidoActivo->detalles->count() > 4)
                                                                         <li class="text-muted text-center small mt-1">
-                                                                            +{{ $mesa->pedidoActivo->detalles->count() - 4 }} más
+                                                                            +{{ $mesa->pedidoActivo->detalles->count() - 4 }} @lang('caja.more_items')
                                                                         </li>
                                                                     @endif
                                                                 </ul>
@@ -324,7 +324,7 @@
                                             <td>
                                                 @foreach ($venta->metodos_pago ?? [] as $metodo)
                                                     <span class="badge badge-info mr-1">
-                                                        {{ ucfirst(str_replace('_', ' ', $metodo)) }}
+                                                        {{ __('caja.payment_method_' . $metodo) !== 'caja.payment_method_' . $metodo ? __('caja.payment_method_' . $metodo) : ucfirst(str_replace('_', ' ', $metodo)) }}
                                                     </span>
                                                 @endforeach
                                             </td>
@@ -425,8 +425,9 @@
                     `;
                 }).join('');
 
+                const moreItemsLabel = @json(__('caja.more_items'));
                 const extraHtml = detalles.length > 4
-                    ? `<li class="text-muted text-center small mt-1">+${detalles.length - 4} más</li>`
+                    ? `<li class="text-muted text-center small mt-1">+${detalles.length - 4} ${escapeHtml(moreItemsLabel)}</li>`
                     : '';
 
                 return `<ul class="caja-mesa-desglose list-unstyled mb-0 mt-2 pt-2 border-top">${itemsHtml}${extraHtml}</ul>`;

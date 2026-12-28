@@ -98,8 +98,7 @@
                                             <strong>{{ $message }}</strong>
                                         </span>
                                     @enderror
-                                    <small class="form-text text-muted">@lang('caja.this_field_will_be_saved')
-                                        proporciona</small>
+                                    <small class="form-text text-muted">@lang('caja.this_field_will_be_saved')</small>
                                 </div>
                             </div>
                         </div>

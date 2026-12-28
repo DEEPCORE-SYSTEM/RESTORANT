@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('usesSelect2', '1')
 
 @section('title')
     @lang('caja.process_payment') - @lang('caja.order') #{{ $pedido->id }}
@@ -75,7 +76,7 @@
 
                 if (evento.tipo === 'pedido_cancelado') {
                     if (typeof window.showToast === 'function') {
-                        window.showToast('El pedido fue cancelado. Volviendo a caja...', 'error');
+                        window.showToast(@json(__('caja.order_cancelled_returning')), 'error');
                     }
                     window.setTimeout(() => {
                         window.location.href = '{{ route('caja.index') }}';
@@ -87,7 +88,7 @@
                     const accion = evento.payload?.accion || '';
                     if (['producto_agregado', 'cantidad_actualizada', 'producto_eliminado', 'descuento_aplicado', 'descuento_linea_aplicado', 'comanda_generada'].includes(accion)) {
                         if (typeof window.showToast === 'function') {
-                            window.showToast('El pedido fue actualizado en vivo. Refrescando desglose...', 'info');
+                            window.showToast(@json(__('caja.order_updated_refreshing')), 'info');
                         }
                         window.setTimeout(() => window.location.reload(), 900);
                     }

@@ -30,7 +30,7 @@ class BarraComandaService
     public function marcarDetalleComoPreparando(DetalleComanda $detalleComanda): void
     {
         if (!$this->validarTipoComanda($detalleComanda)) {
-            throw new \InvalidArgumentException('Esta comanda no es de barra');
+            throw new \InvalidArgumentException(__('caja.command_not_bar'));
         }
 
         $this->detalleEstadoService->marcarComoPreparando($detalleComanda, 'barra');
@@ -39,7 +39,7 @@ class BarraComandaService
     public function marcarDetalleComoListo(DetalleComanda $detalleComanda): void
     {
         if (!$this->validarTipoComanda($detalleComanda)) {
-            throw new \InvalidArgumentException('Esta comanda no es de barra');
+            throw new \InvalidArgumentException(__('caja.command_not_bar'));
         }
 
         DB::transaction(function () use ($detalleComanda) {

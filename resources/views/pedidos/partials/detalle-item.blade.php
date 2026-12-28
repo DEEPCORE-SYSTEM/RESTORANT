@@ -1,11 +1,18 @@
 @props(['detalle', 'pedido'])
 
 @php
-    $tieneComanda = $detalle->detallesComanda()->exists();
+    $tieneComanda = $detalle->detallesComanda->isNotEmpty();
 @endphp
 
 <tr class="cart-item" data-detalle-id="{{ $detalle->id }}">
     <td>
+        <span class="pos-thumb d-md-none">
+            @if ($detalle->producto->imagen)
+                <img src="{{ str_starts_with($detalle->producto->imagen, 'data:') ? $detalle->producto->imagen : asset($detalle->producto->imagen) }}"
+                    alt="" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+            @endif
+            <i class="fas fa-utensils" @if ($detalle->producto->imagen) hidden @endif></i>
+        </span>
         <div class="font-weight-bold small">
             {{ $detalle->producto->nombre }}
         </div>
@@ -61,7 +68,7 @@
                 <button type="button" class="btn btn-outline-secondary btn-sm pos-stepper-btn pos-stepper-minus"
                     data-detalle-id="{{ $detalle->id }}" aria-label="@lang('common.decrease')">−</button>
                 <input type="number" step="any" min="0"
-                    class="form-control form-control-sm cantidad-input text-center vtl-qty-input mx-1" value="{{ $detalle->cantidad }}"
+                    class="form-control form-control-sm cantidad-input text-center vtl-qty-input mx-1" value="{{ (float) $detalle->cantidad }}"
                     data-detalle-id="{{ $detalle->id }}">
                 <button type="button" class="btn btn-outline-secondary btn-sm pos-stepper-btn pos-stepper-plus"
                     data-detalle-id="{{ $detalle->id }}" aria-label="@lang('common.increase')">+</button>

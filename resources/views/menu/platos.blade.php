@@ -45,7 +45,7 @@
                                     <img src="{{ str_starts_with($plato->imagen, 'data:') ? $plato->imagen : asset($plato->imagen) }}"
                                         alt="{{ $plato->nombre }}"
                                         class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                        loading="lazy"
+                                        loading="{{ $loop->iteration <= 4 ? 'eager' : 'lazy' }}"
                                         onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\'%3E%3Crect fill=\'%23F3F4F6\' width=\'120\' height=\'120\'/%3E%3Ctext fill=\'%236B7280\' font-family=\'sans-serif\' font-size=\'12\' dy=\'10.5\' font-weight=\'bold\' x=\'50%25\' y=\'50%25\' text-anchor=\'middle\'%3ESin imagen%3C/text%3E%3C/svg%3E';">
                                 </div>
                             @else

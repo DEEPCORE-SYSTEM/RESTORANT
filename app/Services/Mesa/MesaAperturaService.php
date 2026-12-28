@@ -15,7 +15,7 @@ class MesaAperturaService
     public function abrir(Mesa $mesa): array
     {
         if (! TurnoCaja::hayCajaAbierta()) {
-            throw new \InvalidArgumentException('No se puede abrir una mesa. Debe abrir la caja primero.');
+            throw new \InvalidArgumentException(__('mesas.cannot_open_cash_closed'));
         }
 
         return DB::transaction(function () use ($mesa) {
@@ -32,13 +32,13 @@ class MesaAperturaService
                 if ($pedidoActivo->user_id === Auth::id()) {
                     return [
                         'pedido' => $pedidoActivo,
-                        'mensaje' => 'Ya tiene un pedido activo en esta mesa',
+                        'mensaje' => __('mesas.already_have_active_order'),
                         'ya_existe' => true,
                     ];
                 }
 
-                $meseroNombre = $pedidoActivo->usuario->name ?? 'otro mesero';
-                throw new \InvalidArgumentException("La mesa está ocupada por {$meseroNombre}. No puede abrir esta mesa.");
+                $meseroNombre = $pedidoActivo->usuario->name ?? __('mesas.another_waiter');
+                throw new \InvalidArgumentException(__('mesas.occupied_by_cannot_open', ['waiter' => $meseroNombre]));
             }
 
             $pedido = Pedido::create([
@@ -70,14 +70,14 @@ class MesaAperturaService
                 'mesa_abierta',
                 [
                     'mesa_id' => $mesaId,
-                    'mensaje' => "Mesa {$mesaNumero} abierta",
+                    'mensaje' => __('mesas.notif_table_opened', ['number' => $mesaNumero]),
                 ],
                 $emisorId
             ));
 
             return [
                 'pedido' => $pedido,
-                'mensaje' => 'Mesa abierta correctamente',
+                'mensaje' => __('mesas.table_opened_success'),
                 'ya_existe' => false,
             ];
         }, 3);

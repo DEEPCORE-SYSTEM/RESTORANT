@@ -19,7 +19,7 @@ class PedidoEnvioService
     public function enviar(Pedido $pedido): array
     {
         if (! TurnoCaja::hayCajaAbierta()) {
-            throw new \InvalidArgumentException('No se puede enviar el pedido. Debe abrir la caja primero.');
+            throw new \InvalidArgumentException(__('pedidos.cannot_send_cash_closed'));
         }
 
         return DB::transaction(function () use ($pedido) {
@@ -27,17 +27,17 @@ class PedidoEnvioService
             $pedido = Pedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
 
             if ($pedido->estado === 'pagado') {
-                throw new \InvalidArgumentException('No se puede enviar productos de un pedido que ya fue pagado completamente');
+                throw new \InvalidArgumentException(__('pedidos.cannot_send_paid_order'));
             }
 
             if (str_starts_with((string) $pedido->estado, 'cancelado')) {
-                throw new \InvalidArgumentException('No se puede enviar un pedido cancelado');
+                throw new \InvalidArgumentException(__('pedidos.cannot_send_cancelled_order'));
             }
 
             $pedido->load('detalles.producto', 'detalles.detallesComanda', 'mesa');
 
             if ($pedido->detalles->isEmpty()) {
-                throw new \InvalidArgumentException('No se puede enviar un pedido vacío');
+                throw new \InvalidArgumentException(__('pedidos.cannot_send_empty_order'));
             }
 
             $tieneProductosSinEnviar = $pedido->detalles->contains(function ($detalle) {
@@ -49,7 +49,7 @@ class PedidoEnvioService
             $sinCocinaNiBarra = ! $cocinaHabilitada && ! $barraHabilitada;
 
             if (! $tieneProductosSinEnviar && ! $sinCocinaNiBarra) {
-                throw new \InvalidArgumentException('No hay productos nuevos para enviar. Todos los productos ya fueron enviados a cocina/barra.');
+                throw new \InvalidArgumentException(__('pedidos.no_new_products_to_send'));
             }
 
             $comandasCreadas = $this->generarComandasService->generar($pedido);
@@ -93,7 +93,7 @@ class PedidoEnvioService
                 $pedido->mesa->update(['estado' => 'lista']);
             }
 
-            return 'Venta';
+            return __('pedidos.sale_label');
         }
 
         if (!in_array($pedido->estado, ['en_preparacion', 'lista', 'pendiente_pago', 'parcialmente_pagado'])) {

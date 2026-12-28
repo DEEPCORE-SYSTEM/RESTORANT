@@ -77,6 +77,11 @@ class PedidosController extends Controller
             }
         }
 
+        return view('pedidos.pos', ['categorias' => $categorias] + $this->datosCarrito($pedido));
+    }
+
+    private function datosCarrito(Pedido $pedido): array
+    {
         $cocinaHabilitada = \App\Models\Configuracion::obtener('cocina_habilitada', true);
         $barraHabilitada = \App\Models\Configuracion::obtener('barra_habilitada', true);
         $cocinaActiva = filter_var($cocinaHabilitada, FILTER_VALIDATE_BOOLEAN);
@@ -87,18 +92,8 @@ class PedidosController extends Controller
         $hayProductosSinEnviar = $productosSinEnviar->count() > 0;
         $totalProductosSinEnviar = $productosSinEnviar->count();
 
-        return view('pedidos.pos', compact(
-            'pedido',
-            'categorias',
-            'cocinaHabilitada',
-            'barraHabilitada',
-            'cocinaActiva',
-            'barraActiva',
-            'sinCocinaNiBarra',
-            'hayProductosSinEnviar',
-            'productosSinEnviar',
-            'totalProductosSinEnviar'
-        ));
+        return compact('pedido', 'cocinaActiva', 'barraActiva', 'sinCocinaNiBarra',
+            'hayProductosSinEnviar', 'productosSinEnviar', 'totalProductosSinEnviar');
     }
 
     public function obtenerEstado(Pedido $pedido)
@@ -123,7 +118,7 @@ class PedidosController extends Controller
 
         if ($detalle->pedido->estado === 'pagado') {
             return response()->json([
-                'error' => 'No se puede modificar un pedido pagado',
+                'error' => __('pedidos.cannot_modify_paid_order'),
                 'success' => false
             ], 403);
         }
@@ -197,7 +192,7 @@ class PedidosController extends Controller
                 'mesa_id' => $pedido->mesa_id,
                 'producto' => $producto->nombre,
                 'cantidad' => (float) $request->cantidad,
-                'mensaje' => "Producto {$producto->nombre} agregado al Pedido #{$pedido->id}",
+                'mensaje' => __('pedidos.notif_product_added', ['product' => $producto->nombre, 'id' => $pedido->id]),
             ],
             Auth::id()
         );
@@ -254,7 +249,7 @@ class PedidosController extends Controller
                 'cantidad_actualizada',
                 [
                     'mesa_id' => $pedidoActualizado->mesa_id,
-                    'mensaje' => "Cantidad actualizada en Pedido #{$pedidoActualizado->id}",
+                    'mensaje' => __('pedidos.notif_quantity_updated', ['id' => $pedidoActualizado->id]),
                 ],
                 $emisorId
             ));
@@ -330,7 +325,7 @@ class PedidosController extends Controller
                     'descuento_linea_aplicado',
                     [
                         'mesa_id' => $pedidoSnap->mesa_id,
-                        'mensaje' => "Descuento de línea aplicado en Pedido #{$pedidoSnap->id}",
+                        'mensaje' => __('pedidos.notif_line_discount', ['id' => $pedidoSnap->id]),
                     ],
                     $emisorId
                 ));
@@ -424,7 +419,7 @@ class PedidosController extends Controller
                 'detalle_actualizado',
                 [
                     'mesa_id' => $pedidoSnap->mesa_id,
-                    'mensaje' => "Detalle actualizado en Pedido #{$pedidoSnap->id}",
+                    'mensaje' => __('pedidos.notif_detail_updated', ['id' => $pedidoSnap->id]),
                 ],
                 $emisorId
             ));
@@ -474,7 +469,7 @@ class PedidosController extends Controller
                 'observaciones_actualizadas',
                 [
                     'mesa_id' => $pedidoSnap->mesa_id,
-                    'mensaje' => "Observaciones actualizadas en Pedido #{$pedidoSnap->id}",
+                    'mensaje' => __('pedidos.notif_observations_updated', ['id' => $pedidoSnap->id]),
                 ],
                 $emisorId
             ));
@@ -539,14 +534,14 @@ class PedidosController extends Controller
                 'producto_eliminado',
                 [
                     'mesa_id' => $pedidoSnapshot->mesa_id,
-                    'mensaje' => "Producto {$nombreEliminado} eliminado del Pedido #{$pedidoSnapshot->id}",
+                    'mensaje' => __('pedidos.notif_product_removed', ['product' => $nombreEliminado, 'id' => $pedidoSnapshot->id]),
                 ],
                 $emisorId
             ));
         }, 3);
 
         if ($errorValidacion !== null) {
-            return $this->responderError($request, 'Error de validación', $errorValidacion, 403);
+            return $this->responderError($request, __('common.validation_error'), $errorValidacion, 403);
         }
 
         if ($productoNombre !== '') {
@@ -664,7 +659,7 @@ class PedidosController extends Controller
 
         $user = Auth::user();
         if (!$user->can('anular pedidos') && !$user->isSupervisor() && !$user->isAdministrador()) {
-            abort(403, 'Solo supervisores pueden anular pedidos enviados');
+            abort(403, __('pedidos.only_supervisors_void'));
         }
 
         $request->validate([
@@ -711,7 +706,7 @@ class PedidosController extends Controller
                 [
                     'mesa_id' => $pedidoSnapshot->mesa_id,
                     'motivo' => $motivo,
-                    'mensaje' => "Pedido #{$pedidoSnapshot->id} anulado ({$motivo})",
+                    'mensaje' => __('pedidos.notif_order_voided', ['id' => $pedidoSnapshot->id, 'reason' => $motivo]),
                 ],
                 $emisorId
             ));
@@ -776,7 +771,7 @@ class PedidosController extends Controller
                 'borrador_eliminado',
                 [
                     'mesa_id' => $mesaId,
-                    'mensaje' => "Borrador #{$pedidoId} eliminado",
+                    'mensaje' => __('pedidos.notif_draft_deleted', ['id' => $pedidoId]),
                 ],
                 $emisorId
             ));
@@ -817,7 +812,7 @@ class PedidosController extends Controller
 
     private function formatearDatosPedido(Pedido $pedido): array
     {
-        return [
+        $datos = [
             'id' => $pedido->id,
             'estado' => $pedido->estado,
             'subtotal' => number_format($pedido->subtotal, 2),
@@ -825,6 +820,13 @@ class PedidosController extends Controller
             'descuento' => number_format($pedido->descuento, 2),
             'total' => number_format($pedido->total, 2),
         ];
+
+        if (request()->header('X-POS-Cart') === 'html') {
+            $pedido->loadMissing(['detalles.producto.categoria', 'detalles.detallesComanda']);
+            $datos['cart_html'] = view('pedidos.partials.cart', $this->datosCarrito($pedido))->render();
+        }
+
+        return $datos;
     }
 
     private function formatearDatosDetalle(DetallePedido $detalle): ?array
@@ -854,7 +856,7 @@ class PedidosController extends Controller
             if (!$usuario || (!$usuario->can('anular pedidos') && !$usuario->isSupervisor() && !$usuario->isAdministrador())) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'No tienes permisos para cancelar pedidos.'
+                    'message' => __('pedidos.no_permission_cancel')
                 ], 403);
             }
 
@@ -947,7 +949,7 @@ class PedidosController extends Controller
                         'mesa_id' => $pedidoSnapshot->mesa_id,
                         'tipo_cancelacion' => $tipoCancelacion,
                         'motivo' => $motivoCancelacion,
-                        'mensaje' => "Pedido #{$pedidoSnapshot->id} cancelado ({$tipoCancelacion})",
+                        'mensaje' => __('pedidos.notif_order_cancelled', ['id' => $pedidoSnapshot->id, 'type' => $tipoCancelacion]),
                     ],
                     $emisorId
                 ));

@@ -31,5 +31,5 @@ return [
     'no_orders_available' => 'No hay órdenes disponibles',
     'last_6days_sales' => 'Últimos 6 días',
     'orders' => 'pedidos',
+    'load_error' => 'No se pudieron cargar los datos del panel.',
 ];
-

@@ -20,5 +20,12 @@ return [
     'role' => 'Role',
     'photo' => 'Photo',
     'password' => 'Password',
+    'cannot_delete_self' => 'You cannot delete your own user account',
+    'create_error' => 'An error occurred while creating the user.',
+    'delete_error' => 'An error occurred while deleting the user.',
+    'no_permission_assign_role' => 'You do not have permission to assign this role.',
+    'no_permission_delete' => 'You do not have permission to delete this user.',
+    'no_permission_edit' => 'You do not have permission to edit this user.',
+    'no_permission_modify' => 'You do not have permission to modify this user.',
+    'update_error' => 'An error occurred while updating the user.',
 ];
-

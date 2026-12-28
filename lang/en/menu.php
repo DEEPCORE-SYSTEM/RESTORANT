@@ -43,4 +43,8 @@ return [
     'operations' => 'Operations',
     'catalog' => 'Catalog',
     'management' => 'Management',
+    'pos_system' => 'POS System',
+    'qr_general_error' => 'Could not generate the general menu QR code.',
+    'qr_table_error' => 'Could not generate the QR code for the selected table.',
+    'units' => 'Units',
 ];

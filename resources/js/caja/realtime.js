@@ -532,7 +532,7 @@ class AppRealtimeClient {
 
         const extra =
             items.length > 6
-                ? `<span class="caja-live-item-chip text-muted">+${items.length - 6} más</span>`
+                ? `<span class="caja-live-item-chip text-muted">+${items.length - 6} ${escapeHtml(this.config.lang?.moreItems || "")}</span>`
                 : "";
 
         return `<div class="caja-live-items-chips mt-2">${chips}${extra}</div>`;

@@ -100,7 +100,7 @@
                         <hr>
                         <h5>
                             <i class="fas fa-receipt mr-2"></i>
-                            Pedidos del Cliente ({{ $cliente->total_pedidos }})
+                            @lang('clientes.client_orders') ({{ $cliente->total_pedidos }})
                         </h5>
                         <div class="table-responsive">
                             <table class="table table-sm">
@@ -122,7 +122,7 @@
                                             <td>
                                                 <span
                                                     class="badge badge-{{ $pedido->estado === 'pagado' ? 'success' : 'warning' }}">
-                                                    {{ ucfirst(str_replace('_', ' ', $pedido->estado)) }}
+                                                    {{ $pedido->estado_formateado }}
                                                 </span>
                                             </td>
                                             <td>{{ $pedido->created_at->format('d/m/Y H:i') }}</td>
@@ -140,12 +140,12 @@
                 <div class="card-footer">
                     <a href="{{ route('clientes.index') }}" class="btn btn-default">
                         <i class="fas fa-arrow-left mr-1"></i>
-                        Volver
+                        @lang('common.back')
                     </a>
                     @can('editar clientes')
                         <a href="{{ route('clientes.edit', $cliente) }}" class="btn btn-warning">
                             <i class="fas fa-edit mr-1"></i>
-                            Editar
+                            @lang('common.edit')
                         </a>
                     @endcan
                 </div>

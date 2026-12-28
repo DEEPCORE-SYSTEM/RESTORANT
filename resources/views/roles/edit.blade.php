@@ -25,8 +25,7 @@
                             <strong>{{ $message }}</strong>
                         </span>
                     @enderror
-                    <small class="form-text text-muted">@lang('caja.role_name_must_be_unique')
-                        espacios)</small>
+                    <small class="form-text text-muted">@lang('caja.role_name_must_be_unique')</small>
                 </div>
 
                 <div class="form-group">

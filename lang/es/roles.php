@@ -19,5 +19,12 @@ return [
     'role_name' => 'Nombre del Rol',
     'role_name_help' => 'El nombre del rol debe ser único (usar minúsculas y sin espacios)',
     'view' => 'Ver',
+    'cannot_assign_unowned_permissions' => 'No puedes asignar permisos que no posees.',
+    'cannot_delete_admin' => 'No se puede eliminar el rol administrador.',
+    'cannot_rename_admin' => 'No se puede renombrar el rol administrador.',
+    'no_permission_create' => 'No tienes permisos para crear este rol.',
+    'no_permission_delete' => 'No tienes permisos para eliminar este rol.',
+    'no_permission_edit' => 'No tienes permisos para editar este rol.',
+    'no_permission_modify' => 'No tienes permisos para modificar este rol.',
+    'no_permission_role_name' => 'No tienes permisos para usar este nombre de rol.',
 ];
-

@@ -73,7 +73,7 @@ class GreenterService
         }
 
         if (!$this->habilitado) {
-            throw new Exception('La facturación electrónica con Greenter no está habilitada');
+            throw new Exception(__('facturas.greenter_not_enabled_short'));
         }
 
         // En modo pruebas, usar valores por defecto si no están configurados
@@ -83,7 +83,7 @@ class GreenterService
                 if (file_exists($certificadoPrueba)) {
                     $this->rutaCertificado = $certificadoPrueba;
                 } else {
-                    throw new Exception('No se encontró el certificado de prueba. Por favor, descarga el certificado de prueba de Greenter o configura uno en Configuración.');
+                    throw new Exception(__('facturas.test_certificate_not_found'));
                 }
             }
             if (empty($this->ruc)) {
@@ -98,7 +98,7 @@ class GreenterService
         } else {
             // En producción, todas las credenciales son obligatorias
             if (empty($this->rutaCertificado) || empty($this->ruc) || empty($this->usuarioSol) || empty($this->claveSol)) {
-                throw new Exception('Las credenciales de Greenter no están configuradas correctamente');
+                throw new Exception(__('facturas.greenter_credentials_incomplete'));
             }
         }
 
@@ -109,7 +109,7 @@ class GreenterService
             // Certificado PEM
             $certificado = file_get_contents($this->rutaCertificado);
             if ($certificado === false) {
-                throw new Exception('No se pudo leer el certificado PEM');
+                throw new Exception(__('facturas.pem_read_error'));
             }
             $see->setCertificate($certificado);
         } elseif (str_ends_with($this->rutaCertificado, '.p12') || str_ends_with($this->rutaCertificado, '.pfx')) {
@@ -117,12 +117,12 @@ class GreenterService
             $password = Configuracion::obtener('greenter_certificado_password', '');
             $pfx = file_get_contents($this->rutaCertificado);
             if ($pfx === false) {
-                throw new Exception('No se pudo leer el certificado PKCS#12');
+                throw new Exception(__('facturas.pkcs12_read_error'));
             }
             $certificate = new X509Certificate($pfx, $password);
             $see->setCertificate($certificate->export(X509ContentType::PEM));
         } else {
-            throw new Exception('Formato de certificado no soportado. Use .pem, .p12 o .pfx');
+            throw new Exception(__('facturas.unsupported_certificate_format'));
         }
 
         // Configurar endpoint según modo (pruebas o producción)
@@ -374,7 +374,7 @@ class GreenterService
             $cliente = $pedido->cliente;
             
             if (!$cliente) {
-                throw new Exception('El pedido no tiene un cliente asociado');
+                throw new Exception(__('facturas.order_no_client'));
             }
 
             $configuracion = $this->obtenerDatosEmpresa();
@@ -628,7 +628,7 @@ class GreenterService
         
         // Verificar que sea numérico
         if (!is_numeric($correlativo)) {
-            throw new Exception("El correlativo debe ser numérico. Valor recibido: '{$correlativo}'");
+            throw new Exception(__('facturas.correlative_must_be_numeric', ['value' => $correlativo]));
         }
         
         // Convertir a entero para normalizar (eliminar ceros a la izquierda temporalmente)
@@ -647,7 +647,7 @@ class GreenterService
         }
         
         if (strlen($correlativo) > 8) {
-            throw new Exception("El correlativo no puede tener más de 8 dígitos. Valor: '{$correlativo}'");
+            throw new Exception(__('facturas.correlative_max_8_digits', ['value' => $correlativo]));
         }
         
         // Log para depuración - IMPORTANTE: verificar que el correlativo tenga 8 dígitos
@@ -663,7 +663,7 @@ class GreenterService
         
         // Validación final antes de usar: asegurar que tiene exactamente 8 dígitos
         if (strlen($correlativo) !== 8) {
-            throw new Exception("El correlativo debe tener exactamente 8 dígitos. Valor actual: '{$correlativo}' (longitud: " . strlen($correlativo) . ")");
+            throw new Exception(__('facturas.correlative_exact_8_digits', ['value' => $correlativo, 'len' => strlen($correlativo)]));
         }
 
         // Cliente - Para BOLETAS, se puede usar DNI (no se fuerza RUC)
@@ -719,7 +719,7 @@ class GreenterService
             if ($this->modoPruebas) {
                 $codigoLocal = '0000';
             } else {
-                throw new Exception('El código de local debe tener exactamente 4 caracteres alfanuméricos.');
+                throw new Exception(__('facturas.local_code_exact_4'));
             }
         }
         
@@ -729,7 +729,7 @@ class GreenterService
             if ($this->modoPruebas) {
                 $direccion = 'CALLE PRUEBA 123';
             } else {
-                throw new Exception('La dirección de la empresa es obligatoria.');
+                throw new Exception(__('facturas.company_address_required'));
             }
         }
         
@@ -737,7 +737,7 @@ class GreenterService
             if ($this->modoPruebas) {
                 $direccion = 'CALLE PRUEBA 123';
             } else {
-                throw new Exception('La dirección debe tener al menos 5 caracteres.');
+                throw new Exception(__('facturas.address_min_5_chars'));
             }
         }
         
@@ -746,7 +746,7 @@ class GreenterService
         $direccion = trim($direccion);
         
         if (empty($direccion)) {
-            $direccion = $this->modoPruebas ? 'CALLE PRUEBA 123' : throw new Exception('La dirección no puede estar vacía.');
+            $direccion = $this->modoPruebas ? 'CALLE PRUEBA 123' : throw new Exception(__('facturas.address_cannot_be_empty'));
         }
         
         $address = (new Address())
@@ -765,7 +765,7 @@ class GreenterService
         }
         
         if (empty($rucEmpresa)) {
-            throw new Exception('El RUC de la empresa no está configurado.');
+            throw new Exception(__('facturas.company_ruc_not_configured'));
         }
         
         $company = (new Company())
@@ -833,7 +833,7 @@ class GreenterService
                 'longitud' => strlen($correlativo),
                 'serie' => $serie,
             ]);
-            throw new Exception("El correlativo debe tener exactamente 8 dígitos antes de enviar a SUNAT. Valor: '{$correlativo}' (longitud: " . strlen($correlativo) . ")");
+            throw new Exception(__('facturas.correlative_exact_8_before_sunat', ['value' => $correlativo, 'len' => strlen($correlativo)]));
         }
         
         // Log final antes de enviar a Greenter
@@ -914,11 +914,11 @@ class GreenterService
         
         // Validar formato final
         if (strlen($serie) !== 4) {
-            throw new Exception("La serie debe tener exactamente 4 caracteres. Valor: '{$serie}'");
+            throw new Exception(__('facturas.series_exact_4', ['value' => $serie]));
         }
         
         if (strlen($correlativo) > 8) {
-            throw new Exception("El correlativo no puede tener más de 8 dígitos. Valor: '{$correlativo}'");
+            throw new Exception(__('facturas.correlative_max_8_digits', ['value' => $correlativo]));
         }
 
         // Cliente
@@ -983,7 +983,7 @@ class GreenterService
             if ($this->modoPruebas) {
                 $codigoLocal = '0000'; // Código por defecto para pruebas
             } else {
-                throw new Exception('El código de local debe tener exactamente 4 caracteres alfanuméricos. Valor actual: ' . Configuracion::obtener('greenter_codigo_local', ''));
+                throw new Exception(__('facturas.local_code_exact_4_value', ['value' => Configuracion::obtener('greenter_codigo_local', '')]));
             }
         }
         
@@ -1001,7 +1001,7 @@ class GreenterService
                 ]);
             } else {
                 // En producción, es obligatorio tener dirección
-                throw new Exception('La dirección de la empresa es obligatoria para facturación electrónica. Configúrala en Configuración > Empresa > Dirección');
+                throw new Exception(__('facturas.company_address_required_config'));
             }
         }
         
@@ -1014,7 +1014,7 @@ class GreenterService
                     'direccion_original' => $direccion,
                 ]);
             } else {
-                throw new Exception('La dirección debe tener al menos 5 caracteres. Valor actual: "' . $direccion . '"');
+                throw new Exception(__('facturas.address_min_5_chars_value', ['value' => $direccion]));
             }
         }
         
@@ -1029,7 +1029,7 @@ class GreenterService
             if ($this->modoPruebas) {
                 $direccion = 'CALLE PRUEBA 123';
             } else {
-                throw new Exception('La dirección no puede estar vacía después de la validación');
+                throw new Exception(__('facturas.address_cannot_be_empty'));
             }
         }
         
@@ -1060,7 +1060,7 @@ class GreenterService
         }
         
         if (empty($rucEmpresa)) {
-            throw new Exception('El RUC de la empresa no está configurado. Configúralo en Configuración > Facturación Electrónica');
+            throw new Exception(__('facturas.company_ruc_not_configured_config'));
         }
         
         $company = (new Company())

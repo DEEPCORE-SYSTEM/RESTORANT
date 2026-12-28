@@ -405,7 +405,7 @@
                         clienteSelect.val(null);
 
                         if (window.showToast) {
-                            window.showToast('El cliente seleccionado no es válido para este tipo de documento',
+                            window.showToast(@json(__('caja.selected_client_invalid_for_doc')),
                                 'warning');
                         }
 
@@ -566,16 +566,16 @@
                                     $('#modal_nombre_persona').val(nombreCompleto);
                                 }
                             }
-                            mostrarAlertaModal('Datos consultados correctamente', 'success');
+                            mostrarAlertaModal(@json(__('clientes.data_queried_successfully')), 'success');
                         } else {
                             mostrarAlertaModal(
-                                'No se encontraron datos para el documento ingresado',
+                                @json(__('clientes.no_data_found_for_document')),
                                 'warning');
                         }
                     },
                     error: function(xhr) {
                         const mensaje = xhr.responseJSON?.message ||
-                            'Error al consultar el documento';
+                            @json(__('clientes.error_querying_document'));
                         mostrarAlertaModal(mensaje, 'danger');
                     },
                     complete: function() {
@@ -632,14 +632,14 @@
 
                 // Validar tipo de documento
                 if (!tipoDoc || tipoDoc === '') {
-                    mostrarAlertaModal('Por favor seleccione un tipo de documento', 'danger');
+                    mostrarAlertaModal(@json(__('clientes.please_select_document_type')), 'danger');
                     $('#modal_tipo_documento').focus();
                     return;
                 }
 
                 // Validar número de documento
                 if (!numeroDoc) {
-                    mostrarAlertaModal('El número de documento es requerido', 'danger');
+                    mostrarAlertaModal(@json(__('clientes.document_number_required')), 'danger');
                     $('#modal_numero_documento').focus();
                     return;
                 }
@@ -649,12 +649,12 @@
                 if (tipoDoc === 'ruc') {
                     const razonSocial = $('#modal_razon_social').val().trim();
                     if (!razonSocial) {
-                        error = 'La razón social es requerida para RUC';
+                        error = @json(__('clientes.business_name_required_ruc'));
                     }
                 } else {
                     const nombre = $('#modal_nombre_persona').val().trim();
                     if (!nombre) {
-                        error = 'El nombre completo es requerido';
+                        error = @json(__('clientes.full_name_required'));
                     }
                 }
 
@@ -736,12 +736,12 @@
                             // Mostrar mensaje de éxito
                             if (window.showToast) {
                                 window.showToast(
-                                    'Cliente agregado y seleccionado correctamente',
+                                    @json(__('clientes.added_and_selected')),
                                     'success');
                             }
                         } else {
                             mostrarAlertaModal(response.message ||
-                                'Error al crear el cliente',
+                                @json(__('clientes.error_creating_client')),
                                 'danger');
                             $btn.prop('disabled', false);
                             $icon.removeClass('fa-spinner fa-spin').addClass('fa-save');
@@ -780,18 +780,18 @@
                             }
 
                             const errors = xhr.responseJSON?.errors || {};
-                            let mensaje = 'Por favor corrige los siguientes errores:<ul>';
+                            let mensaje = @json(__('clientes.fix_following_errors')) + '<ul>';
                             $.each(errors, function(key, value) {
                                 const errorMsg = Array.isArray(value) ? value[0] :
                                     value;
                                 // Traducir nombres de campos
                                 const campoNombre = {
-                                    'tipo_documento': 'Tipo de documento',
-                                    'numero_documento': 'Número de documento',
-                                    'nombre': 'Nombre',
-                                    'razon_social': 'Razón social',
-                                    'email': 'Email',
-                                    'telefono': 'Teléfono'
+                                    'tipo_documento': @json(__('clientes.document_type')),
+                                    'numero_documento': @json(__('clientes.document_number')),
+                                    'nombre': @json(__('common.name')),
+                                    'razon_social': @json(__('clientes.business_name')),
+                                    'email': @json(__('clientes.email')),
+                                    'telefono': @json(__('clientes.phone'))
                                 } [key] || key;
                                 mensaje += '<li><strong>' + campoNombre +
                                     ':</strong> ' + errorMsg + '</li>';
@@ -800,7 +800,7 @@
                             mostrarAlertaModal(mensaje, 'danger');
                         } else {
                             const mensaje = xhr.responseJSON?.message ||
-                                'Error al guardar el cliente. Por favor, intenta nuevamente.';
+                                @json(__('clientes.error_saving_client'));
                             mostrarAlertaModal(mensaje, 'danger');
                         }
                     }
@@ -1362,7 +1362,7 @@
                         if (tipoDocumento === 'boleta' && numDoc.length !== 8) {
                             if (window.showToast) {
                                 window.showToast(
-                                    'Para boleta solo se aceptan clientes con DNI (8 dígitos)',
+                                    @json(__('caja.receipt_only_dni')),
                                     'error');
                             }
                             actualizandoValidacion = true;
@@ -1373,7 +1373,7 @@
                         } else if (tipoDocumento === 'factura' && numDoc.length !== 11) {
                             if (window.showToast) {
                                 window.showToast(
-                                    'Para factura solo se aceptan clientes con RUC (11 dígitos)',
+                                    @json(__('caja.invoice_only_ruc')),
                                     'error');
                             }
                             actualizandoValidacion = true;
@@ -2608,7 +2608,7 @@
                                     </div>
                                     <small class="form-text text-muted mt-2">
                                         <i class="fas fa-info-circle mr-1"></i>
-                                        Selecciona al menos un producto para esta cuenta. Los productos ya seleccionados en otras cuentas no aparecerán aquí.
+                                        @lang('caja.select_at_least_one_product_help')
                                     </small>
                                 </div>
                                 <div class="row">

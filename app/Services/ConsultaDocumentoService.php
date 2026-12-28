@@ -14,7 +14,7 @@ class ConsultaDocumentoService
             $ruc = preg_replace('/[^0-9]/', '', $ruc);
 
             if (strlen($ruc) !== 11) {
-                throw new Exception('El RUC debe tener 11 dígitos');
+                throw new Exception(__('clientes.ruc_must_be_11_digits'));
             }
 
             $apiUrl = config('services.sunat.api_url', 'https://api.apis.net.pe/v1/');
@@ -165,7 +165,7 @@ class ConsultaDocumentoService
             $dni = preg_replace('/[^0-9]/', '', $dni);
 
             if (strlen($dni) !== 8) {
-                throw new Exception('El DNI debe tener 8 dígitos');
+                throw new Exception(__('clientes.dni_must_be_8_digits'));
             }
 
             $apiUrl = config('services.sunat.api_url', 'https://api.apis.net.pe/v1/');

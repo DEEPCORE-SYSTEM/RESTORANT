@@ -64,6 +64,14 @@ return [
     'products' => 'Products',
     'amount' => 'Amount',
     'observations' => 'Observations',
+    'add_product' => 'Add Product',
+    'document_number' => 'Document Number',
+    'must_include_one_product' => 'You must include at least one product',
+    'payment_exceeds_balance' => 'The payment amount exceeds the remaining purchase balance.',
+    'payment_must_be_positive' => 'The payment amount must be greater than 0.',
+    'product' => 'Product',
+    'product_id_required' => 'Product is required',
+    'product_no_stock_control' => 'Cannot create purchases for product \':name\' because it does not require stock control. Only stock-tracked products can be purchased.',
+    'quantity_must_be_positive' => 'Quantity must be greater than 0',
+    'unit_price_non_negative' => 'Unit price must be greater than or equal to 0',
 ];
-
-

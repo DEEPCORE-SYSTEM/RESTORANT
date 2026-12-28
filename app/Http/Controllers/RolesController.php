@@ -48,12 +48,12 @@ class RolesController extends Controller
         ]);
 
         if (!Auth::user()->isAdministrador() && strtolower($request->name) === 'administrador') {
-            abort(403, 'No tienes permisos para crear este rol.');
+            abort(403, __('roles.no_permission_create'));
         }
 
         $permissionIds = $request->input('permissions', []);
         if (!$this->puedeAsignarPermisos($permissionIds)) {
-            abort(403, 'No puedes asignar permisos que no posees.');
+            abort(403, __('roles.cannot_assign_unowned_permissions'));
         }
 
         $rol = Role::create([
@@ -79,7 +79,7 @@ class RolesController extends Controller
     public function edit(Role $role)
     {
         if (!$this->puedeGestionarRol($role)) {
-            abort(403, 'No tienes permisos para editar este rol.');
+            abort(403, __('roles.no_permission_edit'));
         }
 
         $permisos = $this->obtenerPermisosAsignables();
@@ -94,7 +94,7 @@ class RolesController extends Controller
     public function update(Request $request, Role $role)
     {
         if (!$this->puedeGestionarRol($role)) {
-            abort(403, 'No tienes permisos para modificar este rol.');
+            abort(403, __('roles.no_permission_modify'));
         }
 
         $request->validate([
@@ -104,16 +104,16 @@ class RolesController extends Controller
         ]);
 
         if (strtolower($role->name) === 'administrador' && strtolower($request->name) !== 'administrador') {
-            return back()->withErrors(['name' => 'No se puede renombrar el rol administrador.']);
+            return back()->withErrors(['name' => __('roles.cannot_rename_admin')]);
         }
 
         if (!Auth::user()->isAdministrador() && strtolower($request->name) === 'administrador') {
-            abort(403, 'No tienes permisos para usar este nombre de rol.');
+            abort(403, __('roles.no_permission_role_name'));
         }
 
         $permissionIds = $request->input('permissions', []);
         if (!$this->puedeAsignarPermisos($permissionIds)) {
-            abort(403, 'No puedes asignar permisos que no posees.');
+            abort(403, __('roles.cannot_assign_unowned_permissions'));
         }
 
         $role->update([
@@ -140,11 +140,11 @@ class RolesController extends Controller
     public function destroy(Role $role)
     {
         if (strtolower($role->name) === 'administrador') {
-            return back()->withErrors(['error' => 'No se puede eliminar el rol administrador.']);
+            return back()->withErrors(['error' => __('roles.cannot_delete_admin')]);
         }
 
         if (!$this->puedeGestionarRol($role)) {
-            abort(403, 'No tienes permisos para eliminar este rol.');
+            abort(403, __('roles.no_permission_delete'));
         }
 
         $usersWithRole = \App\Models\User::role($role->name)->count();

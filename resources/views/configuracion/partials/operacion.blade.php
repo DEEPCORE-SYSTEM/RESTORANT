@@ -10,8 +10,7 @@
                         id="cocina_habilitada" name="configuraciones[cocina_habilitada]"
                         value="true"
                         {{ \App\Models\Configuracion::obtener('cocina_habilitada', true) ? 'checked' : '' }}>
-                    <label class="custom-control-label" for="cocina_habilitada">Habilitar
-                        módulo de cocina</label>
+                    <label class="custom-control-label" for="cocina_habilitada">@lang('configuracion.cocina_habilitada')</label>
                 </div>
             </div>
         </div>
@@ -23,8 +22,7 @@
                     <input type="checkbox" class="custom-control-input" id="barra_habilitada"
                         name="configuraciones[barra_habilitada]" value="true"
                         {{ \App\Models\Configuracion::obtener('barra_habilitada', true) ? 'checked' : '' }}>
-                    <label class="custom-control-label" for="barra_habilitada">Habilitar
-                        módulo de barra</label>
+                    <label class="custom-control-label" for="barra_habilitada">@lang('configuracion.barra_habilitada')</label>
                 </div>
             </div>
         </div>

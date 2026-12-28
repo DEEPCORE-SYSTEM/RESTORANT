@@ -162,7 +162,7 @@
                                         <td>
                                             @if ($producto->imagen)
                                                 <img src="{{ str_starts_with($producto->imagen, 'data:') ? $producto->imagen : asset($producto->imagen) }}"
-                                                    class="product-thumb" loading="lazy" fetchpriority="low"
+                                                    class="product-thumb" loading="{{ $loop->iteration <= 8 ? 'eager' : 'lazy' }}"
                                                     onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'60\' height=\'60\'%3E%3Crect fill=\'%23ddd\' width=\'60\' height=\'60\'/%3E%3Ctext fill=\'%23999\' font-family=\'sans-serif\' font-size=\'10\' dy=\'10.5\' font-weight=\'bold\' x=\'50%25\' y=\'50%25\' text-anchor=\'middle\'%3ENo img%3C/text%3E%3C/svg%3E';">
                                             @else
                                                 <div class="product-thumb-empty">

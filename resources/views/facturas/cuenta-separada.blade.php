@@ -418,7 +418,7 @@
                                 {{ $direccion }}
                             @endif
                             @if ($telefono)
-                                <br>Teléfono: {{ $telefono }}
+                                <br>@lang('common.phone'): {{ $telefono }}
                             @endif
                         </div>
                     </div>

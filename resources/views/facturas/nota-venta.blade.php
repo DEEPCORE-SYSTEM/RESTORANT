@@ -37,12 +37,12 @@
 @endphp
 
 <!DOCTYPE html>
-<html lang="es">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Imprimir {{ $serieCorr }}</title>
+        <title>@lang('common.print') {{ $serieCorr }}</title>
         <style>
             /* --- RESET CSS --- */
             * {
@@ -413,7 +413,7 @@
 
                                         <div style="font-size: 9pt; margin-top: 2px;">{{ $empresaDir }}</div>
                                         @if ($empresaTel)
-                                            <div style="font-size: 9pt;">Teléfono: {{ $empresaTel }}</div>
+                                            <div style="font-size: 9pt;">@lang('common.phone'): {{ $empresaTel }}</div>
                                         @endif
                                     </div>
                                 </div>
@@ -421,7 +421,7 @@
                             <div class="document-title-box">
                                 <div class="document-title">
                                     <div class="bold" style="font-size: 16pt;">RUC: {{ $empresaRuc }}</div>
-                                    {{ $tipoDocumentoNombre ?? 'NOTA DE VENTA' }}<br>
+                                    {{ $tipoDocumentoNombre ?? __('facturas.sales_note_upper') }}<br>
                                     <span style="font-size: 14pt; letter-spacing: 1px;">{{ $serieCorr }}</span>
                                 </div>
                             </div>
@@ -435,17 +435,17 @@
                         style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 20px; margin-top: 15px;">
                         {{-- CLIENTE (Izquierda) --}}
                         <div>
-                            <div style="font-weight: bold; font-size: 11pt; margin-bottom: 8px;">CLIENTE</div>
+                            <div style="font-weight: bold; font-size: 11pt; margin-bottom: 8px;">@lang('facturas.client_upper')</div>
                             <div style="margin-bottom: 4px;">
                                 <strong>{{ isset($clienteTipoDoc) && $clienteTipoDoc == '1' ? 'DNI' : 'RUC' }}:</strong>
                                 {{ $cliDoc }}
                             </div>
                             <div style="margin-bottom: 4px;">
-                                <strong>Razón Social:</strong> {{ $cliNombre }}
+                                <strong>@lang('clientes.business_name'):</strong> {{ $cliNombre }}
                             </div>
                             @if ($cliDir)
                                 <div style="margin-bottom: 4px;">
-                                    <strong>Dirección:</strong> {{ $cliDir }}
+                                    <strong>@lang('common.address'):</strong> {{ $cliDir }}
                                 </div>
                             @endif
                         </div>
@@ -453,20 +453,20 @@
                         {{-- DETALLES DE FACTURA (Derecha) --}}
                         <div>
                             <div style="margin-bottom: 4px;">
-                                <strong>FECHA EMISIÓN:</strong> {{ $fecha }}
+                                <strong>@lang('facturas.issue_date_upper'):</strong> {{ $fecha }}
                             </div>
                             <div style="margin-bottom: 4px;">
-                                <strong>MONEDA:</strong> SOLES
+                                <strong>@lang('facturas.currency_upper'):</strong> @lang('facturas.soles_upper')
                             </div>
                             <div style="margin-bottom: 4px;">
-                                <strong>FORMA DE PAGO:</strong> CONTADO
+                                <strong>@lang('facturas.payment_form_upper'):</strong> @lang('facturas.cash_payment_upper')
                             </div>
                             <div style="margin-bottom: 4px;">
-                                <strong>FECHA VENC.:</strong> -
+                                <strong>@lang('facturas.due_date_upper'):</strong> -
                             </div>
                             @if (isset($pedido->mesa))
                                 <div style="margin-bottom: 4px;">
-                                    <strong>Mesa:</strong> {{ $pedido->mesa->numero ?? '??' }}
+                                    <strong>@lang('common.table'):</strong> {{ $pedido->mesa->numero ?? '??' }}
                                 </div>
                             @endif
                         </div>
@@ -487,7 +487,7 @@
                         <div class="bold">RUC: {{ $empresaRuc }}</div>
                         <div style="font-size: 0.9em;">{{ $empresaDir }}</div>
                         @if ($empresaTel)
-                            <div>Telf: {{ $empresaTel }}</div>
+                            <div>@lang('facturas.tel_short'): {{ $empresaTel }}</div>
                         @endif
                     </div>
 
@@ -495,22 +495,22 @@
 
                     {{-- 2. DATOS DEL DOCUMENTO --}}
                     <div>
-                        <div class="text-center bold">{{ $tipoDocumentoNombre ?? 'NOTA DE VENTA' }}</div>
+                        <div class="text-center bold">{{ $tipoDocumentoNombre ?? __('facturas.sales_note_upper') }}</div>
                         <div class="text-center bold" style="font-size: 1.1em;">{{ $serieCorr }}</div>
 
                         <div style="margin-top: 4px;">
-                            <span class="bold">Fecha:</span> {{ $fecha }}<br>
-                            <span class="bold">Cliente:</span>
+                            <span class="bold">@lang('common.date'):</span> {{ $fecha }}<br>
+                            <span class="bold">@lang('common.client'):</span>
                             {{ \Illuminate\Support\Str::limit($cliNombre, 40) }}<br>
                             <span class="bold">RUC/DNI:</span> {{ $cliDoc }}
                             @if ($cliDir)
-                                <br><span class="bold">Dir:</span> {{ \Illuminate\Support\Str::limit($cliDir, 40) }}
+                                <br><span class="bold">@lang('facturas.dir_short'):</span> {{ \Illuminate\Support\Str::limit($cliDir, 40) }}
                             @endif
                         </div>
 
                         @if (isset($pedido->mesa))
                             <div class="text-center bold" style="margin-top: 3px; border: 1px solid #000;">
-                                MESA: {{ $pedido->mesa->numero ?? '??' }}
+                                @lang('facturas.table_upper'): {{ $pedido->mesa->numero ?? '??' }}
                             </div>
                         @endif
                     </div>
@@ -529,19 +529,19 @@
                     <thead>
                         <tr>
                             @if ($esA4)
-                                <th style="width: 5%; text-align: center;">CANT.</th>
-                                <th style="width: 5%; text-align: center;">UNIDAD</th>
-                                <th style="width: 6%; text-align: center;">CÓDIGO</th>
-                                <th style="width: 30%;">DESCRIPCIÓN</th>
-                                <th style="width: 12%; text-align: right;">V. UNIT.</th>
-                                <th style="width: 12%; text-align: right;">P. UNIT.</th>
+                                <th style="width: 5%; text-align: center;">@lang('facturas.col_qty_dot')</th>
+                                <th style="width: 5%; text-align: center;">@lang('facturas.col_unit')</th>
+                                <th style="width: 6%; text-align: center;">@lang('facturas.col_code')</th>
+                                <th style="width: 30%;">@lang('facturas.col_description')</th>
+                                <th style="width: 12%; text-align: right;">@lang('facturas.col_unit_val')</th>
+                                <th style="width: 12%; text-align: right;">@lang('facturas.col_unit_price')</th>
                                 <th style="width: 10%; text-align: right;">IGV</th>
-                                <th style="width: 10%; text-align: right;">TOTAL</th>
+                                <th style="width: 10%; text-align: right;">@lang('facturas.col_total')</th>
                             @else
-                                <th class="col-cant">CANT</th>
-                                <th class="col-desc">DESCRIPCIÓN</th>
-                                <th class="col-unit hide-on-58">P.UNIT</th>
-                                <th class="col-total">TOTAL</th>
+                                <th class="col-cant">@lang('facturas.col_qty')</th>
+                                <th class="col-desc">@lang('facturas.col_description')</th>
+                                <th class="col-unit hide-on-58">@lang('facturas.col_unit_price_short')</th>
+                                <th class="col-total">@lang('facturas.col_total')</th>
                             @endif
                         </tr>
                     </thead>
@@ -640,19 +640,19 @@
                     <div
                         style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin-top: 15px;">
                         <div style="display: flex; gap: 20px; font-size: 10pt;">
-                            <span>Sub Total Ventas:</span>
+                            <span>@lang('facturas.subtotal_sales'):</span>
                             <span>S/ {{ number_format($subTotalVentas, 2) }}</span>
                         </div>
                         <div style="display: flex; gap: 20px; font-size: 10pt;">
-                            <span>SON:</span>
-                            <span>{{ strtoupper($montoEnLetras ?? '') }} SOLES</span>
+                            <span>@lang('facturas.amount_in_words_prefix'):</span>
+                            <span>{{ strtoupper($montoEnLetras ?? '') }} @lang('facturas.soles_upper')</span>
                         </div>
                         <div style="display: flex; gap: 20px; font-size: 10pt;">
-                            <span>Descuentos:</span>
+                            <span>@lang('facturas.discounts'):</span>
                             <span>S/ {{ number_format($descuentos, 2) }}</span>
                         </div>
                         <div style="display: flex; gap: 20px; font-size: 10pt;">
-                            <span>Valor Venta:</span>
+                            <span>@lang('facturas.sale_value'):</span>
                             <span>S/ {{ number_format($valorVenta, 2) }}</span>
                         </div>
                         <div style="display: flex; gap: 20px; font-size: 10pt;">
@@ -661,28 +661,28 @@
                         </div>
                         <div
                             style="display: flex; gap: 20px; font-size: 11pt; font-weight: bold; margin-top: 8px; padding-top: 8px; border-top: 1px solid #333;">
-                            <span>Importe Total:</span>
+                            <span>@lang('facturas.total_amount'):</span>
                             <span>S/ {{ number_format($importeTotal, 2) }}</span>
                         </div>
                     </div>
                 @else
                     <div class="row-total">
-                        <span class="label-total">Sub Total Ventas:</span>
+                        <span class="label-total">@lang('facturas.subtotal_sales'):</span>
                         <span>S/ {{ number_format($subTotalVentas, 2) }}</span>
                     </div>
 
                     <div class="row-total">
-                        <span class="label-total">SON:</span>
-                        <span>{{ strtoupper($montoEnLetras ?? '') }} SOLES</span>
+                        <span class="label-total">@lang('facturas.amount_in_words_prefix'):</span>
+                        <span>{{ strtoupper($montoEnLetras ?? '') }} @lang('facturas.soles_upper')</span>
                     </div>
 
                     <div class="row-total">
-                        <span class="label-total">Descuentos:</span>
+                        <span class="label-total">@lang('facturas.discounts'):</span>
                         <span>S/ {{ number_format($descuentos, 2) }}</span>
                     </div>
 
                     <div class="row-total">
-                        <span class="label-total">Valor Venta:</span>
+                        <span class="label-total">@lang('facturas.sale_value'):</span>
                         <span>S/ {{ number_format($valorVenta, 2) }}</span>
                     </div>
 
@@ -694,7 +694,7 @@
                     <div class="divider"></div>
 
                     <div class="row-total" style="font-size: 1.2em;">
-                        <span class="label-total">Importe Total:</span>
+                        <span class="label-total">@lang('facturas.total_amount'):</span>
                         <span class="bold">S/ {{ number_format($importeTotal, 2) }}</span>
                     </div>
                 @endif
@@ -711,31 +711,31 @@
                 <div class="qr-section">
                     <div
                         style="text-align: center; font-size: 9pt; font-weight: bold; margin-top: 15px; padding-top: 10px; border-top: 2px solid #333; color: #d32f2f;">
-                        <strong>NOTA DE VENTA - COMPROBANTE DE PAGO</strong><br>
+                        <strong>@lang('facturas.sales_note_payment_receipt')</strong><br>
                         <span style="font-size: 8pt; font-style: italic; color: #666;">
-                            Este documento es solo para control interno<br>
-                            No tiene validez tributaria ni se envía a SUNAT
+                            @lang('facturas.internal_control_only')<br>
+                            @lang('facturas.no_tax_validity_sunat')
                         </span>
                     </div>
 
                     <div style="text-align: center; margin-top: 15px; padding-top: 10px; border-top: 1px solid #ccc;">
-                        <div class="bold" style="font-size: 11pt;">¡GRACIAS POR SU PREFERENCIA!</div>
+                        <div class="bold" style="font-size: 11pt;">@lang('facturas.thank_you')</div>
                         <div style="font-size: 8pt; color: #666; margin-top: 5px;">
-                            Fecha de impresión: {{ date('d/m/Y H:i:s') }}
+                            @lang('facturas.print_date'): {{ date('d/m/Y H:i:s') }}
                         </div>
                     </div>
                 </div>
             @else
                 <div class="text-center">
                     <div style="font-size: 0.85em; font-weight: bold; color: #d32f2f; margin-bottom: 5px;">
-                        NOTA DE VENTA - COMPROBANTE DE PAGO
+                        @lang('facturas.sales_note_payment_receipt')
                     </div>
                     <div style="font-size: 0.75em; font-style: italic; color: #666; margin-bottom: 5px;">
-                        Solo para control interno<br>
-                        No tiene validez tributaria
+                        @lang('facturas.internal_control_short')<br>
+                        @lang('facturas.no_tax_validity_short')
                     </div>
 
-                    <div class="bold" style="margin-top: 5px;">¡GRACIAS POR SU PREFERENCIA!</div>
+                    <div class="bold" style="margin-top: 5px;">@lang('facturas.thank_you')</div>
                     <div style="font-size: 0.8em;">Software: bytahex.com</div>
                 </div>
             @endif

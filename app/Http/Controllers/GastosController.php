@@ -132,7 +132,7 @@ class GastosController extends Controller
                     'tipo' => NotificacionCaja::TIPO_GASTO_ACTUALIZADO,
                     'turno_caja_id' => $turnoId,
                     'emisor_id' => $emisorId,
-                    'titulo' => 'Gasto registrado',
+                    'titulo' => __('gastos.notif_created_title'),
                     'mensaje' => sprintf('%s · S/. %s', $desc, number_format($monto, 2)),
                     'mostrar_alerta' => false,
                     'payload' => ['accion' => 'gasto_creado', 'gasto_id' => $gastoId, 'monto' => $monto],
@@ -158,7 +158,7 @@ class GastosController extends Controller
     public function show(Request $request, Gasto $gasto)
     {
         if (!$this->puedeVerGasto($gasto)) {
-            abort(403, 'No tienes permisos para ver este gasto.');
+            abort(403, __('gastos.no_permission_view'));
         }
 
         $gasto->load(['turnoCaja', 'usuario']);
@@ -244,7 +244,7 @@ class GastosController extends Controller
                     'tipo' => NotificacionCaja::TIPO_GASTO_ACTUALIZADO,
                     'turno_caja_id' => $turnoId,
                     'emisor_id' => $emisorId,
-                    'titulo' => 'Gasto actualizado',
+                    'titulo' => __('gastos.notif_updated_title'),
                     'mensaje' => sprintf('%s · S/. %s', $desc, number_format($monto, 2)),
                     'mostrar_alerta' => false,
                     'payload' => ['accion' => 'gasto_actualizado', 'gasto_id' => $gastoId, 'monto' => $monto],
@@ -322,8 +322,8 @@ class GastosController extends Controller
                     'tipo' => NotificacionCaja::TIPO_GASTO_ACTUALIZADO,
                     'turno_caja_id' => $turnoId,
                     'emisor_id' => $emisorId,
-                    'titulo' => 'Gasto eliminado',
-                    'mensaje' => "Gasto eliminado: {$desc}",
+                    'titulo' => __('gastos.notif_deleted_title'),
+                    'mensaje' => __('gastos.notif_deleted_msg', ['desc' => $desc]),
                     'mostrar_alerta' => false,
                     'payload' => ['accion' => 'gasto_eliminado', 'gasto_id' => $gastoId],
                 ]
@@ -353,7 +353,7 @@ class GastosController extends Controller
     {
         $turnoCaja = $this->validarTurnoCajaAbierto();
         if (!$turnoCaja) {
-            return response()->json(['success' => false, 'error' => 'No hay una caja abierta.'], 400);
+            return response()->json(['success' => false, 'error' => __('gastos.no_open_cash_shift')], 400);
         }
 
         $gastos = Gasto::where('turno_caja_id', $turnoCaja->id)

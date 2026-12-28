@@ -4,7 +4,7 @@
         <div class="card-header bg-success">
             <h3 class="card-title text-white">
                 <i class="fas fa-cash-register mr-2"></i>
-                Registrar Pago
+                @lang('caja.register_payment')
             </h3>
         </div>
         <div class="card-body">
@@ -13,7 +13,7 @@
 
                 <div class="col-md-6 col-12 ml-auto text-md-right mb-2">
                     <label class="font-weight">
-                        <i class="fas fa-users mr-1"></i> Tipo de Cuenta
+                        <i class="fas fa-users mr-1"></i> @lang('caja.account_type')
                     </label>
                     <select class="form-control text-left" id="tipoCuenta">
                         <option value="unica" selected>@lang('common.single_account')</option>
@@ -24,7 +24,7 @@
                 <div class="form-group">
                     <label class="font-weight-bold">
                         <i class="fas fa-file-invoice mr-1"></i>
-                        Tipo de Documento <span class="text-danger">*</span>
+                        @lang('caja.document_type') <span class="text-danger">*</span>
                     </label>
                     <div class="btn-group btn-group-toggle d-flex" data-toggle="buttons">
                         <label
@@ -43,7 +43,7 @@
                             class="btn btn-outline-primary flex-fill {{ $pedido->tipo_documento === 'nota_venta' ? 'active' : '' }}">
                             <input type="radio" name="tipo_documento" value="nota_venta" autocomplete="off"
                                 {{ $pedido->tipo_documento === 'nota_venta' ? 'checked' : '' }} id="tipo_nota_venta">
-                            <i class="fas fa-receipt mr-1"></i> Nota de Venta
+                            <i class="fas fa-receipt mr-1"></i> @lang('caja.sales_note')
                         </label>
                     </div>
                 </div>
@@ -72,7 +72,7 @@
                     </div>
                     <div id="cliente_aviso" class="alert alert-warning mt-2 py-2" style="display: none;">
                         <i class="fas fa-exclamation-triangle mr-1"></i>
-                        Se recomienda seleccionar un cliente para facturas
+                        @lang('caja.recommend_client_for_invoice')
                     </div>
                 </div>
 
@@ -82,7 +82,7 @@
                     <div class="form-group">
                         <label class="font-weight-bold">
                             <i class="fas fa-money-bill-wave mr-1"></i>
-                            Métodos de Pago
+                            @lang('caja.payment_methods')
                         </label>
                         <div id="listaPagos" class="mb-2">
                         </div>
@@ -134,7 +134,7 @@
                     <div class="card-header bg-info">
                         <h5 class="card-title text-white mb-0">
                             <i class="fas fa-calculator mr-2"></i>
-                            Resumen de Pagos
+                            @lang('caja.payment_summary')
                         </h5>
                     </div>
                     <div class="card-body">
@@ -166,7 +166,7 @@
                 <div class="form-group mt-3">
                     <button type="submit" class="btn btn-success btn-lg btn-block btn-flat" id="btnPagar">
                         <i class="fas fa-check-circle mr-2"></i>
-                        Registrar Pagos
+                        @lang('caja.register_payments')
                     </button>
                 </div>
             </form>
@@ -251,7 +251,7 @@
                     <div class="card-header bg-info">
                         <h3 class="card-title text-white">
                             <i class="fas fa-money-check-alt mr-2"></i>
-                            Pagos Realizados
+                            @lang('caja.payments_made')
                             <span
                                 class="badge badge-light ml-2">{{ $pedido->total_pagos ?? ($pedido->pagos_count ?? $pedido->pagos->count()) }}</span>
                         </h3>

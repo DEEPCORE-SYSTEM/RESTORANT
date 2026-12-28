@@ -30,7 +30,7 @@ class DashboardController extends Controller
             \Illuminate\Support\Facades\Log::error('Error cargando datos del dashboard', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
-                'error' => 'No se pudieron cargar los datos del panel.'
+                'error' => __('dashboard.load_error')
             ], 500);
         }
     }

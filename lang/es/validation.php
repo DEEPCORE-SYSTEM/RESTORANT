@@ -26,4 +26,10 @@ return [
         'password' => 'contraseña',
         'logo_archivo' => 'logo',
     ],
+    'current_password_incorrect' => 'La contraseña actual no es correcta.',
+    'current_password_required' => 'Debes ingresar tu contraseña actual para cambiar el correo o la contraseña.',
+    'email_valid_address' => 'El email debe ser una dirección de correo válida.',
+    'image_max_dimensions' => 'La imagen no debe exceder 2000x2000 píxeles.',
+    'name_letters_spaces' => 'El nombre solo puede contener letras y espacios.',
+    'password_complexity' => 'La contraseña debe contener al menos una mayúscula, una minúscula y un número.',
 ];

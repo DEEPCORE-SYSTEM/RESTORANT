@@ -20,5 +20,12 @@ return [
     'role' => 'Rol',
     'photo' => 'Foto',
     'password' => 'Contraseña',
+    'cannot_delete_self' => 'No puedes eliminar tu propio usuario',
+    'create_error' => 'Ocurrió un error al crear el usuario.',
+    'delete_error' => 'Ocurrió un error al eliminar el usuario.',
+    'no_permission_assign_role' => 'No tienes permisos para asignar este rol.',
+    'no_permission_delete' => 'No tienes permisos para eliminar este usuario.',
+    'no_permission_edit' => 'No tienes permisos para editar este usuario.',
+    'no_permission_modify' => 'No tienes permisos para modificar este usuario.',
+    'update_error' => 'Ocurrió un error al actualizar el usuario.',
 ];
-

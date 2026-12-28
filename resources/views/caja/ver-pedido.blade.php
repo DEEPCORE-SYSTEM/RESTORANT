@@ -52,7 +52,7 @@
                         @if ($pedido->tipo_documento)
                             <tr>
                                 <th>@lang('caja.document_type')</th>
-                                <td>{{ ucfirst($pedido->tipo_documento) }}</td>
+                                <td>{{ __('caja.doc_type_' . $pedido->tipo_documento) !== 'caja.doc_type_' . $pedido->tipo_documento ? __('caja.doc_type_' . $pedido->tipo_documento) : ucfirst($pedido->tipo_documento) }}</td>
                             </tr>
                         @endif
                     </table>
@@ -195,7 +195,7 @@
                                         <td>{{ $pago->created_at->format('d/m/Y H:i:s') }}</td>
                                         <td>
                                             <span class="badge badge-primary">
-                                                {{ ucfirst(str_replace('_', ' ', $pago->metodo_pago)) }}
+                                                {{ __('caja.payment_method_' . $pago->metodo_pago) !== 'caja.payment_method_' . $pago->metodo_pago ? __('caja.payment_method_' . $pago->metodo_pago) : ucfirst(str_replace('_', ' ', $pago->metodo_pago)) }}
                                             </span>
                                         </td>
                                         <td class="text-right font-weight-bold">
@@ -233,7 +233,7 @@
         <div class="col-12">
             <a href="{{ url()->previous() }}" class="btn btn-default">
                 <i class="fas fa-arrow-left mr-1"></i>
-                Volver
+                @lang('common.back')
             </a>
             @can('anular pedidos')
                 <a href="{{ route('caja.editar-pedido-pagado', $pedido) }}" class="btn btn-warning">

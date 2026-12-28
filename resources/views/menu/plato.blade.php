@@ -24,7 +24,7 @@
             @if ($plato->imagen)
                 <div class="relative aspect-4/3 w-full overflow-hidden bg-gray-100">
                     <img src="{{ str_starts_with($plato->imagen, 'data:') ? $plato->imagen : asset($plato->imagen) }}"
-                        alt="{{ $plato->nombre }}" class="h-full w-full object-cover" loading="lazy"
+                        alt="{{ $plato->nombre }}" class="h-full w-full object-cover" fetchpriority="high"
                         onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\'%3E%3Crect fill=\'%23F3F4F6\' width=\'600\' height=\'400\'/%3E%3Ctext fill=\'%236B7280\' font-family=\'sans-serif\' font-size=\'16\' dy=\'10.5\' font-weight=\'bold\' x=\'50%25\' y=\'50%25\' text-anchor=\'middle\'%3E{{ __('caja.without_image') }}%3C/text%3E%3C/svg%3E';">
                 </div>
             @endif

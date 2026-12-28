@@ -64,9 +64,9 @@
                                     <select class="form-control auto-submit" name="estado">
                                         <option value="">@lang('caja.all_label')</option>
                                         <option value="activo" {{ request('estado') === 'activo' ? 'selected' : '' }}>
-                                            Activos</option>
+                                            @lang('productos.actives')</option>
                                         <option value="inactivo" {{ request('estado') === 'inactivo' ? 'selected' : '' }}>
-                                            Inactivos</option>
+                                            @lang('productos.inactives')</option>
                                     </select>
                                 </div>
 

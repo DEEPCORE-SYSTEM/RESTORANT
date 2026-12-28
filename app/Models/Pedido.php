@@ -49,9 +49,6 @@ class Pedido extends Model
         return $this->belongsTo(Mesa::class);
     }
 
-    /**
-     * Usuario que creó/atendió el pedido (puede ser mesero, cajero, admin, etc.)
-     */
     public function usuario()
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -146,7 +143,18 @@ class Pedido extends Model
 
     public function getEstadoFormateadoAttribute()
     {
-        return ucfirst(str_replace('_', ' ', $this->estado));
+        return match ($this->estado) {
+            'borrador' => __('pedidos.draft'),
+            'en_preparacion' => __('mesas.in_preparation'),
+            'lista' => __('mesas.ready'),
+            'pendiente_pago' => __('mesas.pending_payment'),
+            'parcialmente_pagado' => __('pedidos.partially_paid'),
+            'pagado' => __('mesas.paid'),
+            'cancelado' => __('pedidos.cancelled'),
+            'cancelado_sin_consumo' => __('pedidos.cancelled_no_consumption'),
+            'anulado' => __('pedidos.voided'),
+            default => ucfirst(str_replace('_', ' ', (string) $this->estado)),
+        };
     }
 
     public function scopeActivos(Builder $query): Builder
@@ -391,19 +399,28 @@ class Pedido extends Model
             return null;
         }
 
-        $mensaje = 'No se puede procesar el pago. Hay productos pendientes: ';
+        $mensaje = __('caja.cannot_process_pending_products_prefix') . ' ';
         $detalles = [];
 
         if (!empty($productosSinEnviar)) {
-            $detalles[] = count($productosSinEnviar) . ' producto(s) sin enviar a cocina/barra: ' . implode(', ', array_slice($productosSinEnviar, 0, 5)) . (count($productosSinEnviar) > 5 ? '...' : '');
+            $detalles[] = __('caja.pending_unsent_items', [
+                'count' => count($productosSinEnviar),
+                'items' => implode(', ', array_slice($productosSinEnviar, 0, 5)) . (count($productosSinEnviar) > 5 ? '...' : ''),
+            ]);
         }
 
         if (!empty($productosPendientes)) {
-            $detalles[] = count($productosPendientes) . ' producto(s) pendiente(s) en cocina/barra: ' . implode(', ', array_slice($productosPendientes, 0, 5)) . (count($productosPendientes) > 5 ? '...' : '');
+            $detalles[] = __('caja.pending_kitchen_items', [
+                'count' => count($productosPendientes),
+                'items' => implode(', ', array_slice($productosPendientes, 0, 5)) . (count($productosPendientes) > 5 ? '...' : ''),
+            ]);
         }
 
         if (!empty($productosEnPreparacion)) {
-            $detalles[] = count($productosEnPreparacion) . ' producto(s) en preparación: ' . implode(', ', array_slice($productosEnPreparacion, 0, 5)) . (count($productosEnPreparacion) > 5 ? '...' : '');
+            $detalles[] = __('caja.preparing_items', [
+                'count' => count($productosEnPreparacion),
+                'items' => implode(', ', array_slice($productosEnPreparacion, 0, 5)) . (count($productosEnPreparacion) > 5 ? '...' : ''),
+            ]);
         }
 
         return $mensaje . implode('; ', $detalles);

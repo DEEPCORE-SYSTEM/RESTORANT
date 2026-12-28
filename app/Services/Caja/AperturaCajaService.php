@@ -30,7 +30,7 @@ class AperturaCajaService
                 ->first();
 
             if ($cajaExistente) {
-                throw new \RuntimeException('Ya tiene una caja abierta. Cierre la caja actual antes de abrir una nueva.');
+                throw new \RuntimeException(__('caja.already_have_open_cash'));
             }
 
             $billetesApertura = $this->procesarBilletes($data['billetes'] ?? []);

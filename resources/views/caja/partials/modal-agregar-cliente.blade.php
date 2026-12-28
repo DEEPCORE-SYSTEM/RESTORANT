@@ -8,7 +8,7 @@
                     <i class="fas fa-user-plus mr-2"></i>
                     @lang('clientes.new_client')
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="@lang('common.close')">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -22,7 +22,7 @@
                             <div class="form-group">
                                 <label for="modal_tipo_documento">@lang('clientes.document_type') *</label>
                                 <select name="tipo_documento" id="modal_tipo_documento" class="form-control" required>
-                                    <option value="">-- Seleccione --</option>
+                                    <option value="">-- @lang('common.select') --</option>
                                     <option value="dni" selected>@lang('caja.dni')</option>
                                     <option value="ruc">@lang('caja.ruc_label')</option>
                                     <option value="ce">@lang('caja.foreign_id')</option>
@@ -41,7 +41,7 @@
                             <div class="form-group">
                                 <label>&nbsp;</label>
                                 <button type="button" id="btn_consultar_modal" class="btn btn-info btn-block"
-                                    title="Consultar en SUNAT/RENIEC">
+                                    title="@lang('clientes.query_sunat_reniec')">
                                     <i class="fas fa-search"></i>
                                 </button>
                             </div>
@@ -99,45 +99,44 @@
                     <div class="row" id="modal_campos_sunat" style="display: none;">
                         <div class="col-md-12">
                             <h5 class="mt-3 mb-3 modal-section-title">
-                                <i class="fas fa-building"></i> Información de SUNAT
+                                <i class="fas fa-building"></i> @lang('clientes.sunat_info')
                             </h5>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label for="modal_estado">Estado</label>
+                                <label for="modal_estado">@lang('common.status')</label>
                                 <input type="text" name="estado" id="modal_estado" class="form-control input-readonly" readonly>
-                                <small class="form-text text-muted">Estado del contribuyente según SUNAT</small>
+                                <small class="form-text text-muted">@lang('clientes.taxpayer_status_sunat')</small>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label for="modal_condicion">Condición</label>
+                                <label for="modal_condicion">@lang('clientes.condition')</label>
                                 <input type="text" name="condicion" id="modal_condicion" class="form-control input-readonly" readonly>
-                                <small class="form-text text-muted">Condición del contribuyente (HABIDO/NO
-                                    HABIDO)</small>
+                                <small class="form-text text-muted">@lang('clientes.taxpayer_condition_sunat')</small>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
-                                <label for="modal_ubigeo">Ubigeo</label>
+                                <label for="modal_ubigeo">@lang('clientes.ubigeo')</label>
                                 <input type="text" name="ubigeo" id="modal_ubigeo" class="form-control input-readonly" readonly>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
-                                <label for="modal_distrito">Distrito</label>
+                                <label for="modal_distrito">@lang('clientes.district')</label>
                                 <input type="text" name="distrito" id="modal_distrito" class="form-control input-readonly" readonly>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
-                                <label for="modal_provincia">Provincia</label>
+                                <label for="modal_provincia">@lang('clientes.province')</label>
                                 <input type="text" name="provincia" id="modal_provincia" class="form-control input-readonly" readonly>
                             </div>
                         </div>
                         <div class="col-md-12">
                             <div class="form-group">
-                                <label for="modal_departamento">Departamento</label>
+                                <label for="modal_departamento">@lang('clientes.department')</label>
                                 <input type="text" name="departamento" id="modal_departamento"
                                     class="form-control input-readonly" readonly>
                             </div>

@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('usesSelect2', '1')
 
 @section('title', __('common.edit_order') . ' #' . $pedido->id)
 
@@ -76,7 +77,7 @@
                 <div class="card-header bg-primary">
                     <h3 class="card-title text-white">
                         <i class="fas fa-shopping-cart mr-2"></i>
-                        Productos del Pedido
+                        @lang('caja.order_products')
                     </h3>
                 </div>
                 <div class="card-body">
@@ -210,7 +211,7 @@
                                 <input class="form-check-input" type="checkbox" name="devolver_dinero"
                                     id="devolver_dinero" value="1" checked>
                                 <label class="form-check-label" for="devolver_dinero">
-                                    Devolver dinero al cliente
+                                    @lang('caja.refund_money_to_client')
                                 </label>
                             </div>
                         </div>
@@ -259,7 +260,7 @@
                                 <input class="form-check-input" type="checkbox" name="devolver_dinero"
                                     id="devolver_dinero_eliminar" value="1" checked>
                                 <label class="form-check-label" for="devolver_dinero_eliminar">
-                                    Devolver dinero al cliente por este producto
+                                    @lang('caja.refund_money_for_product')
                                 </label>
                             </div>
                         </div>
@@ -280,7 +281,7 @@
         <div class="col-12">
             <a href="{{ url()->previous() }}" class="btn btn-default">
                 <i class="fas fa-arrow-left mr-1"></i>
-                Volver
+                @lang('common.back')
             </a>
         </div>
     </div>

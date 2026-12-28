@@ -42,7 +42,7 @@ class DescuentoPedidoService
                 'descuento_aplicado',
                 [
                     'mesa_id' => $pedidoSnap->mesa_id,
-                    'mensaje' => "Descuento aplicado al Pedido #{$pedidoSnap->id}",
+                    'mensaje' => __('pedidos.notif_discount_applied', ['id' => $pedidoSnap->id]),
                 ],
                 $emisorId
             ));

@@ -30,7 +30,7 @@ class CocinaComandaService
     public function marcarDetalleComoPreparando(DetalleComanda $detalleComanda): void
     {
         if (!$this->validarTipoComanda($detalleComanda)) {
-            throw new \InvalidArgumentException('Esta comanda no es de cocina');
+            throw new \InvalidArgumentException(__('caja.command_not_kitchen'));
         }
 
         $this->detalleEstadoService->marcarComoPreparando($detalleComanda, 'cocina');
@@ -39,7 +39,7 @@ class CocinaComandaService
     public function marcarDetalleComoListo(DetalleComanda $detalleComanda): void
     {
         if (!$this->validarTipoComanda($detalleComanda)) {
-            throw new \InvalidArgumentException('Esta comanda no es de cocina');
+            throw new \InvalidArgumentException(__('caja.command_not_kitchen'));
         }
 
         DB::transaction(function () use ($detalleComanda) {

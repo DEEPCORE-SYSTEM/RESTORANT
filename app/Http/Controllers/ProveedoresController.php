@@ -178,7 +178,7 @@ class ProveedoresController extends Controller
     public function destroy(Proveedor $proveedor)
     {
         if (Compra::where('proveedor_id', $proveedor->id)->exists()) {
-            return back()->withErrors(['error' => 'No se puede eliminar un proveedor con compras registradas.']);
+            return back()->withErrors(['error' => __('proveedores.cannot_delete_with_purchases')]);
         }
 
         $proveedor->delete();

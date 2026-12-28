@@ -22,7 +22,7 @@ import{t as e}from"./axios-CwnSRwmt.js";var t=500,n=25;function r(e){return Stri
                     </a>
                 `}).join(``)}}buildLiveItemsBreakdown(e){let t=e?.detalles||e?.resumen_items||[];return!Array.isArray(t)||t.length===0?``:`<div class="caja-live-items-chips mt-2">${t.slice(0,6).map(e=>{let t=e.subtotal_neto===void 0?``:` · S/.${parseFloat(e.subtotal_neto).toFixed(2)}`;return`<span class="caja-live-item-chip">
                     <strong>${i(e.cantidad)}x</strong> ${r(e.nombre)}${t}
-                </span>`}).join(``)}${t.length>6?`<span class="caja-live-item-chip text-muted">+${t.length-6} más</span>`:``}</div>`}renderLivePanel(){let e=document.getElementById(`cajaComandasVivoList`);if(e){if(!this.notificaciones.length){e.innerHTML=`
+                </span>`}).join(``)}${t.length>6?`<span class="caja-live-item-chip text-muted">+${t.length-6} ${r(this.config.lang?.moreItems||``)}</span>`:``}</div>`}renderLivePanel(){let e=document.getElementById(`cajaComandasVivoList`);if(e){if(!this.notificaciones.length){e.innerHTML=`
                 <div class="text-center text-muted py-5">
                     <i class="fas fa-satellite-dish fa-2x mb-2"></i>
                     <p class="mb-0">${r(this.config.lang?.waitingOrders||`Esperando comandas en tiempo real...`)}</p>

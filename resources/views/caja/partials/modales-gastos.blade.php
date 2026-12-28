@@ -184,12 +184,20 @@
                 }
 
                 const escapeHtml = (value) => $('<div>').text(value ?? '').html();
+                const categoriasGastoTrad = {
+                    cocina: @json(__('common.kitchen')),
+                    limpieza: @json(__('common.cleaning')),
+                    servicios: @json(__('common.services')),
+                    mantenimiento: @json(__('common.maintenance')),
+                    otros: @json(__('common.others'))
+                };
 
                 let html = '';
                 gastos.forEach(gasto => {
-                    const fecha = new Date(gasto.fecha).toLocaleDateString('es-PE');
-                    const categoriaTexto = gasto.categoria
-                        ? gasto.categoria.charAt(0).toUpperCase() + gasto.categoria.slice(1)
+                    const fecha = new Date(gasto.fecha).toLocaleDateString();
+                    const rawCat = String(gasto.categoria || '').toLowerCase();
+                    const categoriaTexto = rawCat
+                        ? (categoriasGastoTrad[rawCat] || gasto.categoria.charAt(0).toUpperCase() + gasto.categoria.slice(1))
                         : '';
                     const categoria = categoriaTexto
                         ? `<span class="badge badge-info">${escapeHtml(categoriaTexto)}</span>`

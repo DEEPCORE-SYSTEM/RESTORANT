@@ -87,10 +87,10 @@ class UpdateUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.regex' => 'El nombre solo puede contener letras y espacios.',
-            'email.email' => 'El email debe ser una dirección de correo válida.',
-            'password.regex' => 'La contraseña debe contener al menos una mayúscula, una minúscula y un número.',
-            'foto.dimensions' => 'La imagen no debe exceder 2000x2000 píxeles.',
+            'name.regex' => __('validation.name_letters_spaces'),
+            'email.email' => __('validation.email_valid_address'),
+            'password.regex' => __('validation.password_complexity'),
+            'foto.dimensions' => __('validation.image_max_dimensions'),
         ];
     }
 }
