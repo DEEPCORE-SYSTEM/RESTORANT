@@ -106,6 +106,34 @@ class NotificacionesTiempoRealCajaTest extends TestCase
         return $user;
     }
 
+    public function test_caja_no_reproduce_cierres_de_otros_turnos_al_entrar(): void
+    {
+        $otroTurno = TurnoCaja::create([
+            'cajero_id' => $this->crearUsuarioConRol('cajero', 'Segundo cajero')->id,
+            'monto_apertura' => 100,
+            'fecha_apertura' => now()->subHour(),
+            'fecha_cierre' => now(),
+            'estado' => 'cerrada',
+        ]);
+        $cierre = NotificacionCaja::create([
+            'event_key' => 'cierre-otro-turno',
+            'tipo' => NotificacionCaja::TIPO_CAJA_CERRADA,
+            'turno_caja_id' => $otroTurno->id,
+            'titulo' => 'Cierre',
+            'mensaje' => 'Cierre de otro turno',
+        ]);
+
+        $this->actingAs($this->cajero);
+        $resumen = $this->getJson(route('caja.notificaciones.index'))->assertOk();
+        $this->assertNotContains($cierre->id, array_column($resumen->json('notificaciones'), 'id'));
+        $cursor = $resumen->json('last_event_id');
+        $this->getJson(route('realtime.eventos', ['after_id' => $cursor]))
+            ->assertOk()->assertJsonCount(0, 'eventos');
+        $this->getJson(route('caja.resumen-vivo'))->assertJsonPath('caja_abierta', true);
+        $this->turno->update(['estado' => 'cerrada', 'fecha_cierre' => now()]);
+        $this->getJson(route('caja.resumen-vivo'))->assertJsonPath('caja_abierta', false);
+    }
+
     public function test_carrito_movil_actualiza_el_pedido_sin_recargar_el_catalogo(): void
     {
         $this->actingAs($this->mesero)->postJson(route('mesas.abrir', $this->mesa))->assertOk();

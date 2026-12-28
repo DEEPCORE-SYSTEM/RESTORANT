@@ -87,12 +87,21 @@ class AppRealtimeClient {
         if (this.isCaja) {
             this.bindUiHandlers();
         }
-        await this.bootstrap();
+        window.addEventListener("beforeunload", () => this.destroy());
+        await this.connect();
+    }
+
+    async connect() {
+        // Sin cursor inicial, el servidor volvería a enviar eventos históricos.
+        if (!(await this.bootstrap())) {
+            this.setConnectionState("reconnecting");
+            this.bootstrapTimer = window.setTimeout(() => this.connect(), 5000);
+            return;
+        }
         this.connectEchoIfAvailable();
         this.connectLocalBroadcastChannel();
         this.startStream();
 
-        window.addEventListener("beforeunload", () => this.destroy());
         document.addEventListener("visibilitychange", () => {
             if (!document.hidden && this.mode !== "sse") {
                 this.pollOnce();
@@ -110,9 +119,9 @@ class AppRealtimeClient {
                 headers: { Accept: "application/json" },
             });
 
-            if (!data?.success) return;
+            if (!data?.success || !Number.isSafeInteger(data.last_event_id) || data.last_event_id < 0) return false;
 
-            this.lastEventId = Number(data.last_event_id || 0);
+            this.lastEventId = data.last_event_id;
             if (data.config) {
                 this.settings = { ...this.settings, ...data.config };
             }
@@ -125,6 +134,7 @@ class AppRealtimeClient {
                 this.notificaciones.forEach((n) => this.rememberProcessed(n));
                 this.renderAll();
             }
+            return true;
         } catch (error) {
             console.warn("Error inicializando sincronización en tiempo real:", error);
         }
@@ -705,6 +715,7 @@ class AppRealtimeClient {
     }
 
     destroy() {
+        window.clearTimeout(this.bootstrapTimer);
         this.closeEventSource();
         this.stopPollingFallback();
         if (this.localChannel) {

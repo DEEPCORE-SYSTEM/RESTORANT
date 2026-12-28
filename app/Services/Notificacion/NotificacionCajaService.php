@@ -239,14 +239,15 @@ class NotificacionCajaService
     {
         $baseQuery = NotificacionCaja::paraCanal(NotificacionCaja::CANAL_CAJA);
 
+        // El stream usa el canal completo. Solo la bandeja y su contador se filtran por turno.
+        $ultimoId = (int) ((clone $baseQuery)->max('id') ?? 0);
+
         if ($turnoCajaId !== null) {
             $baseQuery->where(function ($q) use ($turnoCajaId) {
                 $q->where('turno_caja_id', $turnoCajaId)
                     ->orWhereNull('turno_caja_id');
             });
         }
-
-        $ultimoId = (int) ((clone $baseQuery)->max('id') ?? 0);
 
         $alertas = (clone $baseQuery)
             ->where('mostrar_alerta', true)

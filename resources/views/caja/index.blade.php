@@ -578,14 +578,19 @@
                 form.submit();
             }
 
+            const turnoActual = {{ (int) $turnoCaja->id }};
+            let redirigiendo = false;
+
             function sincronizarResumenTurno() {
                 return axios.get(routeTemplates.resumenVivo)
                     .then(response => {
                         const data = response.data;
                         if (!data?.success) return;
 
+                        if (redirigiendo) return;
                         if (data.caja_abierta === false) {
-                            window.location.href = routeTemplates.abrirVista;
+                            redirigiendo = true;
+                            window.location.replace(routeTemplates.abrirVista);
                             return;
                         }
 
@@ -647,7 +652,10 @@
                 if (!evento) return;
 
                 if (evento.tipo === 'caja_cerrada') {
-                    window.location.href = routeTemplates.abrirVista;
+                    const turnoCerrado = evento.turno_caja_id ?? evento.payload?.turno_caja_id;
+                    if (!redirigiendo && (!turnoCerrado || Number(turnoCerrado) === turnoActual)) {
+                        sincronizarResumenTurno();
+                    }
                     return;
                 }
 
